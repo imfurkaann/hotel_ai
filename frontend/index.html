@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hotel AI Assistant - Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            width: 100%;
+            height: 90vh;
+        }
+
+        .chat-container {
+            width: 450px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .debug-panel {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .chat-header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f5f5f5;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #333;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-meta {
+            font-size: 10px;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 8px;
+            padding: 10px 20px;
+            overflow-x: auto;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .suggestion-btn {
+            background: #f0f0f0;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .suggestion-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .chat-input {
+            display: flex;
+            flex-direction: column;
+            padding: 15px 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            gap: 10px;
+        }
+
+        .chat-input input[type="text"] {
+            flex: 1;
+            border: 2px solid #e0e0e0;
+            padding: 12px;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .chat-input input[type="text"]:focus {
+            border-color: #667eea;
+        }
+
+        .chat-input>.input-row button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .chat-input>.input-row button:hover {
+            transform: scale(1.05);
+        }
+
+        .chat-input>.input-row button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            gap: 10px;
+        }
+
+        .image-upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+            min-width: 45px;
+            min-height: 45px;
+        }
+
+        .image-upload-btn:hover {
+            transform: scale(1.1);
+        }
+
+        #imageUpload {
+            display: none;
+        }
+
+        .image-preview-container {
+            display: none;
+            position: relative;
+            padding: 10px 20px;
+            background: white;
+        }
+
+        .image-preview-container.active {
+            display: block;
+        }
+
+        .image-preview {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 10px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .remove-image-btn {
+            position: absolute;
+            top: 15px;
+            left: 190px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .remove-image-btn:hover {
+            transform: scale(1.1);
+            background: #cc0000;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px;
+            font-style: italic;
+            color: #999;
+            font-size: 12px;
+        }
+
+        .typing-indicator.active {
+            display: block;
+        }
+
+        .stats {
+            font-size: 10px;
+            color: #999;
+            padding: 5px 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            text-align: center;
+        }
+
+        /* Debug Panel Styles */
+        .debug-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .debug-header h2 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .debug-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .debug-entry {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .debug-entry h3 {
+            font-size: 14px;
+            color: #667eea;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .debug-entry .badge {
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .debug-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .debug-row:last-child {
+            border-bottom: none;
+        }
+
+        .debug-row .label {
+            color: #666;
+            font-weight: 600;
+        }
+
+        .debug-row .value {
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .debug-section {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .debug-section h4 {
+            font-size: 12px;
+            color: #764ba2;
+            margin-bottom: 8px;
+        }
+
+        .document-item {
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 5px;
+            margin-bottom: 8px;
+            font-size: 11px;
+        }
+
+        .document-item .doc-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .document-item .doc-content {
+            color: #666;
+            font-style: italic;
+        }
+
+        .no-debug {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            font-style: italic;
+        }
+
+        .language-test-buttons {
+            display: flex;
+            gap: 10px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-bottom: 1px solid #ddd;
+            justify-content: center;
+        }
+
+        .lang-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .lang-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Voice Control Styles */
+        .voice-controls {
+            display: flex;
+            gap: 8px;
+            padding: 10px 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .voice-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 120px;
+            justify-content: center;
+        }
+
+        .voice-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .voice-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .voice-btn.recording {
+            background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .voice-btn.playing {
+            background: linear-gradient(135deg, #44ff44 0%, #00cc00 100%);
+        }
+
+        .voice-status {
+            font-size: 12px;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .voice-status.recording {
+            color: #ff4444;
+            font-weight: bold;
+        }
+
+        .voice-status.playing {
+            color: #00cc00;
+            font-weight: bold;
+        }
+
+        .audio-player {
+            display: none;
+        }
+
+        .voice-settings {
+            display: flex;
+            gap: 10px;
+            padding: 0 20px 10px;
+            background: white;
+            font-size: 12px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .voice-settings select {
+            padding: 5px 10px;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .voice-settings label {
+            color: #666;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main-container">
+        <!-- Chat Container -->
+        <div class="chat-container">
+            <div class="chat-header">
+                <h1>🏨 Hotel AI Assistant</h1>
+                <p>Multi-Language Support (TR, EN, DE, RU)</p>
+            </div>
+
+            <!-- Language Test Buttons -->
+            <div class="language-test-buttons">
+                <button class="lang-btn" onclick="sendTestMessage('tr')">🇹🇷 TR Test</button>
+                <button class="lang-btn" onclick="sendTestMessage('en')">🇬🇧 EN Test</button>
+                <button class="lang-btn" onclick="sendTestMessage('de')">🇩🇪 DE Test</button>
+                <button class="lang-btn" onclick="sendTestMessage('ru')">🇷🇺 RU Test</button>
+            </div>
+
+            <div class="chat-messages" id="messages">
+                <div class="message assistant">
+                    <div class="message-content">
+                        Merhaba! Hotel AI Asistanınıza hoş geldiniz. Size nasıl yardımcı olabilirim?
+                    </div>
+                </div>
+            </div>
+
+            <div class="suggestions" id="suggestions"></div>
+
+            <!-- Voice Controls -->
+            <div class="voice-settings">
+                <label for="voiceSelect">🔊 Ses:</label>
+                <select id="voiceSelect">
+                    <option value="nova" selected>Nova (Kadın, Sıcak)</option>
+                    <option value="alloy">Alloy (Nötr)</option>
+                    <option value="echo">Echo (Erkek)</option>
+                    <option value="fable">Fable (İngiliz Aksanı)</option>
+                    <option value="onyx">Onyx (Derin Erkek)</option>
+                    <option value="shimmer">Shimmer (Yumuşak Kadın)</option>
+                </select>
+                <label for="speedSelect">⚡ Hız:</label>
+                <select id="speedSelect">
+                    <option value="0.75">0.75x</option>
+                    <option value="1.0" selected>1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                </select>
+            </div>
+
+            <div class="voice-controls">
+                <button class="voice-btn" id="recordBtn" onclick="toggleRecording()">
+                    🎤 Ses Kaydı
+                </button>
+                <div class="voice-status" id="voiceStatus"></div>
+            </div>
+
+            <audio id="audioPlayer" class="audio-player" controls></audio>
+
+            <div class="typing-indicator" id="typing">
+                Asistan yazıyor...
+            </div>
+
+            <div class="stats" id="stats">
+                Session ID: Yükleniyor...
+            </div>
+
+            <div class="chat-input">
+                <div class="image-preview-container" id="imagePreview">
+                    <img class="image-preview" id="previewImg" src="" alt="Preview">
+                    <button class="remove-image-btn" onclick="removeImage()">×</button>
+                </div>
+                <div class="input-row">
+                    <label for="imageUpload" class="image-upload-btn"
+                        title="Fotoğraf yükle (Yemek kalori analizi için)">
+                        📷
+                    </label>
+                    <input type="file" id="imageUpload" accept="image/*" style="display: none;"
+                        onchange="handleImageUpload(event)">
+                    <input type="text" id="messageInput" placeholder="Mesajınızı yazın..." autocomplete="off" />
+                    <button id="sendBtn" onclick="sendMessage()">Gönder</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Debug Panel -->
+        <div class="debug-panel">
+            <div class="debug-header">
+                <h2>🔍 Debug Panel</h2>
+                <p style="font-size: 12px; opacity: 0.9;">Agent Execution Details</p>
+            </div>
+
+            <div class="debug-content" id="debugContent">
+                <div class="no-debug">
+                    Henüz mesaj gönderilmedi.<br>
+                    Bir mesaj gönderin ve agent detaylarını burada görün.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let totalTokens = 0;
+        let totalCost = 0;
+        let uploadedImage = null; // Store base64 image data
+
+        const API_BASE = '/api';
+
+        // Voice recording variables
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let isPlaying = false;
+
+        // Enter key to send
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Handle image upload
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Check if file is an image
+            if (!file.type.startsWith('image/')) {
+                alert('Lütfen bir resim dosyası seçin.');
+                return;
+            }
+
+            // Check file size (max 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('Resim dosyası çok büyük. Maksimum 5MB olmalıdır.');
+                return;
+            }
+
+            // Read file and convert to base64
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const base64Data = e.target.result;
+                uploadedImage = base64Data;
+
+                // Show preview
+                const previewContainer = document.getElementById('imagePreview');
+                const previewImg = document.getElementById('previewImg');
+                previewImg.src = base64Data;
+                previewContainer.classList.add('active');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Remove uploaded image
+        function removeImage() {
+            uploadedImage = null;
+            document.getElementById('imagePreview').classList.remove('active');
+            document.getElementById('imageUpload').value = '';
+            document.getElementById('previewImg').src = '';
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message && !uploadedImage) return;
+
+            // Prepare request payload
+            const payload = {
+                session_id: sessionId,
+                message: message || "Bu resmi analiz et",
+                metadata: {}
+            };
+
+            // Add image data if present
+            if (uploadedImage) {
+                payload.image_base64 = uploadedImage;
+                payload.has_image = true;
+            }
+
+            // Disable input
+            input.value = '';
+            input.disabled = true;
+            document.getElementById('sendBtn').disabled = true;
+
+            // Add user message (with image indicator if applicable)
+            const userMessage = uploadedImage
+                ? `${message || "Resim gönderildi"} 🖼️`
+                : message;
+            addMessage('user', userMessage);
+
+            // Clear image preview after sending
+            if (uploadedImage) {
+                removeImage();
+            }
+
+            // Show typing indicator
+            document.getElementById('typing').classList.add('active');
+
+            try {
+                const response = await fetch(`${API_BASE}/chat/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Update session ID
+                    if (!sessionId) {
+                        sessionId = data.session_id;
+                        updateStats();
+                    }
+
+                    // Add assistant response
+                    addMessage('assistant', data.content, {
+                        tokens: data.tokens_used,
+                        cost: data.cost_usd,
+                        latency: data.latency_ms
+                    });
+
+                    // Add debug info
+                    addDebugInfo(message, data);
+
+                    // Update stats
+                    totalTokens += data.tokens_used;
+                    totalCost += data.cost_usd;
+                    updateStats();
+
+                    // Show suggestions (if any)
+                    // Note: suggestions not in current schema, will add later
+                } else {
+                    addMessage('assistant', 'Üzgünüm, bir hata oluştu. Lütfen tekrar deneyin.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage('assistant', 'Bağlantı hatası. Lütfen sunucunun çalıştığından emin olun.');
+            } finally {
+                // Hide typing indicator
+                document.getElementById('typing').classList.remove('active');
+
+                // Enable input
+                input.disabled = false;
+                document.getElementById('sendBtn').disabled = false;
+                input.focus();
+            }
+        }
+
+        function addMessage(role, content, meta = null) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+
+            let metaHtml = '';
+            if (meta) {
+                metaHtml = `
+                    <div class="message-meta">
+                        ${meta.tokens} tokens • $${meta.cost.toFixed(6)} • ${meta.latency}ms
+                    </div>
+                `;
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    ${content}
+                    ${metaHtml}
+                </div>
+            `;
+
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function updateStats() {
+            const statsDiv = document.getElementById('stats');
+            if (sessionId) {
+                statsDiv.textContent = `Session: ${sessionId.substring(0, 8)}... | Tokens: ${totalTokens} | Cost: $${totalCost.toFixed(6)}`;
+            }
+        }
+
+        function addDebugInfo(userMessage, data) {
+            const debugContent = document.getElementById('debugContent');
+
+            // Remove "no debug" message if exists
+            const noDebug = debugContent.querySelector('.no-debug');
+            if (noDebug) noDebug.remove();
+
+            const debugEntry = document.createElement('div');
+            debugEntry.className = 'debug-entry';
+
+            // Router info
+            let routerHtml = '';
+            if (data.router_info) {
+                const router = data.router_info;
+                routerHtml = `
+                    <div class="debug-section">
+                        <h4>🎯 Router Agent</h4>
+                        <div class="debug-row">
+                            <span class="label">Intent:</span>
+                            <span class="value">${router.intent || 'N/A'}</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="label">Confidence:</span>
+                            <span class="value">${router.confidence ? (router.confidence * 100).toFixed(1) + '%' : 'N/A'}</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="label">Route To:</span>
+                            <span class="value">${router.route_to ? router.route_to.join(', ') : 'N/A'}</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="label">Execution Time:</span>
+                            <span class="value">${router.execution_time ? (router.execution_time * 1000).toFixed(0) + 'ms' : 'N/A'}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Agent responses
+            let agentsHtml = '';
+            if (data.agent_responses && data.agent_responses.length > 0) {
+                data.agent_responses.forEach(agent => {
+                    let agentDetails = '';
+
+                    // Database Agent
+                    if (agent.agent === 'DatabaseAgent') {
+                        agentDetails = `
+                            <div class="debug-row">
+                                <span class="label">Records Found:</span>
+                                <span class="value">${agent.records_found || 0}</span>
+                            </div>
+                            <div class="debug-row">
+                                <span class="label">Query Intent:</span>
+                                <span class="value">${agent.query_intent || 'N/A'}</span>
+                            </div>
+                        `;
+                    }
+
+                    // Document Agent
+                    if (agent.agent === 'DocumentAgent') {
+                        agentDetails = `
+                            <div class="debug-row">
+                                <span class="label">Documents Found:</span>
+                                <span class="value">${agent.documents_found || 0}</span>
+                            </div>
+                        `;
+
+                        if (agent.relevant_docs && agent.relevant_docs.length > 0) {
+                            agentDetails += `<div class="debug-section"><h4>📄 Found Documents:</h4>`;
+                            agent.relevant_docs.forEach((doc, idx) => {
+                                agentDetails += `
+                                    <div class="document-item">
+                                        <div class="doc-header">
+                                            <span>Doc ${idx + 1}: ${doc.category}</span>
+                                            <span style="color: #667eea;">Similarity: ${(doc.similarity * 100).toFixed(1)}%</span>
+                                        </div>
+                                        <div class="doc-content">${doc.content_preview}</div>
+                                    </div>
+                                `;
+                            });
+                            agentDetails += `</div>`;
+                        }
+                    }
+
+                    // Execution metrics
+                    agentDetails += `
+                        <div class="debug-row">
+                            <span class="label">Execution Time:</span>
+                            <span class="value">${agent.execution_time ? (agent.execution_time * 1000).toFixed(0) + 'ms' : 'N/A'}</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="label">Tokens Used:</span>
+                            <span class="value">${agent.tokens_used || 0}</span>
+                        </div>
+                        <div class="debug-row">
+                            <span class="label">Cost:</span>
+                            <span class="value">$${(agent.cost || 0).toFixed(6)}</span>
+                        </div>
+                    `;
+
+                    agentsHtml += `
+                        <div class="debug-section">
+                            <h4>🤖 ${agent.agent}</h4>
+                            ${agentDetails}
+                        </div>
+                    `;
+                });
+            }
+
+            debugEntry.innerHTML = `
+                <h3>
+                    <span class="badge">Query</span>
+                    ${userMessage.length > 50 ? userMessage.substring(0, 50) + '...' : userMessage}
+                </h3>
+                <div class="debug-row">
+                    <span class="label">Total Tokens:</span>
+                    <span class="value">${data.tokens_used}</span>
+                </div>
+                <div class="debug-row">
+                    <span class="label">Total Cost:</span>
+                    <span class="value">$${data.cost_usd.toFixed(6)}</span>
+                </div>
+                <div class="debug-row">
+                    <span class="label">Total Latency:</span>
+                    <span class="value">${data.latency_ms}ms</span>
+                </div>
+                ${routerHtml}
+                ${agentsHtml}
+            `;
+
+            debugContent.insertBefore(debugEntry, debugContent.firstChild);
+        }
+
+        // Show suggestions
+        function showSuggestions(suggestions) {
+            const suggestionsDiv = document.getElementById('suggestions');
+            suggestionsDiv.innerHTML = '';
+
+            suggestions.forEach(text => {
+                const btn = document.createElement('button');
+                btn.className = 'suggestion-btn';
+                btn.textContent = text;
+                btn.onclick = () => {
+                    document.getElementById('messageInput').value = text;
+                    sendMessage();
+                };
+                suggestionsDiv.appendChild(btn);
+            });
+        }
+
+        // Language-specific test messages
+        const languageTestMessages = {
+            'tr': 'Restoranlarınız var mı?',
+            'en': 'Do you have restaurants?',
+            'de': 'Haben Sie Restaurants?',
+            'ru': 'У вас есть рестораны?'
+        };
+
+        // Send test message in specific language
+        function sendTestMessage(lang) {
+            const message = languageTestMessages[lang];
+            document.getElementById('messageInput').value = message;
+            sendMessage();
+        }
+
+        // Test queries for Document Agent
+        const testQueries = [
+            "check-in saati nedir?",
+            "odadan ne zaman çıkmalıyım?",
+            "rezervasyonumu iptal edebilir miyim?",
+            "iptal ücreti ne kadar?",
+            "her şey dahil pakette neler var?",
+            "all inclusive'de hangi içecekler var?",
+            "çocuk kulübü var mı?",
+            "merhaba"
+        ];
+
+        // Voice Recording Functions
+        async function toggleRecording() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                await startRecording();
+            }
+        }
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    await processVoiceInput(audioBlob);
+
+                    // Stop all tracks
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                updateVoiceUI();
+            } catch (error) {
+                console.error('Microphone access error:', error);
+                alert('Mikrofon erişimi reddedildi. Lütfen tarayıcı ayarlarından mikrofon iznini kontrol edin.');
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                updateVoiceUI();
+            }
+        }
+
+        async function processVoiceInput(audioBlob) {
+            const recordBtn = document.getElementById('recordBtn');
+            const voiceStatus = document.getElementById('voiceStatus');
+
+            recordBtn.disabled = true;
+            voiceStatus.textContent = '🔄 İşleniyor...';
+            voiceStatus.className = 'voice-status';
+
+            try {
+                // Convert audio blob to base64
+                const reader = new FileReader();
+                const base64Audio = await new Promise((resolve, reject) => {
+                    reader.onload = () => resolve(reader.result.split(',')[1]);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(audioBlob);
+                });
+
+                // Speech-to-Text
+                voiceStatus.textContent = '🎤 Ses tanınıyor...';
+                const sttResponse = await fetch(`${API_BASE}/voice/speech-to-text`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        audio_base64: base64Audio,
+                        language: 'tr'
+                    })
+                });
+
+                if (!sttResponse.ok) {
+                    const errorData = await sttResponse.json();
+                    throw new Error(errorData.detail || 'Ses tanıma hatası');
+                }
+
+                const sttData = await sttResponse.json();
+                const transcription = sttData.transcription;
+
+                // Display transcription as user message
+                addMessage('user', transcription + ' 🎤');
+                document.getElementById('messageInput').value = transcription;
+
+                // Get chat response
+                voiceStatus.textContent = '💭 Cevap hazırlanıyor...';
+                const chatResponse = await fetch(`${API_BASE}/chat/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        message: transcription,
+                        session_id: sessionId,
+                        image_base64: uploadedImage
+                    })
+                });
+
+                if (!chatResponse.ok) {
+                    throw new Error('Chat response error');
+                }
+
+                const chatData = await chatResponse.json();
+                sessionId = chatData.session_id;
+
+                // Update stats
+                totalTokens += chatData.tokens_used;
+                totalCost += chatData.cost_usd;
+                updateStats();
+
+                // Display assistant message
+                addMessage('assistant', chatData.content);
+                addDebugInfo(transcription, chatData);
+
+                // Remove uploaded image after sending
+                if (uploadedImage) {
+                    removeImage();
+                }
+
+                // Text-to-Speech
+                voiceStatus.textContent = '🔊 Ses oluşturuluyor...';
+                const voice = document.getElementById('voiceSelect').value;
+                const speed = parseFloat(document.getElementById('speedSelect').value);
+
+                const ttsResponse = await fetch(`${API_BASE}/voice/text-to-speech/audio`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text: chatData.content,
+                        voice: voice,
+                        speed: speed
+                    })
+                });
+
+                if (!ttsResponse.ok) {
+                    throw new Error('TTS error');
+                }
+
+                // Play audio
+                const ttsAudioBlob = await ttsResponse.blob();
+                const audioUrl = URL.createObjectURL(ttsAudioBlob);
+                const audioPlayer = document.getElementById('audioPlayer');
+
+                audioPlayer.src = audioUrl;
+                audioPlayer.style.display = 'block';
+
+                isPlaying = true;
+                updateVoiceUI();
+                voiceStatus.textContent = '🔊 Ses oynatılıyor...';
+                voiceStatus.className = 'voice-status playing';
+
+                audioPlayer.onended = () => {
+                    isPlaying = false;
+                    updateVoiceUI();
+                    voiceStatus.textContent = '';
+                    URL.revokeObjectURL(audioUrl);
+                };
+
+                await audioPlayer.play();
+
+            } catch (error) {
+                console.error('Voice processing error:', error);
+                voiceStatus.textContent = '❌ Hata: ' + error.message;
+                voiceStatus.className = 'voice-status';
+
+                setTimeout(() => {
+                    voiceStatus.textContent = '';
+                }, 3000);
+            } finally {
+                recordBtn.disabled = false;
+            }
+        }
+
+        function updateVoiceUI() {
+            const recordBtn = document.getElementById('recordBtn');
+            const voiceStatus = document.getElementById('voiceStatus');
+
+            if (isRecording) {
+                recordBtn.innerHTML = '⏹️ Durdur';
+                recordBtn.classList.add('recording');
+                voiceStatus.textContent = '🔴 Kaydediliyor...';
+                voiceStatus.className = 'voice-status recording';
+            } else if (isPlaying) {
+                recordBtn.innerHTML = '🎤 Ses Kaydı';
+                recordBtn.classList.remove('recording');
+                recordBtn.classList.add('playing');
+            } else {
+                recordBtn.innerHTML = '🎤 Ses Kaydı';
+                recordBtn.classList.remove('recording', 'playing');
+                voiceStatus.textContent = '';
+                voiceStatus.className = 'voice-status';
+            }
+        }
+
+        // Show test suggestions on load
+        showSuggestions(testQueries);
+
+        // Initial focus
+        document.getElementById('messageInput').focus();
+    </script>
+</body>
+
+</html>

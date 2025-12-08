@@ -1,0 +1,227 @@
+"""
+Router Agent - Intent classification and routing.
+"""
+from typing import Dict, Any, List
+from backend.agents.base_agent import BaseAgent
+from backend.services.openai_service import openai_manager
+from backend.config import logger
+import json
+
+
+class RouterAgent(BaseAgent):
+    """Route user queries to appropriate specialized agents."""
+    
+    INTENTS = {
+        # Greeting & Social
+        "simple_greeting": "Basit selamlaşma, teşekkür veya veda (merhaba, teşekkürler, güle güle)",
+        
+        # Database Queries (Structured Data)
+        "restaurant_query": "Restoran bilgisi (isim, konum, saat, mutfak tipi)",
+        "bar_query": "Bar bilgisi (isim, konum, saat, bar tipi)",
+        "room_query": "Oda bilgisi (tip, fiyat, özellikler)",
+        "facility_query": "Tesis bilgisi (havuz, spa, gym, konum, saat)",
+        "kids_club_query": "Çocuk kulübü bilgisi (saat, aktiviteler, yaş grubu)",
+        "event_query": "Etkinlik bilgisi (isim, saat, konum)",
+        "service_query": "Hizmet bilgisi (masaj, transfer, çamaşır, room service)",
+        "reservation_query": "Rezervasyon sorgusu, kontrol veya oda durumu",
+        
+        # Document Queries (Unstructured Data - Policies)
+        "policy_question": "Otel politikaları (check-in/out, iptal, evcil hayvan, ödeme, yaş sınırı)",
+        "package_info": "Paket bilgileri (all inclusive, yarım pansiyon, dahil olanlar)",
+        
+        # Hybrid Queries
+        "hybrid_query": "Hem yapısal veri hem de politika gerektiren sorular",
+        
+        # Other
+        "general_question": "Genel soru veya otel hakkında bilgi",
+        "contact_info": "İletişim bilgileri (telefon, email, adres)",
+        "web_search": "Güncel bilgi (yol tarifi, ulaşım, hava durumu, gezilecek yerler)",
+        "food_image": "Yemek görseli kalori analizi",
+        "complaint": "Şikayet veya sorun bildirimi",
+    }
+    
+    def __init__(self):
+        super().__init__(
+            name="RouterAgent",
+            model=openai_manager.get_model("router")
+        )
+    
+    def _create_system_prompt(self) -> str:
+        """Create ULTRA-SHORT router system prompt (TOKEN OPTIMIZATION!)."""
+        return """Otel soru sınıflandırıcısı. En spesifik intent'i seç:
+
+INTENTS:
+- simple_greeting: Sadece selam/teşekkür
+- restaurant_query: Restoran (isim, saat, mutfak)
+- bar_query: Bar (isim, saat, tip)
+- room_query: Oda (tip, fiyat, özellik)
+- facility_query: Tesis (havuz, spa, gym, saat)
+- kids_club_query: Çocuk kulübü
+- event_query: Etkinlik
+- service_query: Hizmet (masaj, transfer)
+- reservation_query: Rezervasyon kontrol
+- policy_question: Politika (check-in, iptal, ödeme)
+- package_info: Paket (all inclusive, dahil olanlar)
+- hybrid_query: Yapısal + politika
+- contact_info: İletişim bilgisi
+- web_search: Güncel bilgi (yol, hava durumu)
+- food_image: Yemek görseli kalori
+- complaint: Şikayet
+- general_question: Genel soru
+
+KURALLAR:
+- En spesifik intent'i seç
+- Sorulu selam → GREETING DEĞİL
+- JSON: {{"intent": "x", "confidence": 0.95, "reasoning": "..."}}"""
+    
+    async def execute(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Classify intent and route to agents.
+        
+        Args:
+            input_data: {"message": str, "has_image": bool}
+        
+        Returns:
+            {"intent": str, "confidence": float, "route_to": List[str]}
+        """
+        message = input_data.get("message", "")
+        has_image = input_data.get("has_image", False)
+        
+        message_lower = message.lower().strip()
+        
+        # OPTIMIZED: Exact match greetings (ZERO-COST, NO LLM, NO GRM)
+        exact_greetings = {
+            "merhaba", "selam", "hello", "hi", "hey",
+            "günaydın", "iyi günler", "iyi akşamlar", "iyi geceler",
+            "teşekkürler", "teşekkür ederim", "teşekkür", "sağol", "sağolun",
+            "thank you", "thanks", "thx",
+            "hoşça kal", "görüşürüz", "bye", "goodbye", "güle güle"
+        }
+        
+        # Exact match for ultra-fast zero-cost path
+        if message_lower in exact_greetings:
+            return {
+                "intent": "simple_greeting",
+                "confidence": 1.0,
+                "route_to": [],  # EMPTY - Direkt orchestrator fast path!
+                "message": message,
+                "tokens_saved": True,
+                "reasoning": "Exact greeting match - zero-cost path"
+            }
+        
+        # Quick rules for simple cases with question words (needs LLM)
+        simple_greetings = [
+            "merhaba", "selam", "günaydın", "iyi günler", "iyi akşamlar",
+            "teşekkür", "teşekkürler", "sağol", "sağolun", "eyvallah",
+            "hello", "hi", "thank", "thanks", "bye", "hoşça kal", "görüşürüz"
+        ]
+        
+        # Check simple greetings - must be short AND only greeting words
+        is_short = len(message) < 30
+        has_greeting = any(greeting in message_lower for greeting in simple_greetings)
+        
+        # Additional check: if message has question words, it's likely NOT just a greeting
+        question_indicators = [
+            "nedir", "nasıl", "ne zaman", "kaç", "kaça", "hangi", 
+            "var mı", "var mi", "nerede", "ne", "kim", "niçin", "niye"
+        ]
+        has_question = any(q in message_lower for q in question_indicators)
+        
+        if has_greeting and is_short and not has_question:
+            return {
+                "intent": "simple_greeting",
+                "confidence": 0.95,
+                "route_to": [],  # EMPTY - Fast path!
+                "message": message,
+                "tokens_saved": True,
+                "reasoning": "Short greeting without questions"
+            }
+        
+        # If has image, likely food analysis
+        if has_image:
+            if any(word in message_lower for word in ["kalori", "yemek", "food", "meal", "analiz"]):
+                return {
+                    "intent": "food_image",
+                    "confidence": 0.95,
+                    "route_to": ["vision"],  # Vision agent yeterli, GRM gereksiz
+                    "message": message,
+                }
+        
+        # For other cases, use LLM classification
+        messages = [
+            {"role": "system", "content": self._create_system_prompt()},
+            {"role": "user", "content": f"Mesaj: {message}\nGörsel var mı: {has_image}"}
+        ]
+        
+        response = await self._call_llm(
+            messages=messages,
+            temperature=0.3,  # Lower temperature for consistent classification
+            max_tokens=150
+        )
+        
+        content = response["content"].strip()
+        
+        # Parse JSON response
+        try:
+            # Remove markdown code blocks if present
+            if "```json" in content:
+                content = content.split("```json")[1].split("```")[0].strip()
+            elif "```" in content:
+                content = content.split("```")[1].split("```")[0].strip()
+            
+            result = json.loads(content)
+            intent = result.get("intent", "general_question")
+            confidence = result.get("confidence", 0.8)
+            reasoning = result.get("reasoning", "No reasoning provided")
+            
+            # Map intent to agents (ONLY the necessary agents, no extra GRM)
+            route_map = {
+                # Greetings - Only GRM
+                "simple_greeting": ["grm"],
+                
+                # Database Queries - Only DB (GRM added by orchestrator if needed)
+                "restaurant_query": ["db"],
+                "bar_query": ["db"],
+                "room_query": ["db"],
+                "facility_query": ["db"],
+                "kids_club_query": ["db"],
+                "event_query": ["db"],
+                "service_query": ["db"],
+                "reservation_query": ["db"],
+                
+                # Document Queries - Only DOC
+                "policy_question": ["doc"],
+                "package_info": ["doc"],
+                
+                # Hybrid Queries - Both DB and DOC
+                "hybrid_query": ["db", "doc"],
+                
+                # Other Intents
+                "general_question": ["grm"],
+                "contact_info": ["grm"],
+                "web_search": ["web"],
+                "food_image": ["vision"],
+                "complaint": ["grm"],
+            }
+            
+            route_to = route_map.get(intent, ["grm"])
+            
+            return {
+                "intent": intent,
+                "confidence": confidence,
+                "route_to": route_to,
+                "message": message,
+                "reasoning": reasoning,
+            }
+            
+        except json.JSONDecodeError as e:
+            logger.error(f"Failed to parse router response: {content}")
+            
+            # Fallback to general question
+            return {
+                "intent": "general_question",
+                "confidence": 0.5,
+                "route_to": ["grm"],
+                "message": message,
+                "error": "Parse error, using fallback",
+            }

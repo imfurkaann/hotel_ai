@@ -1,0 +1,47 @@
+{
+  "timestamp": "2025-12-08T15:33:57.045976",
+  "summary": {
+    "total_tests": 23,
+    "passed": 0,
+    "failed": 23,
+    "warnings": 0
+  },
+  "results": {
+    "greeting_zero_cost": [
+      {
+        "test": "merhaba",
+        "status": "error",
+        "error": "No module named 'requests'"
+      },
+      {
+        "test": "selam",
+        "status": "error",
+        "error": "No module named 'requests'"
+      },
+      {
+        "test": "hello",
+        "status": "error",
+        "error": "No module named 'requests'"
+      },
+      {
+        "test": "günaydın",
+        "status": "error",
+        "error": "No module named 'requests'"
+      },
+      {
+        "test": "teşekkürler",
+        "status": "error",
+        "error": "No module named 'requests'"
+      },
+      {
+        "test": "Merhaba, nasılsınız?",
+        "status": "error",
+        "error": "No module named 'requests'"
+      }
+    ],
+    "restaurant_no_grm": [],
+    "db_query_comparison": [],
+    "response_format_check": [],
+    "accuracy_check": []
+  }
+}

@@ -1,0 +1,817 @@
+{
+  "timestamp": "2025-12-08T15:08:46.350665",
+  "summary": {
+    "total_queries": 50,
+    "successful": 50,
+    "failed": 0,
+    "intent_accuracy": 84.0,
+    "total_time": 115.926665,
+    "avg_time": 1.80645092,
+    "total_tokens": 1232787,
+    "total_cost": 0.21350499999999997
+  },
+  "results": [
+    {
+      "id": 1,
+      "query": "Merhaba",
+      "category": "Greeting",
+      "expected_intent": "simple_greeting",
+      "detected_intent": "simple_greeting",
+      "confidence": 1.0,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 0.000799,
+      "tokens_used": 0,
+      "cost": 0.0,
+      "success": true
+    },
+    {
+      "id": 2,
+      "query": "Günaydın, nasılsınız?",
+      "category": "Greeting",
+      "expected_intent": "simple_greeting",
+      "detected_intent": "simple_greeting",
+      "confidence": 0.98,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 3.372387,
+      "tokens_used": 1092,
+      "cost": 0.000182,
+      "success": true
+    },
+    {
+      "id": 3,
+      "query": "Teşekkür ederim",
+      "category": "Greeting",
+      "expected_intent": "simple_greeting",
+      "detected_intent": "simple_greeting",
+      "confidence": 1.0,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 0.000697,
+      "tokens_used": 1092,
+      "cost": 0.000182,
+      "success": true
+    },
+    {
+      "id": 4,
+      "query": "İyi akşamlar",
+      "category": "Greeting",
+      "expected_intent": "simple_greeting",
+      "detected_intent": "simple_greeting",
+      "confidence": 0.98,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 1.71007,
+      "tokens_used": 2189,
+      "cost": 0.00036899999999999997,
+      "success": true
+    },
+    {
+      "id": 5,
+      "query": "Hoşça kalın, görüşürüz",
+      "category": "Greeting",
+      "expected_intent": "simple_greeting",
+      "detected_intent": "simple_greeting",
+      "confidence": 1.0,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 0.001399,
+      "tokens_used": 2189,
+      "cost": 0.00036899999999999997,
+      "success": true
+    },
+    {
+      "id": 6,
+      "query": "Restoranlar saat kaçta açılıyor?",
+      "category": "Restaurant",
+      "expected_intent": "restaurant_query",
+      "detected_intent": "restaurant_query",
+      "confidence": 0.98,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.81765,
+      "tokens_used": 3287,
+      "cost": 0.0005549999999999999,
+      "success": true
+    },
+    {
+      "id": 7,
+      "query": "Ana restoranda bu akşam ne var?",
+      "category": "Restaurant",
+      "expected_intent": "restaurant_query",
+      "detected_intent": "restaurant_query",
+      "confidence": 0.98,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.676185,
+      "tokens_used": 4395,
+      "cost": 0.0007469999999999999,
+      "success": true
+    },
+    {
+      "id": 8,
+      "query": "İtalyan restoranı var mı?",
+      "category": "Restaurant",
+      "expected_intent": "restaurant_query",
+      "detected_intent": "restaurant_query",
+      "confidence": 0.98,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.374256,
+      "tokens_used": 5494,
+      "cost": 0.0009329999999999999,
+      "success": true
+    },
+    {
+      "id": 9,
+      "query": "A la carte restoran için rezervasyon nasıl yapılır?",
+      "category": "Restaurant",
+      "expected_intent": "restaurant_query",
+      "detected_intent": "reservation_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": false,
+      "execution_time": 1.730422,
+      "tokens_used": 6610,
+      "cost": 0.0011289999999999998,
+      "success": true
+    },
+    {
+      "id": 10,
+      "query": "Vejetaryen menü seçenekleri neler?",
+      "category": "Restaurant",
+      "expected_intent": "restaurant_query",
+      "detected_intent": "restaurant_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.990229,
+      "tokens_used": 7712,
+      "cost": 0.001316,
+      "success": true
+    },
+    {
+      "id": 11,
+      "query": "Havuz başında yemek yiyebilir miyiz?",
+      "category": "Restaurant",
+      "expected_intent": "restaurant_query",
+      "detected_intent": "facility_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": false,
+      "execution_time": 1.834919,
+      "tokens_used": 8830,
+      "cost": 0.0015129999999999998,
+      "success": true
+    },
+    {
+      "id": 12,
+      "query": "Çocuklar için özel menü var mı?",
+      "category": "Restaurant",
+      "expected_intent": "restaurant_query",
+      "detected_intent": "kids_club_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": false,
+      "execution_time": 1.610525,
+      "tokens_used": 9937,
+      "cost": 0.0017039999999999998,
+      "success": true
+    },
+    {
+      "id": 13,
+      "query": "Havuz barında hangi içecekler var?",
+      "category": "Bar",
+      "expected_intent": "bar_query",
+      "detected_intent": "bar_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.055587,
+      "tokens_used": 11058,
+      "cost": 0.0019029999999999997,
+      "success": true
+    },
+    {
+      "id": 14,
+      "query": "Lobby bar saat kaça kadar açık?",
+      "category": "Bar",
+      "expected_intent": "bar_query",
+      "detected_intent": "bar_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.96012,
+      "tokens_used": 12159,
+      "cost": 0.0020909999999999995,
+      "success": true
+    },
+    {
+      "id": 15,
+      "query": "Alkollü içecekler all inclusive'de dahil mi?",
+      "category": "Bar",
+      "expected_intent": "bar_query",
+      "detected_intent": "hybrid_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db",
+        "doc"
+      ],
+      "intent_match": false,
+      "execution_time": 2.74004,
+      "tokens_used": 13297,
+      "cost": 0.0022989999999999994,
+      "success": true
+    },
+    {
+      "id": 16,
+      "query": "Plaj barında kokteyl var mı?",
+      "category": "Bar",
+      "expected_intent": "bar_query",
+      "detected_intent": "bar_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.223711,
+      "tokens_used": 14419,
+      "cost": 0.0024989999999999995,
+      "success": true
+    },
+    {
+      "id": 17,
+      "query": "Gece geç saatte içecek nereden alabiliriz?",
+      "category": "Bar",
+      "expected_intent": "bar_query",
+      "detected_intent": "bar_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.394786,
+      "tokens_used": 15526,
+      "cost": 0.0026879999999999994,
+      "success": true
+    },
+    {
+      "id": 18,
+      "query": "Havuz saat kaçta açılıyor?",
+      "category": "Facility",
+      "expected_intent": "facility_query",
+      "detected_intent": "facility_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.992874,
+      "tokens_used": 16641,
+      "cost": 0.0028839999999999994,
+      "success": true
+    },
+    {
+      "id": 19,
+      "query": "Spa merkezi hizmetleri neler?",
+      "category": "Facility",
+      "expected_intent": "facility_query",
+      "detected_intent": "facility_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.538584,
+      "tokens_used": 17750,
+      "cost": 0.0030769999999999994,
+      "success": true
+    },
+    {
+      "id": 20,
+      "query": "Fitness center 24 saat açık mı?",
+      "category": "Facility",
+      "expected_intent": "facility_query",
+      "detected_intent": "facility_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.738399,
+      "tokens_used": 18847,
+      "cost": 0.0032629999999999994,
+      "success": true
+    },
+    {
+      "id": 21,
+      "query": "Kapalı havuz var mı?",
+      "category": "Facility",
+      "expected_intent": "facility_query",
+      "detected_intent": "facility_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.095759,
+      "tokens_used": 19956,
+      "cost": 0.0034559999999999994,
+      "success": true
+    },
+    {
+      "id": 22,
+      "query": "Sauna ve hamam ücretsiz mi?",
+      "category": "Facility",
+      "expected_intent": "facility_query",
+      "detected_intent": "facility_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.47031,
+      "tokens_used": 21068,
+      "cost": 0.0036509999999999993,
+      "success": true
+    },
+    {
+      "id": 23,
+      "query": "Tenis kortu rezervasyon gerektiriyor mu?",
+      "category": "Facility",
+      "expected_intent": "facility_query",
+      "detected_intent": "general_question",
+      "confidence": 0.85,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": false,
+      "execution_time": 1.628349,
+      "tokens_used": 22175,
+      "cost": 0.0038409999999999994,
+      "success": true
+    },
+    {
+      "id": 24,
+      "query": "Çocuk kulübü kaç yaş için?",
+      "category": "Kids Club",
+      "expected_intent": "kids_club_query",
+      "detected_intent": "kids_club_query",
+      "confidence": 0.98,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.275932,
+      "tokens_used": 23292,
+      "cost": 0.004037999999999999,
+      "success": true
+    },
+    {
+      "id": 25,
+      "query": "Mini club aktiviteleri neler?",
+      "category": "Kids Club",
+      "expected_intent": "kids_club_query",
+      "detected_intent": "kids_club_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.927988,
+      "tokens_used": 24411,
+      "cost": 0.0042369999999999994,
+      "success": true
+    },
+    {
+      "id": 26,
+      "query": "Çocuk kulübü ücretsiz mi?",
+      "category": "Kids Club",
+      "expected_intent": "kids_club_query",
+      "detected_intent": "kids_club_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.520669,
+      "tokens_used": 25514,
+      "cost": 0.004425999999999999,
+      "success": true
+    },
+    {
+      "id": 27,
+      "query": "Bebek bakıcısı hizmeti var mı?",
+      "category": "Kids Club",
+      "expected_intent": "kids_club_query",
+      "detected_intent": "service_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": false,
+      "execution_time": 1.48055,
+      "tokens_used": 26617,
+      "cost": 0.004613999999999999,
+      "success": true
+    },
+    {
+      "id": 28,
+      "query": "Masaj yaptırmak istiyorum, fiyatları nedir?",
+      "category": "Service",
+      "expected_intent": "service_query",
+      "detected_intent": "service_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.522626,
+      "tokens_used": 27725,
+      "cost": 0.004803999999999999,
+      "success": true
+    },
+    {
+      "id": 29,
+      "query": "Havalimanı transferi sağlıyor musunuz?",
+      "category": "Service",
+      "expected_intent": "service_query",
+      "detected_intent": "service_query",
+      "confidence": 0.98,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.400815,
+      "tokens_used": 28825,
+      "cost": 0.00499,
+      "success": true
+    },
+    {
+      "id": 30,
+      "query": "Oda servisi 24 saat mı?",
+      "category": "Service",
+      "expected_intent": "service_query",
+      "detected_intent": "service_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.851665,
+      "tokens_used": 29920,
+      "cost": 0.005174,
+      "success": true
+    },
+    {
+      "id": 31,
+      "query": "Çamaşır yıkama hizmeti var mı?",
+      "category": "Service",
+      "expected_intent": "service_query",
+      "detected_intent": "service_query",
+      "confidence": 0.98,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.403336,
+      "tokens_used": 31025,
+      "cost": 0.005363,
+      "success": true
+    },
+    {
+      "id": 32,
+      "query": "Doktor hizmeti mevcut mu?",
+      "category": "Service",
+      "expected_intent": "service_query",
+      "detected_intent": "simple_greeting",
+      "confidence": 1.0,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": false,
+      "execution_time": 0.000515,
+      "tokens_used": 31025,
+      "cost": 0.005363,
+      "success": true
+    },
+    {
+      "id": 33,
+      "query": "Check-in saati kaç?",
+      "category": "Policy",
+      "expected_intent": "policy_question",
+      "detected_intent": "policy_question",
+      "confidence": 0.95,
+      "route_to": [
+        "doc"
+      ],
+      "intent_match": true,
+      "execution_time": 2.337452,
+      "tokens_used": 32133,
+      "cost": 0.005555999999999999,
+      "success": true
+    },
+    {
+      "id": 34,
+      "query": "Check-out'tan sonra havuza girebilir miyiz?",
+      "category": "Policy",
+      "expected_intent": "policy_question",
+      "detected_intent": "hybrid_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db",
+        "doc"
+      ],
+      "intent_match": false,
+      "execution_time": 2.680203,
+      "tokens_used": 33265,
+      "cost": 0.0057599999999999995,
+      "success": true
+    },
+    {
+      "id": 35,
+      "query": "Evcil hayvan getirebilir miyiz?",
+      "category": "Policy",
+      "expected_intent": "policy_question",
+      "detected_intent": "policy_question",
+      "confidence": 0.95,
+      "route_to": [
+        "doc"
+      ],
+      "intent_match": true,
+      "execution_time": 2.068825,
+      "tokens_used": 34375,
+      "cost": 0.005952999999999999,
+      "success": true
+    },
+    {
+      "id": 36,
+      "query": "İptal politikası nedir?",
+      "category": "Policy",
+      "expected_intent": "policy_question",
+      "detected_intent": "policy_question",
+      "confidence": 0.98,
+      "route_to": [
+        "doc"
+      ],
+      "intent_match": true,
+      "execution_time": 1.690981,
+      "tokens_used": 35484,
+      "cost": 0.006145999999999999,
+      "success": true
+    },
+    {
+      "id": 37,
+      "query": "Erken check-in ücretli mi?",
+      "category": "Policy",
+      "expected_intent": "policy_question",
+      "detected_intent": "policy_question",
+      "confidence": 0.95,
+      "route_to": [
+        "doc"
+      ],
+      "intent_match": true,
+      "execution_time": 1.534929,
+      "tokens_used": 36581,
+      "cost": 0.006331999999999999,
+      "success": true
+    },
+    {
+      "id": 38,
+      "query": "Odalarda sigara içilebilir mi?",
+      "category": "Policy",
+      "expected_intent": "policy_question",
+      "detected_intent": "policy_question",
+      "confidence": 0.9,
+      "route_to": [
+        "doc"
+      ],
+      "intent_match": true,
+      "execution_time": 1.446463,
+      "tokens_used": 37692,
+      "cost": 0.006525999999999999,
+      "success": true
+    },
+    {
+      "id": 39,
+      "query": "Deniz manzaralı oda fiyatları nedir?",
+      "category": "Room",
+      "expected_intent": "room_query",
+      "detected_intent": "room_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.078697,
+      "tokens_used": 38809,
+      "cost": 0.006722999999999999,
+      "success": true
+    },
+    {
+      "id": 40,
+      "query": "Aile odaları kaç kişilik?",
+      "category": "Room",
+      "expected_intent": "room_query",
+      "detected_intent": "room_query",
+      "confidence": 0.9,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 2.050655,
+      "tokens_used": 39920,
+      "cost": 0.006916999999999999,
+      "success": true
+    },
+    {
+      "id": 41,
+      "query": "Odalarda minibar var mı?",
+      "category": "Room",
+      "expected_intent": "room_query",
+      "detected_intent": "room_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.956837,
+      "tokens_used": 41029,
+      "cost": 0.007110999999999998,
+      "success": true
+    },
+    {
+      "id": 42,
+      "query": "Suit oda özellikleri nelerdir?",
+      "category": "Room",
+      "expected_intent": "room_query",
+      "detected_intent": "room_query",
+      "confidence": 0.95,
+      "route_to": [
+        "db"
+      ],
+      "intent_match": true,
+      "execution_time": 1.742697,
+      "tokens_used": 42149,
+      "cost": 0.007309999999999999,
+      "success": true
+    },
+    {
+      "id": 43,
+      "query": "Otelden Side antik kentine nasıl gidilir?",
+      "category": "Web Search",
+      "expected_intent": "web_search",
+      "detected_intent": "web_search",
+      "confidence": 0.95,
+      "route_to": [
+        "web"
+      ],
+      "intent_match": true,
+      "execution_time": 2.224752,
+      "tokens_used": 43268,
+      "cost": 0.007507999999999999,
+      "success": true
+    },
+    {
+      "id": 44,
+      "query": "Antalya'da bugün hava nasıl?",
+      "category": "Web Search",
+      "expected_intent": "web_search",
+      "detected_intent": "web_search",
+      "confidence": 0.95,
+      "route_to": [
+        "web"
+      ],
+      "intent_match": true,
+      "execution_time": 2.000436,
+      "tokens_used": 44375,
+      "cost": 0.007699999999999999,
+      "success": true
+    },
+    {
+      "id": 45,
+      "query": "Yakında market var mı?",
+      "category": "Web Search",
+      "expected_intent": "web_search",
+      "detected_intent": "web_search",
+      "confidence": 0.9,
+      "route_to": [
+        "web"
+      ],
+      "intent_match": true,
+      "execution_time": 1.778108,
+      "tokens_used": 45486,
+      "cost": 0.007895,
+      "success": true
+    },
+    {
+      "id": 46,
+      "query": "Havalimanından otele nasıl ulaşırım?",
+      "category": "Web Search",
+      "expected_intent": "web_search",
+      "detected_intent": "web_search",
+      "confidence": 0.95,
+      "route_to": [
+        "web"
+      ],
+      "intent_match": true,
+      "execution_time": 1.602522,
+      "tokens_used": 46604,
+      "cost": 0.008091999999999998,
+      "success": true
+    },
+    {
+      "id": 47,
+      "query": "Otel hakkında bilgi verir misiniz?",
+      "category": "General",
+      "expected_intent": "general_question",
+      "detected_intent": "general_question",
+      "confidence": 0.9,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 1.970636,
+      "tokens_used": 47708,
+      "cost": 0.008281999999999998,
+      "success": true
+    },
+    {
+      "id": 48,
+      "query": "WiFi şifresi nedir?",
+      "category": "General",
+      "expected_intent": "general_question",
+      "detected_intent": "general_question",
+      "confidence": 0.9,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 3.124776,
+      "tokens_used": 48834,
+      "cost": 0.008484999999999998,
+      "success": true
+    },
+    {
+      "id": 49,
+      "query": "Otelde hangi diller konuşuluyor?",
+      "category": "General",
+      "expected_intent": "general_question",
+      "detected_intent": "general_question",
+      "confidence": 0.85,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 1.931905,
+      "tokens_used": 49942,
+      "cost": 0.008676999999999997,
+      "success": true
+    },
+    {
+      "id": 50,
+      "query": "Resepsiyonun telefon numarası nedir?",
+      "category": "Contact",
+      "expected_intent": "contact_info",
+      "detected_intent": "contact_info",
+      "confidence": 0.98,
+      "route_to": [
+        "grm"
+      ],
+      "intent_match": true,
+      "execution_time": 1.759519,
+      "tokens_used": 51056,
+      "cost": 0.008871999999999998,
+      "success": true
+    }
+  ]
+}

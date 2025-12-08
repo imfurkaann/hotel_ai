@@ -1,0 +1,363 @@
+{
+  "timestamp": "2025-12-08T15:45:47.894744",
+  "stats": {
+    "total_tests": 38,
+    "passed": 0,
+    "failed": 38,
+    "warnings": 0,
+    "start_time": 1765197640.15766
+  },
+  "baselines": {
+    "simple_greeting": 1092,
+    "restaurant_query": 2482,
+    "bar_query": 1856,
+    "facility_query": 1500,
+    "policy_question": 2156,
+    "kids_club_query": 1645
+  },
+  "results": {
+    "greeting_zero_cost": [
+      {
+        "message": "merhaba",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 2010,
+        "elapsed": 2.0124711990356445,
+        "passed": false
+      },
+      {
+        "message": "selam",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 1369,
+        "elapsed": 1.3718628883361816,
+        "passed": false
+      },
+      {
+        "message": "hello",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 1905,
+        "elapsed": 1.9072959423065186,
+        "passed": false
+      },
+      {
+        "message": "hi",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 732,
+        "elapsed": 0.7349240779876709,
+        "passed": false
+      },
+      {
+        "message": "günaydın",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 694,
+        "elapsed": 0.6963553428649902,
+        "passed": false
+      },
+      {
+        "message": "iyi günler",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 704,
+        "elapsed": 0.7065396308898926,
+        "passed": false
+      },
+      {
+        "message": "teşekkürler",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 693,
+        "elapsed": 0.6963546276092529,
+        "passed": false
+      },
+      {
+        "message": "teşekkür ederim",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 811,
+        "elapsed": 0.8144464492797852,
+        "passed": false
+      },
+      {
+        "message": "hoşça kal",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 1232,
+        "elapsed": 1.2358102798461914,
+        "passed": false
+      },
+      {
+        "message": "bye",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 752,
+        "elapsed": 0.7542784214019775,
+        "passed": false
+      },
+      {
+        "message": "Merhaba, nasılsınız?",
+        "tokens": 1092,
+        "cost": 0.000183,
+        "fast_path": false,
+        "latency": 1631,
+        "elapsed": 1.682830810546875,
+        "passed": false
+      },
+      {
+        "message": "Günaydın!",
+        "tokens": 0,
+        "cost": 0.0,
+        "fast_path": true,
+        "latency": 1545,
+        "elapsed": 1.547717809677124,
+        "passed": false
+      }
+    ],
+    "restaurant_no_grm": [
+      {
+        "message": "Restoranlar saat kaçta açılıyor?",
+        "intent": "",
+        "expected_intent": "restaurant_query",
+        "route_to": [],
+        "tokens": 0,
+        "cost": 0.0,
+        "grm_used": false,
+        "passed": false
+      },
+      {
+        "message": "Hangi restoranlarınız var?",
+        "intent": "",
+        "expected_intent": "restaurant_query",
+        "route_to": [],
+        "tokens": 0,
+        "cost": 0.0,
+        "grm_used": false,
+        "passed": false
+      },
+      {
+        "message": "Açık büfe kaçta başlıyor?",
+        "intent": "",
+        "expected_intent": "restaurant_query",
+        "route_to": [],
+        "tokens": 0,
+        "cost": 0.0,
+        "grm_used": false,
+        "passed": false
+      },
+      {
+        "message": "A la carte restoranlar hangileri?",
+        "intent": "",
+        "expected_intent": "restaurant_query",
+        "route_to": [],
+        "tokens": 0,
+        "cost": 0.0,
+        "grm_used": false,
+        "passed": false
+      },
+      {
+        "message": "À la carte nerede?",
+        "intent": "",
+        "expected_intent": "restaurant_query",
+        "route_to": [],
+        "tokens": 0,
+        "cost": 0.0,
+        "grm_used": false,
+        "passed": false
+      },
+      {
+        "message": "Restoran menüsü görebilir miyim?",
+        "intent": "",
+        "expected_intent": "restaurant_query",
+        "route_to": [],
+        "tokens": 0,
+        "cost": 0.0,
+        "grm_used": false,
+        "passed": false
+      },
+      {
+        "message": "Yemek yerleri nerede?",
+        "intent": "",
+        "expected_intent": "restaurant_query",
+        "route_to": [],
+        "tokens": 0,
+        "cost": 0.0,
+        "grm_used": false,
+        "passed": false
+      },
+      {
+        "message": "Buffet saat kaça kadar açık?",
+        "intent": "",
+        "expected_intent": "restaurant_query",
+        "route_to": [],
+        "tokens": 0,
+        "cost": 0.0,
+        "grm_used": false,
+        "passed": false
+      }
+    ],
+    "db_optimization": [],
+    "router_accuracy": [
+      {
+        "message": "Restoranlar var mı?",
+        "expected": "restaurant_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Açık büfe nerede?",
+        "expected": "restaurant_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "À la carte restoranlar",
+        "expected": "restaurant_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Yemek menüsü",
+        "expected": "restaurant_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Bar saat kaçta açılıyor?",
+        "expected": "bar_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Havuz barında ne var?",
+        "expected": "bar_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "İçecekler neler?",
+        "expected": "bar_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Havuz var mı?",
+        "expected": "facility_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Spa nerede?",
+        "expected": "facility_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Gym kaçta açık?",
+        "expected": "facility_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Çocuk kulübü var mı?",
+        "expected": "kids_club_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Mini club aktiviteleri",
+        "expected": "kids_club_query",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "Check-in saati nedir?",
+        "expected": "policy_question",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "İptal politikası",
+        "expected": "policy_question",
+        "detected": "",
+        "correct": false
+      },
+      {
+        "message": "All inclusive pakette neler var?",
+        "expected": "package_info",
+        "detected": "",
+        "correct": false
+      }
+    ],
+    "response_format": [
+      {
+        "message": "Restoranlar saat kaçta açılıyor?",
+        "agent": "None",
+        "has_answer": false,
+        "passed": false
+      },
+      {
+        "message": "Check-in saati nedir?",
+        "agent": "None",
+        "has_answer": false,
+        "passed": false
+      },
+      {
+        "message": "Bar var mı?",
+        "agent": "None",
+        "has_answer": false,
+        "passed": false
+      }
+    ],
+    "token_comparison": [
+      {
+        "type": "simple_greeting",
+        "baseline": 1092,
+        "current": 0,
+        "improvement": 100.0
+      },
+      {
+        "type": "restaurant_query",
+        "baseline": 2482,
+        "current": 0,
+        "improvement": 100.0
+      },
+      {
+        "type": "bar_query",
+        "baseline": 1856,
+        "current": 0,
+        "improvement": 100.0
+      },
+      {
+        "type": "facility_query",
+        "baseline": 1500,
+        "current": 0,
+        "improvement": 100.0
+      },
+      {
+        "type": "policy_question",
+        "baseline": 2156,
+        "current": 0,
+        "improvement": 100.0
+      },
+      {
+        "type": "kids_club_query",
+        "baseline": 1645,
+        "current": 0,
+        "improvement": 100.0
+      }
+    ]
+  }
+}
