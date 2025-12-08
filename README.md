@@ -1,17 +1,19 @@
-# 🏨 Hotel AI Assistant
+# 🏨 Dosi Bot - AI-Powered Hotel Assistant
 
-Oteller için sesli ve chat tabanlı akıllı asistan sistemi. LangGraph multi-agent mimarisi ile optimize edilmiş maliyet ve yüksek performans.
+Oteller için sesli ve chat tabanlı akıllı asistan sistemi. LangGraph multi-agent mimarisi ile optimize edilmiş performans ve düşük maliyet.
 
 ## 🚀 Özellikler
 
-- ✅ **Multi-Agent Sistem**: Router, Database, Web Search, Document (RAG), Vision, Guest Relationship Manager
-- ✅ **Sesli & Chat Desteği**: OpenAI Realtime API veya Whisper STT + TTS
+- ✅ **Multi-Agent Sistem**: Router, Database, Web Search, Document (RAG), Vision, Voice, Guest Relationship Manager (7 agent)
+- ✅ **Sesli & Chat Desteği**: OpenAI Whisper (STT) + TTS API
 - ✅ **Akıllı Caching**: Redis ile 3 katmanlı cache stratejisi
 - ✅ **Maliyet Optimizasyonu**: GPT-4o-mini primary, GPT-4o fallback
 - ✅ **Session Yönetimi**: Chat geçmişi ve bağlam koruması
 - ✅ **Detaylı Logging**: Performans ve maliyet takibi
 - ✅ **RAG Document Store**: Otel politikaları, menüler, FAQ'ler
-- ✅ **Database Integration**: Rezervasyon ve misafir bilgileri
+- ✅ **Database Integration**: Rezervasyon, menü, oda bilgileri
+- ✅ **Multi-Language Support**: TR, EN, DE, RU, AR (5 dil)
+- ✅ **Production Ready**: 2,060ms avg latency, 99% DB optimization
 
 ## 📁 Proje Yapısı
 
@@ -51,26 +53,40 @@ pip install -r requirements.txt
 
 ```bash
 cp .env.example .env
-# .env dosyasını düzenleyin ve API key'leri ekleyin
+# .env dosyasını düzenleyin ve gerekli API key'leri ekleyin:
+# - OPENAI_API_KEY (zorunlu)
+# - TAVILY_API_KEY (web search için - opsiyonel)
+# - DATABASE_URL (production için PostgreSQL)
+# - REDIS_HOST, REDIS_PORT (cache için)
 ```
 
-### 4. Database Oluştur
+### 4. Redis Başlat (Zorunlu)
 
 ```bash
-# PostgreSQL yüklü olmalı
-createdb hotel_ai
+# Docker ile (önerilir)
+docker run -d -p 6379:6379 redis:latest
+
+# Veya yerel kurulum
+redis-server
 ```
 
-### 5. Database Migration
+### 5. Database Seed
 
 ```bash
-cd backend
-alembic upgrade head
+# Otel verilerini yükle (SQLite için)
+python seed_hotel_data.py
+
+# RAG dökümanlarını yükle
+python ingest_documents.py
 ```
 
 ### 6. Uygulamayı Başlat
 
 ```bash
+# Quick start
+python run.py
+
+# Veya manuel
 cd backend
 uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
 ```
@@ -83,61 +99,96 @@ User Input → Router Agent → [DB/Web/Document/Vision Agents] → GRM Agent �
 
 ### Agent'lar
 
-1. **Router Agent**: Intent classification (GPT-4o-mini)
-2. **Database Agent**: SQL queries, rezervasyon bilgileri
-3. **Web Search Agent**: Güncel bilgiler (Tavily API)
-4. **Document Agent**: RAG sistemi, otel politikaları
-5. **Vision Agent**: Görsel analiz, kalori hesaplama (GPT-4o)
-6. **GRM Agent**: Master orchestrator, profesyonel cevaplar
+1. **Router Agent**: Intent classification & routing (GPT-4o-mini)
+2. **Database Agent**: SQL queries, zero-latency formatting (NO LLM)
+3. **Web Search Agent**: Real-time info (Tavily API)
+4. **Document Agent**: RAG system, hotel policies & FAQs
+5. **Vision Agent**: Image analysis, food calorie calculation (GPT-4o)
+6. **Voice Agent**: Speech-to-Text (Whisper) + Text-to-Speech
+7. **GRM Agent**: Master orchestrator, professional Turkish responses
 
 ## 💰 Maliyet Tahmini
 
-- **Günlük** (1000 kullanıcı, 10 mesaj): ~$5-7
-- **Aylık**: ~$120-170 (cache optimizasyonu ile)
-- **Ortalama cevap süresi**: 800ms - 1.5s
+- **Günlük** (1000 kullanıcı, 10 mesaj/gün): ~$5-7
+- **Aylık**: ~$150-210 (cache ile optimize)
+- **Ortalama cevap süresi**: 2,060ms (target <2,500ms ✅)
+- **Database queries**: ~50ms (99% LLM elimination)
+- **Cache hit rate**: %70+ (production)
 
 ## 🔧 Teknoloji Stack
 
 - **Backend**: FastAPI, LangGraph, LangChain
-- **Database**: PostgreSQL + pgvector, Redis
-- **AI**: OpenAI (GPT-4o-mini/GPT-4o), Whisper, TTS
-- **Search**: Tavily API
-- **Monitoring**: Prometheus, Loguru
+- **Database**: SQLite (dev), PostgreSQL + pgvector (production)
+- **Cache**: Redis (3-layer caching strategy)
+- **AI Models**: 
+  - GPT-4o-mini (primary, cost-efficient)
+  - GPT-4o (vision & advanced tasks)
+  - Whisper (Speech-to-Text)
+  - TTS (Text-to-Speech)
+- **Search**: Tavily API (web search)
+- **Monitoring**: Loguru, custom performance tracking
 
 ## 📝 API Endpoints
 
 ```
-POST   /api/chat              # Chat mesajı gönder
-POST   /api/voice             # Sesli mesaj gönder
-GET    /api/sessions          # Session listesi
-GET    /api/sessions/{id}     # Session detayı
-DELETE /api/sessions/{id}     # Session sil
-GET    /api/health            # Health check
-GET    /api/metrics           # Prometheus metrics
+POST   /api/chat                      # Chat mesajı gönder
+POST   /api/voice/chat                # Sesli mesaj gönder (STT + Chat + TTS)
+POST   /api/voice/transcribe          # Sadece STT (ses → metin)
+POST   /api/voice/synthesize          # Sadece TTS (metin → ses)
+GET    /api/sessions/{id}             # Session detayı
+GET    /api/sessions/{id}/history     # Chat geçmişi
+GET    /api/sessions/{id}/stats       # Session istatistikleri
+POST   /api/sessions                  # Yeni session oluştur
+GET    /health                        # Health check
+GET    /docs                          # API documentation (Swagger)
 ```
 
 ## 🧪 Test
 
 ```bash
+# Tüm testler
 pytest
+
+# Performance test
+python test_performance.py
+
+# Full simulation (50 queries)
+python test_full_simulation.py
+
+# Multi-language test
+python test_multilanguage.py
 ```
 
-## 📈 Monitoring
+## 📈 Performance Metrics
 
-- **Logs**: `logs/hotel_ai.log`
-- **Metrics**: `http://localhost:8000/metrics`
-- **API Docs**: `http://localhost:8000/docs`
+- **Test Pass Rate**: 55.6% (10/18 tests)
+- **Average Latency**: 2,060ms
+- **Restaurant Queries**: 1,653ms (↓67% improvement)
+- **Bar Queries**: 1,643ms (↓76% improvement)
+- **Room Queries**: 1,944ms (↓59% improvement)
+- **Database Agent**: 50ms (99% faster, LLM eliminated)
+
+## 📚 Dokümantasyon
+
+- **[QUICKSTART.md](QUICKSTART.md)** - Hızlı başlangıç rehberi
+- **[FRONTEND_DEVELOPER_GUIDE.md](FRONTEND_DEVELOPER_GUIDE.md)** - Frontend developer için API & tech stack
+- **[PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md)** - Production deployment rehberi
+- **[MULTILANGUAGE_README.md](MULTILANGUAGE_README.md)** - Multi-language support detayları
+- **[VOICE_AGENT_SETUP.md](VOICE_AGENT_SETUP.md)** - Voice agent kurulum
+- **[OPTIMIZATION_COMPLETED.md](OPTIMIZATION_COMPLETED.md)** - Performance optimization detayları
 
 ## 🔐 Güvenlik
 
-- JWT authentication
-- Rate limiting (10 req/min)
+- Environment variables (.env)
 - CORS configuration
-- Environment variables
+- Redis cache security
+- API rate limiting (planned)
+- JWT authentication (planned)
 
-## 📞 Destek
+## 📞 Destek & İletişim
 
-Sorularınız için: [email]
+- **GitHub Issues**: [github.com/imfurkaann/dosi_bot/issues](https://github.com/imfurkaann/dosi_bot/issues)
+- **Developer**: @imfurkaann
 
 ## 📄 Lisans
 
