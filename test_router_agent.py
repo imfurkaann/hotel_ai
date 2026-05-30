@@ -99,43 +99,43 @@ TEST_QUERIES = [
         "description": "Early checkout policy"
     },
     
-    # Hybrid Queries (should route to both 'db' and 'doc')
+    # Hybrid Queries (should route to 'db')
     {
         "query": "Spa'da masaj var mı ve fiyatı ne kadar?",
-        "expected_intent": "hybrid_query",
-        "expected_route": ["db", "doc"],
+        "expected_intent": "service_query",
+        "expected_route": ["db"],
         "description": "Hybrid spa query"
     },
     {
         "query": "Havuz kaça kadar açık ve havuz barında ne içecekler var?",
-        "expected_intent": "hybrid_query",
-        "expected_route": ["db", "doc"],
+        "expected_intent": "facility_query",
+        "expected_route": ["db"],
         "description": "Hybrid pool query"
     },
     
-    # Simple Greetings (should route to 'grm' only)
+    # Simple Greetings (should route to [] due to fast path optimization)
     {
         "query": "Merhaba",
         "expected_intent": "simple_greeting",
-        "expected_route": ["grm"],
+        "expected_route": [],
         "description": "Turkish greeting"
     },
     {
         "query": "Hello",
         "expected_intent": "simple_greeting",
-        "expected_route": ["grm"],
+        "expected_route": [],
         "description": "English greeting"
     },
     {
         "query": "Teşekkür ederim",
         "expected_intent": "simple_greeting",
-        "expected_route": ["grm"],
+        "expected_route": [],
         "description": "Thank you message"
     },
     {
         "query": "İyi günler",
         "expected_intent": "simple_greeting",
-        "expected_route": ["grm"],
+        "expected_route": [],
         "description": "Good day greeting"
     },
     

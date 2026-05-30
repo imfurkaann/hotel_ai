@@ -256,12 +256,12 @@ class DocumentAgent(BaseAgent):
         # Store chunks in database
         async with AsyncSessionLocal() as db:
             for i, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
-                # Convert embedding list to JSON string for SQLite
-                embedding_json = json.dumps(embedding)
+                # Convert embedding list to JSON string for database storage
+                embedding_data = json.dumps(embedding)
                 
                 doc = Document(
                     content=chunk,
-                    embedding=embedding_json,
+                    embedding=embedding_data,
                     category=category,
                     meta_data=metadata or {}
                 )

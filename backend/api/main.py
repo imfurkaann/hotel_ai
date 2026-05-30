@@ -123,7 +123,6 @@ async def health_check():
         pass  # Redis is optional
     # Only DB is critical, Redis is optional
     status = "healthy" if db_healthy else "unhealthy"
-    status = "healthy" if (db_healthy and redis_healthy) else "unhealthy"
     
     return JSONResponse(
         status_code=200 if status == "healthy" else 503,

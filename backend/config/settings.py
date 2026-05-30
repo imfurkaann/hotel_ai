@@ -1,9 +1,12 @@
 """
 Configuration management for Hotel AI Assistant.
+# Reloading settings...
 Loads settings from environment variables.
 """
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 from typing import List
+from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
 
 
 class Settings(BaseSettings):
@@ -21,6 +24,40 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     DATABASE_POOL_SIZE: int = 20
     DATABASE_MAX_OVERFLOW: int = 10
+    
+    # External API Keys & Secrets
+    JWT_SECRET: str = ""
+    BLOB_READ_WRITE_TOKEN: str = ""
+
+    @field_validator("DATABASE_URL", mode="before")
+    @classmethod
+    def clean_database_url(cls, v: str) -> str:
+        """Sanitize DATABASE_URL: enforce asyncpg scheme, strip channel_binding/sslmode."""
+        if not v:
+            return v
+        
+        # Remove surrounding quotes if any
+        v = v.strip('"\'')
+        
+        # Enforce postgresql+asyncpg:// scheme
+        if v.startswith("postgresql://"):
+            v = v.replace("postgresql://", "postgresql+asyncpg://", 1)
+            
+        # Parse and strip unsupported parameters from connection string
+        try:
+            parsed = urlparse(v)
+            if parsed.scheme.startswith("postgresql"):
+                q_params = parse_qsl(parsed.query)
+                filtered_params = [
+                    (k, val) for k, val in q_params 
+                    if k not in ("channel_binding", "sslmode")
+                ]
+                new_query = urlencode(filtered_params)
+                v = urlunparse(parsed._replace(query=new_query))
+        except Exception:
+            pass  # Fall back to raw string on parsing failure
+            
+        return v
     
     # Redis
     REDIS_HOST: str = "localhost"

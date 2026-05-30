@@ -1,0 +1,1013 @@
+{
+  "summary": {
+    "total_tests": 100,
+    "passed": 97,
+    "failed": 3,
+    "errors": 0,
+    "success_rate": "97.00%",
+    "total_duration_sec": 215.43650603294373,
+    "average_latency_ms": 9187.51
+  },
+  "results": [
+    {
+      "id": 1,
+      "category": "restaurants",
+      "question": "selam, ana restourant kacta aciliyo acaba?",
+      "expected": "Main Restaurant (Ana Restoran) sabah 07:00'de açılıyor.",
+      "actual": "Merhaba! Ana restoranımız sabah saat **07:00**'de açılmaktadır. Lezzetli kahvaltılarımızdan faydalanmak için sizi bekliyoruz! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 10855,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, ana restoranın açılış saatini doğru bir şekilde 07:00 olarak belirtmektedir ve veritabanındaki gerçek bilgi ile uyumludur."
+    },
+    {
+      "id": 2,
+      "category": "restaurants",
+      "question": "snak restorani saat kacta kapaniyoo?",
+      "expected": "Snack Restaurant (Snack Restoranı) saat 17:00'de kapanıyor.",
+      "actual": "Snack Restoranımız saat **17:00**'de kapanmaktadır. Lezzetli atıştırmalıklarımızdan faydalanmak için zamanınızı ayırabilirsiniz! Başka merak ettiğiniz bir konu var mı?",
+      "latency_ms": 10598,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup Snack Restoranı'nın kapanma saatini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 3,
+      "category": "restaurants",
+      "question": "a la carte restraunt rezerwasyon gereklimi we kacta acilio?",
+      "expected": "A-La-Carte Restaurant için rezervasyon gereklidir (True) ve saat 18:30'da açılıyor.",
+      "actual": "Elbette! A-La-Carte Restoranımızda rezervasyon gerekmektedir ve restoran saat **18:30**'da açılmaktadır. Menüdeki lezzetlerimizi tatmak için sabırsızlanıyoruz! Rezervasyon konusunda yardımcı olmamı ister misiniz? Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 11406,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, A-La-Carte Restaurant için rezervasyon gerekliliği ve açılış saati bilgilerini doğru bir şekilde yansıtmaktadır."
+    },
+    {
+      "id": 4,
+      "category": "restaurants",
+      "question": "akşam yemeği için ana restoranta rezervasyon yaptırmak lazım mı?",
+      "expected": "Main Restaurant (Ana Restoran) için rezervasyon gerekli değildir (False).",
+      "actual": "Akşam yemeği için ana restorana rezervasyon yaptırmanıza gerek yok. Dilediğiniz zaman restoranımızda lezzetli yemeklerin tadını çıkarabilirsiniz! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 18531,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, ana restoranda rezervasyon yapılmasına gerek olmadığını doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 5,
+      "category": "restaurants",
+      "question": "snack restoranda ne tür yemekler var?",
+      "expected": "Snack Restaurant'ta Fast Food & Snacks (hafif atıştırmalıklar, salatalar, içecekler) var.",
+      "actual": "Snack restoranımızda hızlı yemekler ve atıştırmalıklar sunulmaktadır. Menüde hafif atıştırmalıklar, salatalar ve ferahlatıcı içecekler bulabilirsiniz. Bu seçenekler, gün içinde lezzetli bir mola vermek için harika bir tercih! \n\nBaşka merak ettiğiniz bir konu var mı?",
+      "latency_ms": 11163,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, Snack Restaurant'ta sunulan hızlı yemekler, atıştırmalıklar, hafif atıştırmalıklar, salatalar ve içecekler hakkında doğru bilgi vermektedir."
+    },
+    {
+      "id": 6,
+      "category": "restaurants",
+      "question": "a la karte restorani kacta kapatiyorlar?",
+      "expected": "A-La-Carte Restaurant saat 22:30'da kapanıyor.",
+      "actual": "A la carte restoranımız saat **22:30**'da kapanmaktadır. Lezzetli yemeklerimizden faydalanmak için zamanınızı iyi değerlendirmenizi öneririm. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7070,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, restoranın kapanma saati doğru bir şekilde belirtilmiştir."
+    },
+    {
+      "id": 7,
+      "category": "restaurants",
+      "question": "ana resturantta ne tur yemekler yapiliyo?",
+      "expected": "Main Restaurant'ta International Buffet (Uluslararası Açık Büfe) yemekleri sunuluyor.",
+      "actual": "Elbette! Ana restoranımız, **International Buffet** mutfağı sunmaktadır. Kahvaltı, öğle ve akşam yemekleri için geniş bir uluslararası yemek seçkisi mevcut. Farklı lezzetler denemek isterseniz, mutlaka restoranımızda keyifli bir deneyim yaşayacaksınız. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8155,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, ana restoranın uluslararası açık büfe yemekleri sunduğunu doğru bir şekilde ifade etmektedir."
+    },
+    {
+      "id": 8,
+      "category": "restaurants",
+      "question": "rezervasyonsuz gidebilecegim restoran hangisi var?",
+      "expected": "Main Restaurant (Ana Restoran) ve Snack Restaurant için rezervasyon gerekli değildir.",
+      "actual": "Elbette! Rezervasyonsuz gidebileceğiniz restoranlarımız şunlardır:\n\n1. **Main Restaurant** - Uluslararası büfe mutfağı, kahvaltı, öğle ve akşam yemeği için geniş bir seçim sunuyor.\n2. **Snack Restaurant** - Havuz kenarında hafif atıştırmalıklar, salatalar ve ferahlatıcı içecekler sunan rahat bir yemek alanı.\n\nHer iki restoran da keyifli bir deneyim sunuyor. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8629,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, rezervasyonsuz gidebileceğiniz restoranları doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 9,
+      "category": "restaurants",
+      "question": "a la cartede hangi mutfak sunuluyor?",
+      "expected": "A-La-Carte Restaurant'ta Mediterranean & Turkish (Akdeniz ve Türk mutfağı) sunuluyor.",
+      "actual": "A la carte restoranımızda Akdeniz ve Türk mutfağının lezzetlerini sunuyoruz. Şefimizin imza yemekleri, taze ve yerel malzemelerle hazırlanmış birinci sınıf yemek deneyimi sunmakta. Ziyaretiniz sırasında bu lezzetleri mutlaka denemenizi öneririm! \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8317,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, A la carte restoranında Akdeniz ve Türk mutfağının sunulduğunu doğru bir şekilde ifade etmektedir."
+    },
+    {
+      "id": 10,
+      "category": "restaurants",
+      "question": "saat 15:00 de acik olan yemek yeri var mi?",
+      "expected": "Evet, Snack Restaurant (11:00-17:00 arası) veya Main Restaurant (07:00-21:00 arası) açıktır.",
+      "actual": "Elbette! Saat **15:00**'te açık olan yemek yeri **Snack Restaurant**'tır. Bu restoranda hafif atıştırmalıklar, salatalar ve ferahlatıcı içecekler bulabilirsiniz. Harika bir seçenek! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7638,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, saat 15:00'te açık olan Snack Restaurant'ı doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 11,
+      "category": "restaurants",
+      "question": "sabah saat 8de kahvaltiyi nerede yapabiliriz?",
+      "expected": "Sabah 08:00'de Main Restaurant (Ana Restoran) açıktır (07:00-21:00 arası).",
+      "actual": "Kahvaltınızı sabah saat **08:00**'de **Main Restaurant**'ta yapabilirsiniz. Burada, uluslararası mutfak seçenekleri sunan geniş bir açık büfe hizmetiyle güne lezzetli bir başlangıç yapabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8192,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, sabah saat 08:00'de Main Restaurant'ta kahvaltı yapılabileceğini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 12,
+      "category": "restaurants",
+      "question": "aksam 22:00 de yemek yiyebilecegimiz acik bi yer war mi?",
+      "expected": "A-La-Carte Restaurant saat 22:30'a kadar açıktır, orada yiyebilirsiniz.",
+      "actual": "Elbette! Akşam **22:00**'de yemek yiyebileceğiniz açık bir yer var. **A-La-Carte Restaurant**'ta Akdeniz ve Türk mutfağından lezzetler sunulmaktadır. Bu güzel yemekleri tatmanızı öneririm. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8392,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbot, A-La-Carte Restaurant'ın saat 22:30'a kadar açık olduğunu doğru bir şekilde belirtti ve yemek seçenekleri hakkında ek bilgi vererek kullanıcıya yardımcı oldu."
+    },
+    {
+      "id": 13,
+      "category": "menu_items",
+      "question": "a la cartede kalamar fln baslangic olarak ne var?",
+      "expected": "A-La-Carte başlangıçlarında Pan-Seared Scallops, Burrata Caprese, Grilled Octopus, Truffle & Parmesan Fries, Beef Carpaccio bulunmaktadır.",
+      "actual": "Elbette! A la carte menümüzde başlangıç olarak harika seçeneklerimiz var. İşte bazıları:\n\n📍 **Pan-Seared Scallops** - **$32**: Lezzetli deniz tarağı, safran risotto ile servis ediliyor.\n📍 **Burrata Caprese** - **$24**: Taze İtalyan burratası, heirloom domatesler ve fesleğen.\n📍 **Grilled Octopus** - **$28**: Marinede bekletilmiş ahtapot, narenciye ve biber sosuyla sunuluyor.\n📍 **Truffle & Parmesan Fries** - **$18**: Trüf yağı ile tatlandırılmış ve taze Parmesan ile servis edilen çıtır patatesler.\n📍 **Beef Carpaccio** - **$26**: İnce dilimlenmiş bonfile, roka ve limon-trüf aioli ile.\n\nBu seçeneklerden birini denemek isterseniz, harika bir deneyim yaşatacağımızdan emin olabilirsiniz! Size yardımcı olabileceğim başka bir şey var mı?",
+      "latency_ms": 12569,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, başlangıç seçeneklerini ve isimlerini doğru bir şekilde aktarmaktadır."
+    },
+    {
+      "id": 14,
+      "category": "menu_items",
+      "question": "tiramisu ne kadar a la carte menu de?",
+      "expected": "Classic Tiramisu fiyatı $14.0.",
+      "actual": "Elbette! A-la-carte menüdeki Classic Tiramisu'nun fiyatı **$14**'dir. Bu lezzetli tatlıyı deneyimlemek harika bir seçim olacaktır! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7492,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup Classic Tiramisu'nun fiyatını doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 15,
+      "category": "menu_items",
+      "question": "vejetaryen baslangic ne war a la carte ta?",
+      "expected": "Vejetaryen başlangıçlar: Burrata Caprese ($24.0) ve Truffle & Parmesan Fries ($18.0).",
+      "actual": "Elbette! A la carte menümüzdeki vejetaryen başlangıç seçeneklerimiz şunlardır:\n\n📍 **Burrata Caprese**: Taze İtalyan burrata, miras domatesler, fesleğen ve yaş balsamik sos ile servis edilir. Fiyatı **$24**.\n\n📍 **Truffle & Parmesan Fries**: Trüf yağı ile harmanlanmış, taze rendelenmiş Parmesan ve chive ile süslenmiş çıtır altın patatesler. Fiyatı **$18**.\n\nBu lezzetleri denemenizi kesinlikle öneririm! Size yardımcı olabileceğim başka bir şey var mı?",
+      "latency_ms": 10560,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu; hem başlangıçların isimleri hem de fiyatları doğru bir şekilde verilmiştir."
+    },
+    {
+      "id": 16,
+      "category": "menu_items",
+      "question": "filet mignon diye bi yemek var mi varsa fiyati ne?",
+      "expected": "Evet, Filet Mignon var ve fiyatı $58.0.",
+      "actual": "Elbette! **Filet Mignon** yemeğimiz mevcut ve fiyatı **$58**'dir. Akşam yemeği için harika bir seçim! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7857,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, filet mignon yemeğinin mevcut olduğunu ve fiyatının $58 olduğunu doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 17,
+      "category": "menu_items",
+      "question": "a la carteda deniz ürünü olarak ana yemekte ne var?",
+      "expected": "Deniz ürünü ana yemekleri: Grilled Atlantic Salmon ($42.0) ve Butter Poached Lobster Tail ($65.0).",
+      "actual": "Elbette! A la carte menümüzde deniz ürünü olarak iki lezzetli ana yemek bulunmaktadır:\n\n📍 **Grilled Atlantic Salmon**: Taze Atlantik somonu, limon tereyağı sosu ile, kuşkonmaz ve yabani pirinç ile servis edilmektedir. Fiyatı **$42**.\n\n📍 **Butter Poached Lobster Tail**: Tereyağında pişirilmiş lezzetli ıstakoz kuyruğu, eritilmiş tereyağı ve mevsimlik garnitürler ile servis edilmektedir. Fiyatı **$65**.\n\nBu enfes yemekleri denemenizi öneririm! Size yardımcı olabileceğim başka bir şey var mı?",
+      "latency_ms": 10491,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu; hem yemeklerin isimleri hem de fiyatları doğru bir şekilde verilmiştir."
+    },
+    {
+      "id": 18,
+      "category": "menu_items",
+      "question": "tatlılardan tiramisu dısında ne var?",
+      "expected": "Tiramisu dışında Chocolate Fondant ($16.0) var.",
+      "actual": "Elbette! Tiramisu dışında tatlılarımızdan bir diğer seçenek **Chocolate Fondant**. Bu lezzetli tatlı, sıcak çikolata keki ile akışkan bir merkez içeriyor ve vanilyalı dondurma ile servis ediliyor. Fiyatı ise **$16**. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 9365,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu; Chocolate Fondant'ın fiyatı ve açıklaması doğru verilmiş."
+    },
+    {
+      "id": 19,
+      "category": "menu_items",
+      "question": "a la cartede en ucuz baslangic hangisi?",
+      "expected": "En ucuz başlangıç Truffle & Parmesan Fries ($18.0).",
+      "actual": "¡Claro! La opción más económica en nuestro menú a la carta para los entrantes es **Truffle & Parmesan Fries**, que tiene un precio de **$18**. \n\n¿Te gustaría reservar una mesa o necesitas más información sobre el menú?",
+      "latency_ms": 7152,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, en ucuz başlangıç olan Truffle & Parmesan Fries'ın fiyatını doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 20,
+      "category": "menu_items",
+      "question": "pan seared scallops neli ve fiyati ne acba?",
+      "expected": "Pan-Seared Scallops, safranlı risotto ve limon ile sunulur, fiyatı $32.0.",
+      "actual": "Elbette! \"Pan-Seared Scallops\", mükemmel bir şekilde pişirilmiş narin deniz taraklarıdır. Bu lezzetli yemek, saffran risotto ve hafif limon ile servis edilmektedir. Fiyatı ise **$32**'dir. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8447,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, pan-seared scallops'ın içeriği ve fiyatı ile veritabanındaki gerçek bilgi ile tamamen uyumlu."
+    },
+    {
+      "id": 21,
+      "category": "menu_items",
+      "question": "wild mushroom risotto vejeteryanlar için uygun mu bide ne kadar?",
+      "expected": "Evet, Wild Mushroom Risotto vejetaryendir (is_vegetarian=True) ve fiyatı $34.0.",
+      "actual": "Elbette! Wild Mushroom Risotto, kremalı Arborio pirinci, yabani mantarlar, trüf yağı ve yaş Parmesan ile yapılmaktadır. Bu lezzetli yemek, vejeteryanlar için de uygundur. Fiyatı ise **$34**'dır. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 9034,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, Wild Mushroom Risotto'nun vejetaryen olduğunu ve fiyatının $34 olduğunu doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 22,
+      "category": "menu_items",
+      "question": "burrata capresenin icinde ne var?",
+      "expected": "İçinde taze İtalyan burratası, domates, fesleğen ve balzamik sos vardır. Fiyatı $24.0.",
+      "actual": "Burrata Caprese, taze İtalyan burrata, miras domatesler, fesleğen ve yaş balsamik sos ile hazırlanmaktadır. Bu lezzetli yemeğin fiyatı ise **$24**'tür. \n\nBaşka merak ettiğiniz bir konu var mı?",
+      "latency_ms": 8877,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu; içerik ve fiyat bilgisi doğru verilmiştir."
+    },
+    {
+      "id": 23,
+      "category": "menu_items",
+      "question": "truffle mashed potatoes kac para yanimizda ne siparis edebilirz?",
+      "expected": "Truffle Mashed Potatoes fiyatı $12.0. Yan ürün (sides) olarak sipariş edebilirsiniz.",
+      "actual": "Merhaba! Truffle mashed potatoes için kesin bir fiyat bilgisi veremiyorum, ancak otelimizde lezzetli bir yemek deneyimi yaşamanız için geniş bir menü seçeneklerimiz var. Sipariş edebileceğiniz bazı lezzetler arasında taze salatalar, çeşitli et ve deniz ürünleri yemekleri, ve tatlılar yer alıyor. \n\nEğer isterseniz, size önerilerde de bulunabilirim. Başka merak ettiğiniz bir konu var mı?",
+      "latency_ms": 11648,
+      "status": "FAILED",
+      "feedback": "Sonuç: FAILED  \nAçıklama: Chatbot, Truffle Mashed Potatoes'un fiyatını belirtmemiş ve yan ürünler hakkında bilgi vermemiştir, bu da veritabanındaki gerçek bilgi ile uyumsuzdur."
+    },
+    {
+      "id": 24,
+      "category": "menu_items",
+      "question": "a la carte menüsünde çorba var mı fiyatı ne?",
+      "expected": "Evet, Lobster Bisque çorbası var, fiyatı $18.0.",
+      "actual": "Elbette! A la carte menümüzde **Lobster Bisque** çorbası bulunmaktadır ve fiyatı **$18**'dir. Bu lezzetli çorbayı denemenizi öneririm! \n\nBaşka merak ettiğiniz bir konu var mı?",
+      "latency_ms": 8156,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu; çorbanın adı ve fiyatı doğru bir şekilde belirtilmiştir."
+    },
+    {
+      "id": 25,
+      "category": "reservations",
+      "question": "benim odam 204, rezervasyonuma bakabilir misiniz johnson soyadim?",
+      "expected": "Rezervasyon Kodu: DOS-2026-4821, Mr. & Mrs. Johnson, oda 204, deluxe, all-inclusive, checked-in, check-out: 2026-05-08.",
+      "actual": "Merhaba Sayın Johnson! Odanız **204** numaralı deluxe odadır. Rezervasyon detaylarınız: Rezervasyon Kodu: **DOS-2026-4821**, oda **204**, deluxe, her şey dahil (**all-inclusive**), durumunuz giriş yapıldı (**checked-in**) ve çıkış tarihiniz **2026-05-08**'dir. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 6138,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, tüm detayları doğru bir şekilde aktarmaktadır."
+    },
+    {
+      "id": 26,
+      "category": "reservations",
+      "question": "yilmaz soyadli rezervasyonun giris ve cikis tarihleri nedir?",
+      "expected": "Yılmaz Ailesi için giriş: 2026-05-05, çıkış: 2026-05-12, status: confirmed.",
+      "actual": "Elbette! Yılmaz soyadlı rezervasyonun giriş tarihi **5 Mayıs 2026 (2026-05-05)** ve çıkış tarihi **12 Mayıs 2026 (2026-05-12)**'dir. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7554,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, giriş ve çıkış tarihlerini doğru bir şekilde vermektedir."
+    },
+    {
+      "id": 27,
+      "category": "reservations",
+      "question": "315 nolu odadayim, mueller soyadim, rezervasyon notumda ne yaziyor?",
+      "expected": "Rezervasyon notu: Baby crib requested, nut allergy noted (bebek yatağı talebi ve fındık alerjisi not edilmiş).",
+      "actual": "Merhaba! 315 nolu odada konakladığınızı öğrendim. Rezervasyon notunuzda \"Baby crib requested, nut allergy noted\" yani \"Bebek yatağı talep edildi, fındık alerjisi belirtildi\" yazıyor. Bu bilgilerinizi dikkate alarak size en iyi hizmeti sunmaya çalışıyoruz. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7688,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tam olarak uyumlu ve doğru bir şekilde iletilmiştir."
+    },
+    {
+      "id": 28,
+      "category": "reservations",
+      "question": "chen ailesinin rezervasyon kodu nedir acaba?",
+      "expected": "Chen Family rezervasyon kodu DOS-2026-5419'dur.",
+      "actual": "Merhaba! Chen ailesinin rezervasyon kodu **DOS-2026-5419**'dir. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 6785,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tam olarak uyuşuyor ve doğru rezervasyon kodunu veriyor."
+    },
+    {
+      "id": 29,
+      "category": "reservations",
+      "question": "johnson ailesinin rezervasyonunda kac yetiskin kac cocuk var?",
+      "expected": "2 yetişkin (adults) ve 0 çocuk (children) var.",
+      "actual": "Merhaba! Johnson ailesinin rezervasyonunda toplam **2** yetişkin ve **0** çocuk bulunmaktadır. Herhangi bir konuda daha fazla yardımcı olmamı ister misiniz?",
+      "latency_ms": 7153,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tam olarak uyumlu; 2 yetişkin ve 0 çocuk bilgisi doğru bir şekilde verilmiştir."
+    },
+    {
+      "id": 30,
+      "category": "reservations",
+      "question": "yilmaz ailesinin pansiyon tipi nedir ve rezervasyon onayli mi?",
+      "expected": "Pansiyon tipi full-board (yarım/tam pansiyon - db'de full-board) ve rezervasyon onaylıdır (confirmed).",
+      "actual": "Merhaba! Yılmaz ailesinin pansiyon tipi **tam pansiyon**dur ve rezervasyonları **onaylıdır**. Bu, tüm yemeklerin otelimizde sunulacağını ve konaklamanızın garantili olduğunu gösteriyor. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7936,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, \"tam pansiyon\" ifadesi \"full-board\" ile eşdeğerdir ve rezervasyonun onaylı olduğu bilgisi de doğrudur."
+    },
+    {
+      "id": 31,
+      "category": "reservations",
+      "question": "chen ailesinin rezervasyonunda not var mi?",
+      "expected": "Evet, 'Late check-out requested' (geç çıkış talebi) notu bulunmaktadır.",
+      "actual": "Merhaba! Chen ailesinin rezervasyonunda \"Late check-out requested\" notu bulunmaktadır. Bu isteğinizi dikkate alacağımızdan emin olabilirsiniz. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 6936,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, Chen ailesinin rezervasyonunda \"Late check-out requested\" notunun bulunduğunu doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 32,
+      "category": "reservations",
+      "question": "yilmaz ailesi hangi odada kalacak?",
+      "expected": "101 numaralı standart odada (room_type: standard, room_number: 101) kalacaklar.",
+      "actual": "Merhaba! Yılmaz ailesi **101** numaralı odada konaklayacak. Misafir memnuniyetiniz bizim için çok önemli, umarım keyifli bir tatil geçirirsiniz! \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7127,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, Yılmaz ailesinin 101 numaralı odada konaklayacağı bilgisiyle uyumlu ve doğru bir şekilde verilmiştir."
+    },
+    {
+      "id": 33,
+      "category": "reservations",
+      "question": "mueller ailesinin giris tarihi ne zaman?",
+      "expected": "Giriş tarihi: 2026-04-30, status: checked-in.",
+      "actual": "Mueller ailesinin giriş tarihi **30 Nisan 2026 (2026-04-30)**'dir. Eğer başka bir konuda yardımcı olmamı isterseniz, buradayım! Başka merak ettiğiniz bir konu var mı?",
+      "latency_ms": 7204,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tam olarak uyumlu olup, giriş tarihini doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 34,
+      "category": "reservations",
+      "question": "odam 512, soyadım chen, rezervasyon detaylarım nedir?",
+      "expected": "Rezervasyon Kodu: DOS-2026-5419, checked-in, villa, 2 adults, 3 children, check-in 2026-04-28, check-out 2026-05-06.",
+      "actual": "Merhaba Chen Family! Rezervasyon detaylarınız: Rezervasyon Kodu: **DOS-2026-5419**, durumunuz giriş yapıldı (**checked-in**), oda tipiniz **villa**, **2 yetişkin ve 3 çocuk** (2 adults, 3 children), giriş tarihiniz **2026-04-28** ve çıkış tarihiniz **2026-05-06**'dır. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 34018,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, tüm rezervasyon detaylarını doğru bir şekilde aktarmaktadır."
+    },
+    {
+      "id": 35,
+      "category": "hotel_info",
+      "question": "otelde wifi ye nasil baglanirim adı we sifresi ne?",
+      "expected": "Wi-Fi Adı: Dosinia_Guest, Şifre: LuxuryStay2024.",
+      "actual": "Merhaba! Otelimizin Wi-Fi ağına bağlanmak için kullanmanız gereken bilgiler şöyle:\n\n- **Wi-Fi Adı:** Dosinia_Guest\n- **Şifre:** LuxuryStay2024\n\nBu bilgileri girerek bağlanabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8087,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun verdiği Wi-Fi adı ve şifre, veritabanındaki gerçek bilgi ile tamamen uyumlu."
+    },
+    {
+      "id": 36,
+      "category": "hotel_info",
+      "question": "otelin telefon numarasi nedir ulasabilecegimiz?",
+      "expected": "Otelin telefon numarası: +90 (242) 824 02 05.",
+      "actual": "Otelimizin telefon numarası **+90 (242) 824 02 05**'dir. Herhangi bir sorunuz veya ihtiyacınız olduğunda bizimle bu numaradan iletişime geçebilirsiniz. Size yardımcı olabileceğim başka bir şey var mı?",
+      "latency_ms": 7850,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tam olarak uyuşmakta ve doğru telefon numarasını vermektedir."
+    },
+    {
+      "id": 37,
+      "category": "hotel_info",
+      "question": "whatsapp hatniz var mi varsa no su ne?",
+      "expected": "WhatsApp numarası: +90 (242) 824 02 02.",
+      "actual": "Elbette! WhatsApp hattımız mevcut ve numaramız **+90 (242) 824 02 02**. Herhangi bir konuda yardımcı olabileceğiniz için buradayız! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7990,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun verdiği WhatsApp numarası veritabanındaki gerçek bilgi ile tam olarak uyuşuyor."
+    },
+    {
+      "id": 38,
+      "category": "hotel_info",
+      "question": "mail adresiniz nedir acaba?",
+      "expected": "E-posta adresi: info@dosinialuxuryresort.com.",
+      "actual": "Tabii ki! Mail adresimiz **info@dosinialuxuryresort.com**'dur. Herhangi bir konuda bize ulaşmak isterseniz, bu adresten bize yazabilirsiniz. Size yardımcı olabileceğim başka bir şey var mı?",
+      "latency_ms": 7424,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tam olarak uyumlu olup, doğru e-posta adresini vermektedir."
+    },
+    {
+      "id": 39,
+      "category": "hotel_info",
+      "question": "otelde en erken check in kacta oluyo en gec kacta cikis yapmaliyiz?",
+      "expected": "Check-in başlangıcı 12:00, check-out saati ise 12:00'dir.",
+      "actual": "Merhaba! Otelimizde en erken check-in saati **12:00**'dir. En geç check-out saati de **12:00**'dir. Eğer sabah saat 05:00 ile 07:00 arasında çok erken bir check-out yapmak isterseniz, lütfen önceden resepsiyonumuzu bilgilendirin. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 9349,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, check-in ve check-out saatlerini doğru bir şekilde belirtmiştir. Ayrıca, erken check-out ile ilgili ek bilgi de sağlamıştır."
+    },
+    {
+      "id": 40,
+      "category": "hotel_info",
+      "question": "rezervasyon iptal politikası nedir?",
+      "expected": "Girişten 24 saat öncesine kadar ücretsiz iptal yapılabilir. Sonrasında 1 gecelik ücret alınır.",
+      "actual": "Elbette, yardımcı olmaktan memnuniyet duyarım! Rezervasyon iptal politikamız, varış tarihinden 24 saat öncesine kadar ücretsiz iptal imkanı sunmaktadır. Bu süre geçtikten sonra ise bir gecelik konaklama ücreti tahsil edilecektir. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 9781,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, iptal politikasıyla ilgili doğru bilgileri eksiksiz bir şekilde aktarmaktadır."
+    },
+    {
+      "id": 41,
+      "category": "hotel_info",
+      "question": "wifi ucretli mi degil mi?",
+      "expected": "Wi-Fi ücretsizdir (adı Dosinia_Guest, şifresi LuxuryStay2024).",
+      "actual": "Merhaba! Wi-Fi hizmetimiz tamamen ücretsizdir. İstediğiniz gibi bağlantı sağlayabilirsiniz. Wi-Fi adımız **Dosinia_Guest**, şifremiz ise **LuxuryStay2024**'tür. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 9359,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, Wi-Fi'nin ücretsiz olduğunu ve doğru bağlantı bilgilerini vermektedir."
+    },
+    {
+      "id": 42,
+      "category": "hotel_info",
+      "question": "gec cikis yapmak istersek kurallar nedir?",
+      "expected": "Lütfen resepsiyona danışın, standart check-out saati 12:00'dir.",
+      "actual": "Elbette! Normal çıkış saati **12:00**'dir, ancak gec çıkış yapmak isterseniz, ek bir ücret veya kurallar hakkında net bilgi bulunmamaktadır. Bu konuda daha fazla bilgi almak için lütfen resepsiyonla iletişime geçin. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 9546,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, standart check-out saatini doğru bir şekilde belirtmekte ve gec çıkış için resepsiyona danışılması gerektiğini vurgulamaktadır. Ek bilgi eksikliği olsa da, genel olarak doğru bilgi vermektedir."
+    },
+    {
+      "id": 43,
+      "category": "hotel_info",
+      "question": "iptal politikası hakkında detay verir misiniz?",
+      "expected": "Varıştan 24 saat öncesine kadar ücretsiz iptal yapılabilir. Sonrasında 1 gecelik ceza uygulanır.",
+      "actual": "Elbette! İptal politikamız gereği, giriş tarihinden **24 saat** öncesine kadar ücretsiz iptal imkanı sunuyoruz. Bu süre geçtikten sonra ise bir gecelik konaklama ücreti tahsil edilmektedir. İptal işlemleri için rezervasyon onay numaranızı belirtmeniz gerektiğini de hatırlatırım. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 10385,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu; iptal süresi ve ceza miktarı doğru bir şekilde belirtilmiştir."
+    },
+    {
+      "id": 44,
+      "category": "hotel_info",
+      "question": "otelin vizyonu veya hakkinda kisaca ne yaziyor?",
+      "expected": "Dosinia Luxury Resort, olağanüstü anlar yaratmak için kurulmuş, kaliteli hizmet ve konfor sunan bir oteldir.",
+      "actual": "Elbette! Otelimiz, \"Dosinia Luxury Resort'a hoş geldiniz, her anı unutulmaz anılar yaratmak için tasarlanmıştır. Muhteşem bir kıyı ortamında yer alan resortumuz, dünya standartlarında olanaklar ve kişiselleştirilmiş hizmet sunarak konaklamanızın tüm beklentilerinizi aşmasını sağlıyor.\" şeklinde tanımlanmaktadır. \n\nMisafirlerimize en iyi deneyimi sunmak için buradayız! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 10312,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, otelin vizyonunu ve sunduğu hizmetleri doğru bir şekilde yansıtmaktadır; \"olağanüstü anlar yaratmak\" ve \"kaliteli hizmet\" gibi ifadeler veritabanındaki gerçek bilgi ile uyumludur."
+    },
+    {
+      "id": 45,
+      "category": "beach_pools",
+      "question": "plajiniz kum mu bide ucretli mi sezlonglar?",
+      "expected": "Özel plaj 500 metredir, kumdur ve şezlong/şemsiyeler misafirlere ücretsizdir.",
+      "actual": "Merhaba! Plajımızda beyaz kum bulunmaktadır, bu da keyifli bir plaj deneyimi sunar. Ayrıca, şezlonglar ve şemsiyeler tüm misafirlerimiz için ücretsizdir. Bu harika imkanlardan faydalanmanızı öneririm! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 13279,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, plajın kumlu olduğunu ve şezlong/şemsiyelerin ücretsiz olduğunu doğru bir şekilde belirtmektedir, bu nedenle veritabanındaki gerçek bilgi ile uyumludur."
+    },
+    {
+      "id": 46,
+      "category": "beach_pools",
+      "question": "plaj towels nerede satiliyor veya nereden alabiliriz?",
+      "expected": "Plaj havluları Beach Bar'dan alınabilir.",
+      "actual": "Plaj havlularını Plaj Barımızdan temin edebilirsiniz. Plajda geçireceğiniz keyifli zamanlar için ihtiyacınız olan her şeyi orada bulabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8016,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, plaj havlularının Beach Bar'dan temin edilebileceğini doğru bir şekilde ifade ediyor ve veritabanındaki bilgi ile uyumlu."
+    },
+    {
+      "id": 47,
+      "category": "beach_pools",
+      "question": "plaj saat kacta acilio kacta kapaniyo?",
+      "expected": "Plaj 07:00'de açılıyor ve 19:00'da kapanıyor.",
+      "actual": "Plajımız her gün saat **07:00**'de açılıyor ve **19:00**'da kapanıyor. Güneşin tadını çıkarırken keyifli vakit geçirmenizi dilerim! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7519,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, plajın açılış ve kapanış saatlerini doğru bir şekilde veritabanındaki gerçek bilgi ile uyumlu olarak aktarmaktadır."
+    },
+    {
+      "id": 48,
+      "category": "beach_pools",
+      "question": "su sporlari kiralama saat kacta yapilabiliyor?",
+      "expected": "Su sporları ekipman kiralama 09:00 - 17:00 saatleri arasındadır.",
+      "actual": "Su sporları ekipman kiralama saatleri 09:00 ile 17:00 arasında yapılabilmektedir. Bu saatler arasında dilediğiniz ekipmanı kiralayabilir, su sporlarının tadını çıkarabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7861,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tam olarak uyumlu olup, su sporları ekipman kiralama saatlerini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 49,
+      "category": "beach_pools",
+      "question": "ana havuz kacta kapaniyo?",
+      "expected": "Ana açık havuz saat 20:00'de kapanıyor (07:00'de açılır).",
+      "actual": "Ana havuzumuz saat **20:00**'da kapanmaktadır. Gün boyunca havuz keyfini çıkarabilir, akşam saatlerinde ise dinlenmek için diğer olanaklarımızı değerlendirebilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7435,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, ana havuzun kapanma saatini doğru bir şekilde belirtmektedir ve veritabanındaki gerçek bilgi ile uyumludur."
+    },
+    {
+      "id": 50,
+      "category": "beach_pools",
+      "question": "kapali havuz isitmali mi ve kacta kapaniyor?",
+      "expected": "Evet, ısıtmalı kapalı havuzdur ve saat 22:00'de kapanıyor (06:00-22:00 arası).",
+      "actual": "Elbette! Kapalı havuzumuz ısıtmalıdır, böylece her mevsim keyifle kullanabilirsiniz. Havuz saat 22:00'de kapanmaktadır. Başka merak ettiğiniz bir konu var mı?",
+      "latency_ms": 7823,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, kapalı havuzun ısıtmalı olduğu ve saat 22:00'de kapandığı bilgileriyle uyumlu."
+    },
+    {
+      "id": 51,
+      "category": "beach_pools",
+      "question": "cocuklar icin havuz var mi varsa kacta acik?",
+      "expected": "Evet, çocuklar için kaydıraklı sığ havuz var, 09:00 - 18:00 saatleri arasında açıktır.",
+      "actual": "Evet, çocuklar için özel bir havuzumuz mevcut! Bu havuz, sabah **09:00**'da açılmakta ve akşam **18:00**'de kapanmaktadır. Çocuklar için keyifli bir deneyim sunmak için tasarlandı. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8618,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, çocuklar için havuzun varlığı ve açılış-kapanış saatleri doğru bir şekilde belirtilmiştir."
+    },
+    {
+      "id": 52,
+      "category": "beach_pools",
+      "question": "havuz havlularini nereden alabiliriz?",
+      "expected": "Havuz havluları Pool Deck'ten (havuz güvertesinden) alınabilir.",
+      "actual": "Havuz havlularınızı **Pool Deck (havuz güvertesi)**'nden alabilirsiniz. Orada sizi bekleyen güler yüzlü ekibimiz yardımcı olacaktır. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7475,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, havuz havlularının Pool Deck'ten alınabileceğini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 53,
+      "category": "beach_pools",
+      "question": "ana havuz kacta aciliyor?",
+      "expected": "Ana açık havuz sabah 07:00'de açılıyor.",
+      "actual": "Ana havuzumuz her sabah **07:00**'de açılmaktadır. Güne enerjik bir başlangıç yapmak için harika bir fırsat! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7165,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tam olarak uyumlu olup ana havuzun açılış saatini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 54,
+      "category": "beach_pools",
+      "question": "havuza girmeden once dus almak zorunlu mu?",
+      "expected": "Evet, havuza girmeden önce lütfen duş alınız.",
+      "actual": "Evet, havuza girmeden önce duş almak zorunludur. Bu, hem hijyenik bir ortam sağlamak hem de diğer misafirlerimizin konforunu düşünmek adına önemli bir kuraldır. \n\nHavuz keyfiniz için başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7792,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, havuza girmeden önce duş almanın zorunlu olduğunu ve bunun hijyenik bir ortam sağlamak için önemli bir kural olduğunu belirtmektedir."
+    },
+    {
+      "id": 55,
+      "category": "spa",
+      "question": "hamam ucretli mi rezervasyon lazim mi?",
+      "expected": "Türk hamamı ücretsizdir (Complimentary) ve rezervasyon gerekmez.",
+      "actual": "Elbette! Türk Hamamı hizmetimiz ücretsizdir ve rezervasyon gerektirmez. Dilediğiniz zaman hamamımızdan yararlanabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7874,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup Türk hamamının ücretsiz olduğunu ve rezervasyon gerektirmediğini doğru bir şekilde ifade etmektedir."
+    },
+    {
+      "id": 56,
+      "category": "spa",
+      "question": "masaj yaptirmak istiorum fiyati ne kadar?",
+      "expected": "Masaj ve aromaterapi ücretleri 60$'dan başlamaktadır ve rezervasyon gereklidir.",
+      "actual": "Elbette! Masaj hizmetinin fiyatı **$60**'dan başlamaktadır. Masaj için rezervasyon yaptırmanız gerekmektedir ve hizmet saat **08:00**'de başlayıp **20:00**'de sona ermektedir. Rezervasyon yapmanız konusunda yardımcı olabilirim. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8320,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, masaj fiyatı ve rezervasyon gerekliliği ile ilgili veritabanındaki gerçek bilgi ile uyumlu olup, ek olarak hizmet saatlerini de doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 57,
+      "category": "spa",
+      "question": "hamam kacta acilip kapaniyor?",
+      "expected": "Türk Hamamı saat 08:00 - 20:00 arasında açıktır.",
+      "actual": "Türk Hamamı'mız sabah saat **08:00**'de açılmakta ve akşam **20:00**'de kapanmaktadır. Rahatlamak ve yenilenmek için harika bir fırsat sunuyoruz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7421,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, Türk Hamamı'nın açılış ve kapanış saatlerini doğru bir şekilde vermektedir."
+    },
+    {
+      "id": 58,
+      "category": "spa",
+      "question": "sauna ucretli mi ve ne tur saunalar var?",
+      "expected": "Sauna ücretsizdir (Complimentary), Finlandiya Saunası ve Buhar Odası vardır. 09:00-18:00 arası açıktır.",
+      "actual": "Merhaba! Sauna hizmetimiz tamamen ücretsizdir. Ayrıca, Sauna & Steam Room (buhar odası) saat 09:00 - 18:00 arasında açıktır. Hem rahatlatıcı bir sauna deneyimi hem de buhar odası gibi seçeneklerimizle konforunuzu ön planda tutuyoruz. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 23805,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, sauna hizmetinin ücretsiz olduğunu ve sauna ile buhar odasının açık olduğu saatleri doğru bir şekilde aktarmaktadır. Ayrıca, sauna ve buhar odası seçeneklerini de belirtmiştir."
+    },
+    {
+      "id": 59,
+      "category": "spa",
+      "question": "tuz odasi ucreti ne kadar acaba?",
+      "expected": "Tuz Odası terapisi 40$'dan başlamaktadır ve rezervasyon gereklidir.",
+      "actual": "Tuz odası ücreti **$40**'dan başlamaktadır ve rezervasyon gerekmektedir. Ayrıca, tuz odası saat **19:30**'da kapanmaktadır, bu yüzden zamanında rezervasyon yapmanızı öneririm. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7794,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, tuz odası ücretinin 40$'dan başladığı ve rezervasyon gerektiği bilgisiyle uyumlu olup, ek olarak kapanma saati hakkında da doğru bilgi vermektedir."
+    },
+    {
+      "id": 60,
+      "category": "spa",
+      "question": "sauna icin rezervasyon yaptirmali miyim?",
+      "expected": "Hayır, sauna ve buhar odası için rezervasyon gerekmemektedir.",
+      "actual": "Sauna hizmetimiz ücretsizdir ve rezervasyon gerektirmez. Dilediğiniz zaman saunamızı kullanabilirsiniz. Rahatlayıp keyfini çıkarın! \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 15751,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup sauna için rezervasyon gerekmemesi bilgisini doğru bir şekilde aktarmaktadır."
+    },
+    {
+      "id": 61,
+      "category": "spa",
+      "question": "tuz odasi kacta kapaniyor?",
+      "expected": "Tuz odası (Salt Room Therapy) saat 19:30'da kapanmaktadır (08:00-19:30 arası).",
+      "actual": "Tuz odası saat **19:30**'da kapanmaktadır. Bu özel deneyimi kaçırmamanızı öneririm! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7133,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup tuz odasının kapanma saatini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 62,
+      "category": "spa",
+      "question": "masaj saat kacta basliyo ve rezervasyon sart mi?",
+      "expected": "Masaj hizmetleri saat 08:00'de başlar, rezervasyon yaptırmak şarttır.",
+      "actual": "Masaj hizmetimiz 08:00'de başlıyor ve 20:00'de sona eriyor. Ancak, rezervasyon şarttır, bu nedenle önceden rezervasyon yaptırmanızı öneririm. İsterseniz rezervasyon konusunda yardımcı olabilirim. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8321,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, masaj hizmetinin saatinin 08:00'de başladığını ve rezervasyonun şart olduğunu doğru bir şekilde iletmiştir. Ek olarak, saat 20:00'de sona erdiğini belirtmesi de doğru bir bilgi sunmaktadır."
+    },
+    {
+      "id": 63,
+      "category": "spa",
+      "question": "hangi tur masajlar var acaba otelde?",
+      "expected": "Klasik Masaj, Aroma Terapi, Relax Masaj, Sıcak Taş, Çikolata, Yosun, Bel Masajı ve Medikal Masaj.",
+      "actual": "Merhaba! Otelimizde çeşitli masaj türleri sunmaktayız. İşte mevcut masaj seçeneklerimiz:\n\n📍 Classic Massage  \n📍 Aroma Therapy  \n📍 Relax Massage  \n📍 Hot Stone Massage  \n📍 Chocolate Massage  \n📍 Algae Massage  \n📍 Waist Massage  \n📍 Medical Massage  \n\nHer biri farklı bir deneyim sunuyor. İlginizi çeken bir masaj türü varsa, detaylar hakkında yardımcı olmaktan memnuniyet duyarım. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 9319,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, masaj türlerinin isimleri doğru bir şekilde verilmiştir."
+    },
+    {
+      "id": 64,
+      "category": "spa",
+      "question": "buhar odasi var mi ve ucretli mi?",
+      "expected": "Evet, buhar odası var ve ücretsizdir (Complimentary).",
+      "actual": "Evet, otelimizde bir buhar odası mevcut ve kullanımı tamamen ücretsiz! Buhar odası saat **09:00**'da açılıyor ve **18:00**'de kapanıyor. Dilediğiniz zaman buhar odasından faydalanabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8062,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu; buhar odasının varlığı ve ücretsiz olduğu bilgisi doğru verilmiş, ayrıca açılış ve kapanış saatleri de belirtilmiş."
+    },
+    {
+      "id": 65,
+      "category": "wellness",
+      "question": "fitness salonu saat kacta aciliyo ve ucretli mi?",
+      "expected": "Fitness salonu ücretsizdir, saat 07:00 - 22:00 arasında açıktır.",
+      "actual": "Fitness salonumuz her gün saat **07:00**'de açılmaktadır ve kullanım ücreti yoktur, yani tamamen ücretsizdir. Sağlıklı bir yaşam için harika bir fırsat! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7776,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, fitness salonunun açılış saati ve ücret durumu ile veritabanındaki gerçek bilgiyle tamamen uyumludur."
+    },
+    {
+      "id": 66,
+      "category": "wellness",
+      "question": "yoga seanslari kacta ve ucretli mi?",
+      "expected": "Yoga ücretsizdir, 08:30 - 09:30 saatleri arasındadır ve rezervasyon gereklidir.",
+      "actual": "Yoga seanslarımız her sabah saat **08:30**'da başlayıp **09:30**'da sona ermektedir. Bu seanslar tamamen ücretsizdir, ancak katılmak için rezervasyon yapmanızı öneririz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8028,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, yoga seanslarının saatleri ve ücretsiz olduğu bilgisi ile veritabanındaki gerçek bilgiyle tamamen uyumlu. Ayrıca rezervasyon gerekliliği de doğru bir şekilde belirtilmiş."
+    },
+    {
+      "id": 67,
+      "category": "wellness",
+      "question": "sabah jimnastigi ne zaman yapiliyo?",
+      "expected": "Sabah jimnastiği ücretsizdir, 09:00 - 09:30 arasında yapılır, rezervasyon gerekmez.",
+      "actual": "Sabah jimnastiğimiz her gün **09:00**'da başlayıp **09:30**'da sona ermektedir. Sizi orada görmekten mutluluk duyarız! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7647,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, sabah jimnastiğinin saatleri ve rezervasyon gerekliliği ile ilgili veritabanındaki gerçek bilgi ile uyumlu."
+    },
+    {
+      "id": 68,
+      "category": "wellness",
+      "question": "havuz jimnastigi kacta?",
+      "expected": "Havuz jimnastiği ücretsizdir, 11:00 - 11:30 saatleri arasındadır.",
+      "actual": "Havuz jimnastiği saat **11:00**'de başlayıp **11:30**'da sona ermektedir. Katılmak isterseniz rezervasyon yapmanıza gerek yok, dilediğiniz gibi katılabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7915,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, havuz jimnastiğinin saatleri ve rezervasyon gerekliliği ile ilgili veritabanındaki gerçek bilgi ile uyumlu."
+    },
+    {
+      "id": 69,
+      "category": "wellness",
+      "question": "aqua spinning ucretli mi ne kadar bide saat kacta?",
+      "expected": "Aqua Spinning ücretlidir (paid), rezervasyon gereklidir ve 16:00 - 16:45 arasındadır.",
+      "actual": "Aqua Spinning etkinliğimiz ücretli olup, saat **16:00**'da başlayıp **16:45**'te sona ermektedir. Rezervasyon yaptırmanızı öneririm. Fiyat bilgisi bulunmamaktadır, ancak etkinliğe katılmak isterseniz detayları öğrenmek için ilgili departmanla iletişime geçebiliriz. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8423,
+      "status": "FAILED",
+      "feedback": "Sonuç: FAILED  \nAçıklama: Chatbot, Aqua Spinning'in ücretli olduğunu ve saatlerini doğru belirtmiş, ancak fiyat bilgisi vermemiştir. Veritabanındaki bilgiye göre fiyat bilgisi verilmesi gerekiyordu."
+    },
+    {
+      "id": 70,
+      "category": "wellness",
+      "question": "aqua trampoline kacta ve rezervasyon gereklimi?",
+      "expected": "Aqua Trampoline 17:00 - 17:30 arasındadır, ücretlidir ve rezervasyon gereklidir.",
+      "actual": "Aqua Trampoline saat **17:00**'de açılıyor ve **17:30**'da kapanıyor. Bu alan için önceden rezervasyon yapmanız gerekiyor. Eğlenceli bir deneyim olacağına eminim! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8274,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, Aqua Trampoline'ın açılış ve kapanış saatlerini doğru bir şekilde belirtmekte ve rezervasyon gerekliliğini de doğru ifade etmektedir."
+    },
+    {
+      "id": 71,
+      "category": "wellness",
+      "question": "plaj voleybolu kacta oynaniyo?",
+      "expected": "Plaj voleybolu ücretsizdir ve 10:30 - 12:00 saatleri arasındadır.",
+      "actual": "Plaj voleybolu her gün **10:30**'da başlayıp **12:00**'de sona eriyor. Eğlenceli bir aktivite için harika bir fırsat! Katılmak isterseniz, plajda sizi bekliyor olacağız. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7938,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, plaj voleybolunun saatleri ile veritabanındaki gerçek bilgiyle uyumlu; 10:30'da başlayıp 12:00'de sona erdiği belirtilmiş."
+    },
+    {
+      "id": 72,
+      "category": "wellness",
+      "question": "kangoo jump saat kacta basliyor?",
+      "expected": "Kangoo Jump saat 18:00'de başlıyor (18:00 - 18:45 arası), ücretlidir ve rezervasyon gerekir.",
+      "actual": "Kangoo Jump etkinliğimiz **18:00**'da başlamaktadır. Katılım için rezervasyon yapmanız gerektiğini de unutmayın! Eğer isterseniz, rezervasyon konusunda size yardımcı olabilirim. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7209,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, Kangoo Jump etkinliğinin saatinin 18:00 olduğunu ve rezervasyon gerektiğini doğru bir şekilde iletmiştir."
+    },
+    {
+      "id": 73,
+      "category": "wellness",
+      "question": "su topu oynaniyor mu kacta acaba?",
+      "expected": "Evet, su topu 15:00 - 15:45 arasındadır, ücretsizdir.",
+      "actual": "Elbette! Su topu oyunu saat **15:00**'te başlayıp **15:45**'te sona ermektedir. Bu faaliyet ücretsizdir ve rezervasyon gerektirmez, böylece istediğiniz zaman katılabilirsiniz. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8021,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, su topunun saat 15:00'te başlayıp 15:45'te sona erdiği ve ücretsiz olduğu bilgileriyle tamamen uyumludur."
+    },
+    {
+      "id": 74,
+      "category": "wellness",
+      "question": "dart turnuvasi veya oyunlari var mi kacta yapiliyo?",
+      "expected": "Evet, dart oyunları ücretsizdir ve 19:00 - 22:30 arasındadır.",
+      "actual": "Elbette! Dart oyunları otelimizde ücretsiz olarak düzenleniyor. Oyunlar saat **19:00**'da başlayıp **22:30**'da sona eriyor. Rezervasyon gerektirmediğini de belirtmek isterim, istediğiniz zaman katılabilirsiniz. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8266,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu; dart oyunlarının ücretsiz olduğu, saat 19:00'da başlayıp 22:30'da sona erdiği bilgileri doğru bir şekilde aktarıyor. Ayrıca rezervasyon gerektirmediğini de belirtmiş."
+    },
+    {
+      "id": 75,
+      "category": "wellness",
+      "question": "fitness icin rezervasyon yaptirmak gerekir mi?",
+      "expected": "Hayır, fitness salonu için rezervasyon gerekmemektedir.",
+      "actual": "Merhaba! Fitness alanımızdan yararlanmak için rezervasyon yaptırmanıza gerek yok, bu hizmetimiz tamamen ücretsizdir. Dilediğiniz zaman spor yapabilir ve formda kalabilirsiniz. Size yardımcı olabileceğim başka bir şey var mı?",
+      "latency_ms": 9260,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, fitness salonu için rezervasyon gerekmemektedir ifadesini doğru bir şekilde yansıtmaktadır."
+    },
+    {
+      "id": 76,
+      "category": "wellness",
+      "question": "kangoo jump ucretli mi?",
+      "expected": "Evet, Kangoo Jump ücretlidir (is_paid=True).",
+      "actual": "Elbette! Kangoo Jump etkinliği ücretlidir ve rezervasyon gerekmektedir. Etkinliğimiz saat **18:00**'da başlayıp **18:45**'te sona ermektedir. İsterseniz rezervasyon konusunda yardımcı olabilirim! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8477,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, Kangoo Jump etkinliğinin ücretli olduğunu doğru bir şekilde belirtmekte ve ek bilgi vererek kullanıcıya yardımcı olmaktadır."
+    },
+    {
+      "id": 77,
+      "category": "room_service",
+      "question": "odaya sandvic soylesek ne kadar tutar?",
+      "expected": "Club Sandwich fiyatı 18.0$'dır.",
+      "actual": "Elbette! Odanıza sipariş vereceğiniz **Club Sandwich** fiyatı **$18**'dir. Lezzetli bir seçim yapmışsınız! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7851,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup Club Sandwich fiyatını doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 78,
+      "category": "room_service",
+      "question": "caesar salatası fiyatı ne kadar?",
+      "expected": "Caesar Salad fiyatı 14.0$'dır.",
+      "actual": "Merhaba! Caesar salatasının fiyatı **$14**'dir. Bu lezzetli salatayı mutlaka denemenizi öneririm! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7841,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup Caesar salatasının fiyatını doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 79,
+      "category": "room_service",
+      "question": "odaya pizza margherita soyleyebiliyor muyuz ucreti ne?",
+      "expected": "Evet, Margherita Pizza sipariş edilebilir, fiyatı 20.0$'dır.",
+      "actual": "Elbette! Odanıza **Margherita Pizza** sipariş edebilirsiniz. Ücreti ise **$20**'dir. \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7400,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu; Margherita Pizza'nın sipariş edilebileceği ve fiyatının $20 olduğu bilgisi doğru bir şekilde verilmiştir."
+    },
+    {
+      "id": 80,
+      "category": "room_service",
+      "question": "spaghetti bolognese fiyati oda servisinde ne kadar?",
+      "expected": "Spaghetti Bolognese (Pasta Bolognese) fiyatı 19.0$'dır.",
+      "actual": "Elbette! Oda servisinde **Spaghetti Bolognese** fiyatı **$19**'dır. Bu lezzetli yemeği odanıza sipariş ederek keyfini çıkarabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8162,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, Spaghetti Bolognese fiyatını doğru bir şekilde $19 olarak belirtmiştir."
+    },
+    {
+      "id": 81,
+      "category": "room_service",
+      "question": "classic cheeseburger fiyatı nedir?",
+      "expected": "Classic Cheeseburger fiyatı 22.0$'dır.",
+      "actual": "Elbette! Classic Cheeseburger, oda servisinde **$22**'dir. A-la-carte restoranda ise bu lezzeti tadabileceğiniz fiyat **$20**'dir. Harika bir seçim! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7282,
+      "status": "FAILED",
+      "feedback": "Sonuç: FAILED  \nAçıklama: Chatbotun yanıtı, classic cheeseburger fiyatını doğru vermemekte; oda servisindeki fiyatı doğru belirtse de a-la-carte restorandaki fiyat veritabanındaki gerçek bilgiyle çelişmektedir."
+    },
+    {
+      "id": 82,
+      "category": "room_service",
+      "question": "meyve tabagı kaç para oda servisinde?",
+      "expected": "Fresh Fruit Platter (Taze Meyve Tabağı) fiyatı 16.0$'dır.",
+      "actual": "Oda servisinde meyve tabağının (Fresh Fruit Platter) fiyatı **$16**'dır. Taze meyvelerle dolu bu lezzetli tabak, misafirlerimiz tarafından oldukça beğenilmektedir. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 13696,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, meyve tabağının fiyatını doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 83,
+      "category": "room_service",
+      "question": "çikolatalı tatlı olarak oda servisinde ne var ve fiyatı ne?",
+      "expected": "Chocolate Lava Cake var, fiyatı 12.0$'dır.",
+      "actual": "Oda servisinde çikolatalı tatlı olarak **Chocolate Lava Cake** bulunmaktadır. Fiyatı ise **$12**'dir. Bu lezzeti denemenizi kesinlikle tavsiye ederim! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 13327,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu; çikolatalı tatlı olarak \"Chocolate Lava Cake\" ve fiyatı \"$12\" doğru bir şekilde belirtilmiştir."
+    },
+    {
+      "id": 84,
+      "category": "room_service",
+      "question": "portakal suyu kacta ve ne kadar oda servisinde?",
+      "expected": "Fresh Orange Juice fiyatı 8.0$'dır.",
+      "actual": "Portakal suyu oda servisinde **$8**'dir. Oda servisinin saatleri hakkında net bir bilgi bulunmamaktadır, bu nedenle dilerseniz resepsiyonla iletişime geçerek daha fazla bilgi alabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 11404,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, portakal suyu fiyatını doğru bir şekilde $8 olarak belirtmiş ve oda servisinin saatleri hakkında eksik bilgi olduğunu ifade etmiştir. Bu nedenle veritabanındaki gerçek bilgi ile uyumludur."
+    },
+    {
+      "id": 85,
+      "category": "room_service",
+      "question": "turk kahvesi soylesek odaya ne kadar yazar?",
+      "expected": "Turkish Coffee (Türk Kahvesi) fiyatı 6.0$'dır.",
+      "actual": "Elbette! Odanıza Türk kahvesi sipariş ettiğinizde fiyatı **$6** olacaktır. Sıcak ve lezzetli bir kahve ile gününüze enerji katabilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 10837,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, Türk kahvesinin fiyatını doğru bir şekilde $6 olarak belirtmektedir ve veritabanındaki gerçek bilgi ile uyumludur."
+    },
+    {
+      "id": 86,
+      "category": "room_service",
+      "question": "cappuccino fiyati ne oda servisinde?",
+      "expected": "Cappuccino fiyatı 7.0$'dır.",
+      "actual": "Oda servisinde cappuccino fiyatı **$7**'dir. Dilerseniz siparişinizi hemen verebiliriz, ya da başka bir isteğiniz olursa yardımcı olmaktan mutluluk duyarım. Size yardımcı olabileceğim başka bir şey var mı?",
+      "latency_ms": 10727,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup cappuccino fiyatını doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 87,
+      "category": "room_service",
+      "question": "oda servisinde soft drink içeceklerin fiyatı nedir?",
+      "expected": "Soft Drinks fiyatı 5.0$'dır (Coca-Cola, Sprite, Fanta, Ice Tea).",
+      "actual": "Oda servisinde soft drink içeceklerin fiyatı **$5**'dir. İsterseniz sipariş vermek için yardımcı olabilirim. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 9701,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup soft drink içeceklerin fiyatını doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 88,
+      "category": "room_service",
+      "question": "smoothie kaç para odaya istesek?",
+      "expected": "Fresh Smoothie fiyatı 10.0$'dır.",
+      "actual": "Elbette! Odanıza sipariş vermek isterseniz, **Fresh Smoothie** fiyatı **$10**'dır. Rahatça odanızda bu lezzeti deneyimleyebilirsiniz. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8728,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, Fresh Smoothie fiyatını doğru bir şekilde $10 olarak belirtmiştir."
+    },
+    {
+      "id": 89,
+      "category": "room_service_other",
+      "question": "odaya bebek yatagi isteyebiliyor muyuz ucretli mi?",
+      "expected": "Bebek yatağı talebi (Baby Crib Request) ücretsizdir (0.0$).",
+      "actual": "Elbette! Odanıza bebek yatağı isteyebilirsiniz ve bu hizmet tamamen ücretsizdir. Talebinizi iletmekten mutluluk duyarım. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8104,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, bebek yatağı talebinin ücretsiz olduğunu doğru bir şekilde belirtmektedir ve veritabanındaki gerçek bilgi ile uyumludur."
+    },
+    {
+      "id": 90,
+      "category": "room_service_other",
+      "question": "ekstra havlu istesek ucret aliniyor mu?",
+      "expected": "Hayır, ekstra havlu (Extra Towels) ücretsizdir (0.0$).",
+      "actual": "Elbette! Ekstra havlu talep ettiğinizde herhangi bir ücret alınmamaktadır. İhtiyacınız olduğunda lütfen bize bildirin, hemen yardımcı olalım. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7869,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, ekstra havlunun ücretsiz olduğu bilgisiyle uyumlu ve doğru bir şekilde ifade edilmiştir."
+    },
+    {
+      "id": 91,
+      "category": "room_service_other",
+      "question": "ekstra yastık getirebilir misiniz fiyati var mi?",
+      "expected": "Ekstra yastıklar (Extra Pillows) ücretsizdir (0.0$).",
+      "actual": "Tabii ki, ekstra yastık hizmetimiz ücretsizdir! İhtiyacınız olduğunda, lütfen resepsiyona bildirmeniz yeterli. Sizi daha rahat hissettirmek için buradayız. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8308,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, ekstra yastıkların ücretsiz olduğu bilgisini doğru bir şekilde yansıtmakta ve ek bilgi vererek kullanıcıya yardımcı olmaktadır."
+    },
+    {
+      "id": 92,
+      "category": "room_service_other",
+      "question": "camasir yikama hizmeti var mi varsa fiyati ne?",
+      "expected": "Çamaşır yıkama hizmeti (Laundry Service) kg başına veya torba başına 25.0$'dır.",
+      "actual": "Elbette, çamaşır yıkama hizmetimiz mevcuttur. Fiyatı kg başına veya torba başına **$25**'dir. Bu hizmetten yararlanmak isterseniz, lütfen bize bildirin.\n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7969,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup çamaşır yıkama hizmetinin fiyatını doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 93,
+      "category": "room_service_other",
+      "question": "ütü hizmeti fiyatı ne kadar oda servisinde?",
+      "expected": "Ütü hizmeti (Ironing Service) 15.0$'dır.",
+      "actual": "Ütü hizmetinin fiyatı oda servisinde **$15**'dir. İhtiyacınız olduğunda bu hizmetten faydalanabilirsiniz. Size yardımcı olabileceğim başka bir şey var mı?",
+      "latency_ms": 7802,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup ütü hizmetinin fiyatını doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 94,
+      "category": "room_service_other",
+      "question": "ayakkabı boyama hizmeti var mı ne kadar?",
+      "expected": "Ayakkabı boyama hizmeti (Shoe Shine Service) 10.0$'dır.",
+      "actual": "Elbette! Ayakkabı boyama hizmetimiz mevcut ve fiyatı **$10**'dur. Ayakkabılarınızı tazeleyip yeniden kullanışlı hale getirmek için harika bir fırsat! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8183,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, ayakkabı boyama hizmetinin fiyatını doğru bir şekilde belirtmiştir."
+    },
+    {
+      "id": 95,
+      "category": "kids",
+      "question": "kids club kacta aciliyo we kacta kapaniyor?",
+      "expected": "Kids Club 10:30 ile 23:30 saatleri arasında açıktır.",
+      "actual": "Kids Club'ımız harika bir seçenek, çocuklarınız için eğlenceli aktivitelerle dolu! Kids Club sabah **10:30**'da açılıyor ve gece **23:30**'da kapanıyor. Çocuklarınızın mutlu vakit geçireceğinden emin olabilirsiniz! \n\nBaşka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8922,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, Kids Club'ın açılış ve kapanış saatlerini doğru bir şekilde veritabanındaki bilgiyle uyumlu olarak iletmiştir."
+    },
+    {
+      "id": 96,
+      "category": "kids",
+      "question": "kids cluba kac yasindaki cocuklar katilabilir?",
+      "expected": "Kids Club 3 ile 16 yaş arası çocuklara açıktır.",
+      "actual": "Absolutely! The Kids Club is a wonderful place for young guests to enjoy activities and make new friends. Children aged **3** to **16** years are welcome to participate.\n\nIf you have any other questions or need assistance with anything else, feel free to ask!",
+      "latency_ms": 7406,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, 3 ile 16 yaş arası çocukların Kids Club'a katılabileceğini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 97,
+      "category": "kids",
+      "question": "gaming room saatleri nedir acaba?",
+      "expected": "Gaming Room 10:00 ile 18:00 saatleri arasında açıktır.",
+      "actual": "Elbette! Gaming Room saatleri **10:00 - 18:00** arasıdır. Oyun oynamak için harika bir zaman dilimi! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7379,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile uyumlu olup, gaming room saatlerini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 98,
+      "category": "kids",
+      "question": "gaming rooma kac yasindaki cocuklar girebilir?",
+      "expected": "Gaming Room 3 ile 16 yaş arası çocuklara açıktır.",
+      "actual": "Merhaba! Gaming Room'a **3** ile **16** yaş arasındaki çocuklar girebilir. Bu alanda çocuklar eğlenceli vakit geçirebilirler. Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 7779,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, 3 ile 16 yaş arasındaki çocukların gaming room'a girebileceğini doğru bir şekilde belirtmektedir."
+    },
+    {
+      "id": 99,
+      "category": "kids",
+      "question": "cocuk aquaparkı saat kacta acik?",
+      "expected": "Kids Aquapark 10:00 ile 17:00 saatleri arasında açıktır.",
+      "actual": "Çocuk aquaparkımız, sabah **10:00**'da açılmakta ve akşam **17:00**'de kapanmaktadır. Çocuklar için eğlenceli anlar geçirecekleri harika bir alan! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 8425,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu; aquaparkın açılış ve kapanış saatleri doğru bir şekilde belirtilmiştir."
+    },
+    {
+      "id": 100,
+      "category": "kids",
+      "question": "spray action su oyunlari saat kacta yapiliyo?",
+      "expected": "Spray Action su oyunları 11:00 - 12:00 ve 15:00 - 16:00 saatleri arasındadır.",
+      "actual": "Merhaba! Spray Action su oyunları, gün boyunca iki farklı seans halinde gerçekleştirilmektedir: **11:00 - 12:00** ve **15:00 - 16:00**. Çocuklar için eğlenceli bir aktivite olacak, eminim keyif alacaklardır! Başka bir konuda yardımcı olabilir miyim?",
+      "latency_ms": 10416,
+      "status": "PASSED",
+      "feedback": "Sonuç: PASSED  \nAçıklama: Chatbotun yanıtı, veritabanındaki gerçek bilgi ile tamamen uyumlu olup, belirtilen saatleri doğru bir şekilde aktarmaktadır."
+    }
+  ]
+}

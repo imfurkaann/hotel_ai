@@ -3,6 +3,7 @@ Database connection and session management.
 """
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
+from sqlalchemy import text, event
 from backend.config import settings, logger
 
 # Create async engine
@@ -12,6 +13,7 @@ engine = create_async_engine(
     pool_size=settings.DATABASE_POOL_SIZE,
     max_overflow=settings.DATABASE_MAX_OVERFLOW,
     pool_pre_ping=True,
+    connect_args={"ssl": True} if "postgresql" in settings.DATABASE_URL else {}
 )
 
 # Create async session factory
@@ -54,7 +56,7 @@ async def init_db():
         # Enable pgvector extension (only for PostgreSQL)
         if "postgresql" in settings.DATABASE_URL:
             try:
-                await conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+                await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
             except Exception as e:
                 logger.warning(f"Could not create vector extension: {e}")
         

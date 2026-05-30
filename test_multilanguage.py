@@ -2,7 +2,8 @@
 Multi-Language Support Test
 Tests language detection and response generation in 4 languages.
 """
-import asyncio
+import sys, asyncio
+sys.stdout.reconfigure(encoding='utf-8')
 from backend.services.openai_service import OpenAIManager
 from backend.services.language_detector import LanguageDetector
 from backend.agents.grm_agent import GuestRelationshipManagerAgent
@@ -44,6 +45,16 @@ async def test_multilanguage():
             "message": "У вас есть рестораны?",
             "expected_lang": "ru",
             "description": "Russian - Restaurant inquiry"
+        },
+        "fr": {
+            "message": "Avez-vous des restaurants?",
+            "expected_lang": "fr",
+            "description": "French - Restaurant inquiry"
+        },
+        "es": {
+            "message": "¿Tiene restaurantes?",
+            "expected_lang": "es",
+            "description": "Spanish - Restaurant inquiry"
         }
     }
     
@@ -93,7 +104,9 @@ async def test_multilanguage():
                 "tr": ["restoran", "var", "mevcut", "bulundu"],
                 "en": ["restaurant", "have", "available", "found"],
                 "de": ["restaurant", "haben", "verfügbar", "gefunden"],
-                "ru": ["ресторан", "есть", "доступен", "найден"]
+                "ru": ["ресторан", "есть", "доступен", "найден"],
+                "fr": ["restaurant", "avez", "disponible", "trouvé"],
+                "es": ["restaurante", "tiene", "disponible", "encontrado"]
             }
             
             indicators = response_lang_indicators[detected_lang]

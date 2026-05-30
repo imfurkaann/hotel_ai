@@ -42,44 +42,59 @@ class SemanticCacheService:
             embedding_result = await openai_manager.create_embedding(query)
             query_embedding = embedding_result["embedding"]
             
-            # Find similar cached queries using cosine similarity
-            # Note: pgvector uses <=> operator for cosine distance (0 = identical, 2 = opposite)
-            # similarity = 1 - (distance / 2)
-            
+            # Fetch all active cache entries
             result = await db.execute(
-                select(
-                    SemanticCache.response,
-                    SemanticCache.hit_count,
-                    SemanticCache.id,
-                    SemanticCache.query_embedding.cosine_distance(query_embedding).label("distance")
-                )
+                select(SemanticCache)
                 .where(SemanticCache.expires_at > datetime.utcnow())
-                .order_by("distance")
-                .limit(1)
             )
+            cache_entries = result.scalars().all()
             
-            row = result.first()
-            
-            if row:
-                distance = row.distance
-                similarity = 1 - (distance / 2)
+            if not cache_entries:
+                logger.debug("Cache MISS: No active cache entries in database")
+                return None
                 
-                if similarity >= threshold:
-                    # Update hit count
-                    cache_result = await db.execute(
-                        select(SemanticCache).where(SemanticCache.id == row.id)
-                    )
-                    cache_entry = cache_result.scalar_one()
-                    cache_entry.hit_count += 1
-                    await db.commit()
-                    
-                    logger.info(
-                        f"Cache HIT: similarity={similarity:.3f}, hits={row.hit_count + 1}"
-                    )
-                    
-                    return (row.response, row.hit_count + 1)
+            import json
+            import numpy as np
             
-            logger.debug("Cache MISS: No similar query found")
+            best_entry = None
+            best_similarity = -1.0
+            
+            vec1 = np.array(query_embedding)
+            norm1 = np.linalg.norm(vec1)
+            
+            for entry in cache_entries:
+                try:
+                    if isinstance(entry.query_embedding, str):
+                        entry_emb = json.loads(entry.query_embedding)
+                    else:
+                        entry_emb = entry.query_embedding
+                    
+                    # Calculate cosine similarity
+                    vec2 = np.array(entry_emb)
+                    dot_product = np.dot(vec1, vec2)
+                    norm2 = np.linalg.norm(vec2)
+                    
+                    similarity = dot_product / (norm1 * norm2) if (norm1 > 0 and norm2 > 0) else 0.0
+                    
+                    if similarity > best_similarity:
+                        best_similarity = similarity
+                        best_entry = entry
+                except Exception as parse_err:
+                    logger.error(f"Error parsing cache embedding: {parse_err}")
+                    continue
+            
+            if best_entry and best_similarity >= threshold:
+                # Update hit count
+                best_entry.hit_count += 1
+                await db.commit()
+                
+                logger.info(
+                    f"Cache HIT: similarity={best_similarity:.3f}, hits={best_entry.hit_count}"
+                )
+                
+                return (best_entry.response, best_entry.hit_count)
+            
+            logger.debug(f"Cache MISS: Best similarity was {best_similarity:.3f} (threshold: {threshold})")
             return None
             
         except Exception as e:
@@ -113,9 +128,13 @@ class SemanticCacheService:
             embedding_result = await openai_manager.create_embedding(query)
             query_embedding = embedding_result["embedding"]
             
+            import json
+            # Store embedding list as a JSON string to match database TEXT column type
+            embedding_str = json.dumps(query_embedding)
+            
             # Create cache entry
             cache_entry = SemanticCache(
-                query_embedding=query_embedding,
+                query_embedding=embedding_str,
                 query_text=query,
                 response=response,
                 hit_count=0,

@@ -5,6 +5,8 @@ Fast, focused, comprehensive testing of all 5 critical optimizations.
 import asyncio
 import sys
 import time
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
 from pathlib import Path
 from typing import Dict, List, Any
 from collections import defaultdict

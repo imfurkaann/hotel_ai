@@ -120,7 +120,7 @@ User Input → Router Agent → [DB/Web/Document/Vision Agents] → GRM Agent �
 - **Backend**: FastAPI, LangGraph, LangChain
 - **Database**: SQLite (dev), PostgreSQL + pgvector (production)
 - **Cache**: Redis (3-layer caching strategy)
-- **AI Models**: 
+- **AI Models**:
   - GPT-4o-mini (primary, cost-efficient)
   - GPT-4o (vision & advanced tasks)
   - Whisper (Speech-to-Text)

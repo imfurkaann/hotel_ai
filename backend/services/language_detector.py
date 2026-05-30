@@ -3,6 +3,7 @@ Language Detection Service
 Detects user's language and manages multilingual responses.
 Supports: Turkish (tr), English (en), German (de), Russian (ru)
 """
+import re
 from typing import Dict, Any, Optional
 from backend.services.openai_service import OpenAIManager
 from backend.config import logger
@@ -35,20 +36,105 @@ class LanguageDetector:
             Language code (tr, en, de, ru)
         """
         try:
-            system_prompt = """You are a language detector for a hotel AI system.
-Detect the language of the user's message and return ONLY the language code.
+            # Clean and normalize text
+            text_clean = text.strip()
+            if not text_clean:
+                return "en"
+                
+            text_lower = text_clean.lower()
 
-Supported languages:
-- tr: Turkish (Türkçe)
-- en: English
-- de: German (Deutsch)
-- ru: Russian (Русский)
+            # 1. Cyrillic check for Russian ([\u0400-\u04FF])
+            if re.search(r'[\u0400-\u04FF]', text_clean):
+                logger.info(f"Heuristics detected Russian (Cyrillic characters match)")
+                return "ru"
 
-Return only the 2-letter code (tr, en, de, or ru). Nothing else."""
+            # 2. Check for unique Turkish characters (including uppercase equivalents)
+            turkish_exclusive = {'ı', 'ş', 'ğ', 'ç', 'I', 'Ş', 'Ğ', 'Ç', 'İ'}
+            if any(char in turkish_exclusive for char in text_clean):
+                logger.info(f"Heuristics detected Turkish (Turkish character match)")
+                return "tr"
+
+            # 3. Check for German-exclusive 'ß' or 'ẞ'
+            if 'ß' in text_clean or 'ẞ' in text_clean:
+                logger.info(f"Heuristics detected German (German character match)")
+                return "de"
+
+            # Tokenize words to do word list checks
+            words = set(re.findall(r'\b\w+\b', text_lower))
+            
+            if words:
+                # Common stopwords/words unique or highly associated with each language
+                tr_words = {
+                    'merhaba', 'oda', 'lütfen', 'teşekkür', 'rezervasyon', 'otel', 'fiyat', 'saat', 
+                    'var', 'mı', 'mi', 'mu', 'mü', 'miyim', 'misiniz', 'ne', 'zaman', 'nerede', 
+                    'nasıl', 'hizmet', 'kahvaltı', 'akşam', 'yemek', 'ücretsiz', 'bedava', 'ücret', 
+                    'giriş', 'çıkış', 'tarih', 'hangi', 'kaç', 'kim', 'bilgi', 'masaj', 'havuz', 
+                    'plaj', 'çocuk', 'restoran', 'menü', 'aktivite', 'etkinlik', 'wifi', 'şifre',
+                    'şifresi', 'giriş', 'çıkış', 'checkin', 'checkout', 'kacta', 'kaçta', 'açılıyor',
+                    'aciliyor', 'aciliyo', 'kapanıyor', 'kapaniyor', 'kapaniyo', 'saatleri', 'saati',
+                    'nedir', 'acaba', 'ucretli', 'ucretsiz', 'varmi', 'varmı'
+                }
+                
+                de_words = {
+                    'ist', 'das', 'der', 'die', 'dem', 'den', 'ein', 'eine', 'und', 'nicht', 
+                    'zimmer', 'hotel', 'preis', 'uhr', 'wann', 'gibt', 'es', 'hallo', 'danke', 
+                    'bitte', 'frühstück', 'abendessen', 'mittagessen', 'kostenlos', 'frei', 
+                    'massage', 'pool', 'strand', 'kinder', 'restaurant', 'restaurants', 'speisekarte', 
+                    'aktivität', 'veranstaltung', 'welche', 'wie', 'wer', 'information',
+                    'wlan', 'passwort', 'einchecken', 'auschecken', 'oder', 'aber', 'von',
+                    'mit', 'zu', 'für', 'im', 'in', 'haben', 'sie', 'sind', 'hast', 'du', 'wir', 'ihr'
+                }
+                
+                en_words = {
+                    'the', 'room', 'is', 'what', 'where', 'how', 'when', 'hotel', 'price', 
+                    'time', 'free', 'massage', 'massages', 'breakfast', 'dinner', 'lunch', 
+                    'pool', 'beach', 'kids', 'restaurant', 'menu', 'activity', 'event', 
+                    'check-in', 'check-out', 'date', 'which', 'who', 'information', 'please', 
+                    'thank', 'thanks', 'hello', 'hi', 'wifi', 'password', 'checkin', 'checkout',
+                    'and', 'with', 'for', 'about', 'from', 'in', 'on', 'at', 'any', 'does', 'have'
+                }
+
+                fr_words = {
+                    'avez', 'vous', 'des', 'les', 'chambre', 'bonjour', 'merci', 'petit-déjeuner',
+                    'pour', 'dans', 'avec', 'sans', 'tout', 'tous', 'pourquoi', 'comment', 'qui', 'quoi'
+                }
+
+                es_words = {
+                    'tiene', 'restaurantes', 'habitación', 'hola', 'gracias', 'por', 'favor', 'desayuno',
+                    'para', 'en', 'con', 'sin', 'todo', 'todos', 'por qué', 'cómo', 'quién', 'qué'
+                }
+
+                tr_score = len(words.intersection(tr_words))
+                de_score = len(words.intersection(de_words))
+                en_score = len(words.intersection(en_words))
+                fr_score = len(words.intersection(fr_words))
+                es_score = len(words.intersection(es_words))
+
+                # Shared characters between DE and TR (ö, ü)
+                has_umlaut = any(char in text_lower for char in ['ö', 'ü'])
+                if has_umlaut:
+                    tr_score += 1
+                    de_score += 1
+
+                scores = {'tr': tr_score, 'de': de_score, 'en': en_score, 'fr': fr_score, 'es': es_score}
+                max_score = max(scores.values())
+
+                if max_score > 0:
+                    candidates = [lang for lang, score in scores.items() if score == max_score]
+                    if len(candidates) == 1:
+                        logger.info(f"Heuristics detected {candidates[0]} (Word overlap score: {max_score})")
+                        return candidates[0]
+
+            # 4. Fallback to LLM if heuristics are not confident
+            logger.info("Heuristics uncertain, falling back to LLM language detection...")
+            system_prompt = """You are a highly accurate language detector for a hotel AI system.
+Detect the language of the user's message and return ONLY its standard ISO 639-1 2-letter language code (e.g., 'tr' for Turkish, 'en' for English, 'de' for German, 'ru' for Russian, 'fr' for French, 'es' for Spanish, 'it' for Italian, 'ar' for Arabic, etc.).
+
+Return ONLY the 2-letter code in lowercase. Do not add any extra text or punctuation."""
 
             messages = [
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": f"Detect language: {text}"}
+                {"role": "user", "content": f"Detect language: {text_clean}"}
             ]
             
             response = await self.openai_manager.chat_completion(
@@ -60,17 +146,32 @@ Return only the 2-letter code (tr, en, de, or ru). Nothing else."""
             
             detected_lang = response["content"].strip().lower()
             
-            # Validate detected language
-            if detected_lang not in self.SUPPORTED_LANGUAGES:
-                logger.warning(f"Invalid language detected '{detected_lang}', defaulting to English")
+            if not detected_lang or len(detected_lang) != 2:
+                logger.warning(f"Invalid language code detected '{detected_lang}', defaulting to English")
                 detected_lang = "en"
             
-            logger.info(f"Detected language: {detected_lang} ({self.SUPPORTED_LANGUAGES[detected_lang]['name']})")
+            lang_name = self.SUPPORTED_LANGUAGES.get(detected_lang, {}).get("name", detected_lang.upper())
+            logger.info(f"Detected language via LLM: {detected_lang} ({lang_name})")
             return detected_lang
             
         except Exception as e:
             logger.error(f"Language detection error: {str(e)}", exc_info=True)
             return "en"  # Default to English
+
+    def get_language_name(self, code: str) -> str:
+        """Get English name of language from code."""
+        names = {
+            "tr": "Turkish", "en": "English", "de": "German", "ru": "Russian",
+            "fr": "French", "es": "Spanish", "it": "Italian", "ar": "Arabic",
+            "zh": "Chinese", "ja": "Japanese", "ko": "Korean", "pt": "Portuguese",
+            "nl": "Dutch", "pl": "Polish", "sv": "Swedish", "no": "Norwegian",
+            "fi": "Finnish", "da": "Danish", "el": "Greek", "he": "Hebrew",
+            "hi": "Hindi", "id": "Indonesian", "ms": "Malay", "ro": "Romanian",
+            "sk": "Slovak", "sl": "Slovenian", "th": "Thai", "uk": "Ukrainian",
+            "vi": "Vietnamese"
+        }
+        return names.get(code.lower(), "English")
+
     
     async def get_system_prompt_for_language(self, language: str, agent_type: str = "general") -> str:
         """

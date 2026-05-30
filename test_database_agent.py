@@ -312,8 +312,8 @@ async def test_database_agent():
                     field_terms = {
                         "name": ["ad", "isim", "name", "restoran", "bar", "tesis", "hizmet", "oda", "etkinlik"],
                         "age_range": ["yaş", "age"],
-                        "opening_time": ["açılış", "açık", "saat", "opening", "saatler"],
-                        "closing_time": ["kapanış", "kapalı", "closing"],
+                        "opening_time": ["açılış", "açık", "saat", "opening", "saatler", "açılıyor"],
+                        "closing_time": ["kapanış", "kapalı", "closing", "kapanıyor"],
                         "activities": ["aktivite", "activity"],
                         "cuisine_type": ["mutfak", "cuisine", "buffet", "turkish", "italian", "asian"],
                         "type": ["tip", "tür", "type", "pool", "beach", "lobby", "snack", "bar", "havuz", "plaj"],

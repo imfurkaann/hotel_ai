@@ -55,24 +55,26 @@ INTENTS:
 - restaurant_query: Restoran (isim, saat, mutfak)
 - bar_query: Bar (isim, saat, tip)
 - room_query: Oda (tip, fiyat, özellik)
-- facility_query: Tesis (havuz, spa, gym, saat)
-- kids_club_query: Çocuk kulübü
-- event_query: Etkinlik
-- service_query: Hizmet (masaj, transfer)
-- reservation_query: Rezervasyon kontrol
-- policy_question: Politika (check-in, iptal, ödeme)
-- package_info: Paket (all inclusive, dahil olanlar)
-- hybrid_query: Yapısal + politika
-- contact_info: İletişim bilgisi
-- web_search: Güncel bilgi (yol, hava durumu)
-- food_image: Yemek görseli kalori
-- complaint: Şikayet
-- general_question: Genel soru
+- facility_query: Tesis (havuz, spa, gym, hamam, sauna, plaj, havlu alma saatleri/konumları, saat/ücret bilgileri)
+- kids_club_query: Çocuk kulübü (kids club, çocuk aquaparkı, oyun odası, spray action su oyunları saat ve kuralları)
+- event_query: Etkinlik (canlı müzik, show vb.)
+- service_query: Hizmet (oda servisi yemek/içecekleri, odaya bebek yatağı, ekstra havlu/yastık, çamaşır yıkama, ütü, ayakkabı boyama, uyandırma servisi vb. tüm servisler)
+- reservation_query: Rezervasyon kontrol veya detayları (oda no, giriş/çıkış tarihleri, soyadı sorguları)
+- policy_question: Politika (check-in/out genel saatleri, iptal politikası, evcil hayvan kuralları)
+- package_info: Paket (all inclusive kuralları, nelerin dahil olduğu)
+- hybrid_query: Yapısal veri + politika (örn: hem fiyat hem iptal kuralı)
+- contact_info: Otel genel iletişim bilgisi (telefon, email, whatsapp, adres, wifi adı/şifresi/ücreti)
+- web_search: Güncel bilgi (yol, hava durumu, dışarıdaki gezilecek yerler)
+- food_image: Yemek görseli kalori analizi
+- complaint: Şikayet veya arıza bildirimi
+- general_question: Genel sorular veya otel hakkında bilgi (otelin vizyonu/misyonu/hakkında metni)
 
 KURALLAR:
-- En spesifik intent'i seç
-- Sorulu selam → GREETING DEĞİL
-- JSON: {{"intent": "x", "confidence": 0.95, "reasoning": "..."}}"""
+- En spesifik intent'i seç.
+- Wi-Fi adı, şifresi, Wi-Fi ücretsiz mi gibi soruları `contact_info` veya `general_question` olarak sınıflandır ve `db` agent'ına yönlendir (çünkü hotel_info tablosunda wifi bilgileri mevcuttur).
+- Hamam, sauna, buhar odası, masaj, plaj havlusu alma yeri veya su sporları kiralama gibi soruları `facility_query` veya `service_query` olarak sınıflandır ve `db` agent'ına yönlendir.
+- Odaya bebek yatağı, ekstra yastık, ütü, çamaşır yıkama gibi servis sorularını `service_query` olarak sınıflandır ve `db` agent'ına yönlendir.
+- JSON formatında yanıt ver: {{"intent": "x", "confidence": 0.95, "reasoning": "..."}}"""
     
     async def execute(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -87,7 +89,7 @@ KURALLAR:
         message = input_data.get("message", "")
         has_image = input_data.get("has_image", False)
         
-        message_lower = message.lower().strip()
+        message_lower = message.replace('İ', 'i').replace('I', 'ı').lower().strip()
         
         # OPTIMIZED: Exact match greetings (ZERO-COST, NO LLM, NO GRM)
         exact_greetings = {
@@ -190,15 +192,15 @@ KURALLAR:
                 "reservation_query": ["db"],
                 
                 # Document Queries - Only DOC
-                "policy_question": ["doc"],
+                "policy_question": ["db", "doc"],
                 "package_info": ["doc"],
                 
                 # Hybrid Queries - Both DB and DOC
                 "hybrid_query": ["db", "doc"],
                 
                 # Other Intents
-                "general_question": ["grm"],
-                "contact_info": ["grm"],
+                "general_question": ["db", "doc"],
+                "contact_info": ["db"],
                 "web_search": ["web"],
                 "food_image": ["vision"],
                 "complaint": ["grm"],

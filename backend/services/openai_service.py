@@ -66,7 +66,7 @@ class OpenAIManager:
         
         try:
             if stream:
-                return await self._stream_completion(
+                return self._stream_completion(
                     messages=messages,
                     model=model,
                     temperature=temperature,

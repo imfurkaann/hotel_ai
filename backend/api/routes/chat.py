@@ -2,6 +2,7 @@
 Chat API endpoints.
 """
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 from backend.models.database import get_db
@@ -60,6 +61,38 @@ async def send_message(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to process message: {str(e)}"
+        )
+
+
+@router.post("/stream")
+async def send_message_stream(
+    request: ChatMessageRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Send a chat message and get AI response as a real-time stream.
+    """
+    try:
+        logger.info(f"Chat stream request: session={request.session_id}, message_len={len(request.message)}")
+        
+        return StreamingResponse(
+            orchestrator.process_message_stream(
+                db=db,
+                session_id=request.session_id,
+                message=request.message,
+                channel="chat",
+                image_url=request.image_url,
+                image_base64=request.image_base64,
+                has_image=request.has_image
+            ),
+            media_type="application/x-ndjson"
+        )
+        
+    except Exception as e:
+        logger.error(f"Chat stream endpoint error: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to start message stream: {str(e)}"
         )
 
 
