@@ -883,14 +883,12 @@
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
 
-            messagesDiv.appendChild(messageDiv);
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
-        }
-
         function updateStats() {
             const statsDiv = document.getElementById('stats');
             if (sessionId) {
                 statsDiv.textContent = `Session: ${sessionId.substring(0, 8)}... | Tokens: ${totalTokens} | Cost: $${totalCost.toFixed(6)}`;
+            } else {
+                statsDiv.textContent = 'Session: Yeni Oturum';
             }
         }
 
@@ -1262,11 +1260,34 @@
             }
         }
 
+        async function initSession() {
+            try {
+                const response = await fetch(`${API_BASE}/sessions/`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ channel: 'chat' })
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    sessionId = data.id;
+                    updateStats();
+                } else {
+                    updateStats();
+                }
+            } catch (error) {
+                console.error('Session initialization error:', error);
+                updateStats();
+            }
+        }
+
         // Show test suggestions on load
         showSuggestions(testQueries);
 
         // Initial focus
         document.getElementById('messageInput').focus();
+
+        // Initialize session on load
+        initSession();
     </script>
 </body>
 

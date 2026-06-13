@@ -254,8 +254,8 @@ Bu rapor, sistemdeki tüm aracıların (Agents), güvenlik katmanlarının, veri
         
     print(report)
     
-    # Save report to walkthrough.md folder as diagnostic_report.md
-    report_file = "C:\\Users\\imfurkaann\\.gemini\\antigravity-ide\\brain\\2e0bcd15-d561-4eef-a546-5261a1adf7af\\diagnostic_report.md"
+    # Save report to project root as diagnostic_report.md
+    report_file = "diagnostic_report.md"
     with open(report_file, "w", encoding="utf-8") as f:
         f.write(report)
     print(f"\n[+] Teşhis raporu kaydedildi: {report_file}")
