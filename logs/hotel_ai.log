@@ -33149,3 +33149,9 @@ LIMIT 100;
 2026-06-13 10:07:49 | INFO     | backend.agents.db_agent:execute:159 - DatabaseAgent completed in 5.69s | rows=1 tokens=2890
 2026-06-13 10:07:52 | INFO     | backend.services.chat_orchestrator:process_message_stream:703 - Starting GRM streaming...
 2026-06-13 10:07:54 | INFO     | backend.services.openai_service:_stream_completion:142 - Stream completion: model=gpt-4o-mini, length=390
+2026-06-13 11:08:03 | INFO     | backend.services.session_service:create_session:46 - Created session: fb662de3-77dd-4ab2-8e1a-3d39ebfd809d (chat)
+2026-06-13 11:52:53 | INFO     | backend.services.session_service:create_session:46 - Created session: 6dfb5108-42db-4444-bfc3-be08e85fabf5 (chat)
+2026-06-13 20:56:16 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-06-13 20:56:18 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-06-13 20:56:19 | WARNING  | backend.api.main:lifespan:27 - Redis not available (cache disabled): Timeout connecting to server
+2026-06-13 20:56:19 | INFO     | backend.api.main:lifespan:29 - Application startup complete
