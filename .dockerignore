@@ -1,0 +1,22 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.cloudrun.example
+__pycache__
+**/__pycache__
+*.pyc
+.venv
+venv
+.pytest_cache
+
+# Local artifacts — not needed in the image
+logs/
+hotel_ai.db
+frontend/
+docs/
+test_*.py
+tests/
+scratch_test_questions.json
+test_results_report.json
+*.code-workspace
