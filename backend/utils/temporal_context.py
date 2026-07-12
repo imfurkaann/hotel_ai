@@ -61,7 +61,10 @@ async def _load_hours() -> List[Dict]:
             result = await db.execute(text(
                 "SELECT name, open_time, close_time FROM restaurants "
                 "WHERE open_time IS NOT NULL AND close_time IS NOT NULL "
-                "ORDER BY order_index"
+                "UNION ALL "
+                "SELECT name || ' (Bar)', open_time, close_time FROM bars "
+                "WHERE open_time IS NOT NULL AND close_time IS NOT NULL "
+                "ORDER BY 2"
             ))
             rows = result.fetchall()
 
@@ -85,6 +88,18 @@ def _window_status(now_t: time, open_t: time, close_t: time) -> str:
 
     now_m, open_m, close_m = minutes(now_t), minutes(open_t), minutes(close_t)
 
+    # Overnight window (e.g. Irish Pub 21:00-05:00): open if after opening OR before closing
+    if close_m < open_m:
+        if now_m >= open_m or now_m < close_m:
+            remaining = (close_m - now_m) % (24 * 60)
+            if remaining <= 60:
+                return f"şu an açık, kapanışa {remaining} dk"
+            return "şu an açık"
+        delta = open_m - now_m
+        if 0 < delta <= 90:
+            return f"{delta} dk sonra açılıyor"
+        return "henüz açılmadı"
+
     if now_m < open_m:
         delta = open_m - now_m
         if delta <= 90:
@@ -107,7 +122,7 @@ async def build_temporal_context(now: Optional[datetime] = None) -> str:
     hours = await _load_hours()
     now_t = now.time()
 
-    lines = [hotel_now_line(now), "Restoran/öğün saatleri (HH:MM) ve durumu:"]
+    lines = [hotel_now_line(now), "Restoran/öğün/bar saatleri (HH:MM) ve durumu:"]
     for entry in hours:
         open_t, close_t = entry["open"], entry["close"]
         status = _window_status(now_t, open_t, close_t)

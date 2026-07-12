@@ -33391,3 +33391,79 @@ LIMIT 100;
 2026-07-12 23:21:27 | INFO     | backend.api.main:lifespan:38 - Shutting down application
 2026-07-12 23:21:28 | INFO     | backend.models.database:close_db:71 - Database connections closed
 2026-07-12 23:21:28 | INFO     | backend.api.main:lifespan:50 - Application shutdown complete
+2026-07-12 23:49:24 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: Ana restoranda ne tür yemekler var? | Intent: restaurant_query
+2026-07-12 23:49:24 | INFO     | backend.agents.db_agent:_get_schema_string:206 - Loading DB schema for NL-to-SQL cache...
+2026-07-12 23:49:25 | INFO     | backend.agents.db_agent:_get_schema_string:261 - Schema loaded: 22 tables cached.
+2026-07-12 23:49:25 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'restaurants', 'room_service_items', 'menu_categories', 'menu_items'}
+2026-07-12 23:49:26 | INFO     | backend.utils.temporal_context:_load_hours:73 - Temporal context: 8 service windows cached
+2026-07-12 23:49:27 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2928, cost=$0.000459
+2026-07-12 23:49:27 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT category, COUNT(*) AS item_count, (ARRAY_AGG(name))[1:4] AS examples FROM menu_items WHERE restaurant_id = 'main-restaurant' GROUP BY category ORDER BY category LIMIT 100;
+2026-07-12 23:49:28 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 3.84s | rows=21 tokens=2928
+2026-07-12 23:49:31 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3195, cost=$0.000606
+2026-07-12 23:49:31 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: Barlarda hangi kokteyller var? | Intent: bar_query
+2026-07-12 23:49:31 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'bar_menu_items', 'bar_menu_categories', 'bars'}
+2026-07-12 23:49:33 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2261, cost=$0.000357
+2026-07-12 23:49:33 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT category, COUNT(*) AS item_count, (ARRAY_AGG(name))[1:4] AS examples FROM bar_menu_items WHERE category = 'cocktails' GROUP BY category LIMIT 100;
+2026-07-12 23:49:33 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 1.46s | rows=1 tokens=2261
+2026-07-12 23:49:35 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=1921, cost=$0.000340
+2026-07-12 23:49:35 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: En yakın eczane nerede? | Intent: facility_query
+2026-07-12 23:49:35 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'beach_pools_info', 'hotel_info', 'spa_services', 'wellness_services', 'nearby_guide_items'}
+2026-07-12 23:49:36 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3548, cost=$0.000544
+2026-07-12 23:49:36 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT name, distance, eta, note, phone FROM nearby_guide_items WHERE name ILIKE '%pharmacy%' LIMIT 100;
+2026-07-12 23:49:36 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 1.51s | rows=1 tokens=3548
+2026-07-12 23:49:37 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=1876, cost=$0.000311
+2026-07-12 23:49:37 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: Snack restoranın menüsünde neler var? | Intent: restaurant_query
+2026-07-12 23:49:37 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'restaurants', 'room_service_items', 'menu_categories', 'menu_items'}
+2026-07-12 23:49:38 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2935, cost=$0.000462
+2026-07-12 23:49:38 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT category, COUNT(*) AS item_count, (ARRAY_AGG(name))[1:4] AS examples 
+FROM menu_items 
+WHERE restaurant_id = 'snack-restaurant' 
+GROUP BY category 
+ORDER BY category 
+LIMIT 100;
+2026-07-12 23:49:39 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 1.41s | rows=11 tokens=2935
+2026-07-12 23:49:43 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2578, cost=$0.000518
+2026-07-12 23:49:43 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: Akşam yemeğinde çorba var mı? | Intent: restaurant_query
+2026-07-12 23:49:43 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'restaurants', 'room_service_items', 'menu_categories', 'menu_items'}
+2026-07-12 23:49:44 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2929, cost=$0.000458
+2026-07-12 23:49:44 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT name, description, price, category, allergens FROM menu_items WHERE category IN ('soups-salads','corbalar') AND restaurant_id = 'main-restaurant-dinner' LIMIT 100;
+2026-07-12 23:49:44 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 1.29s | rows=2 tokens=2929
+2026-07-12 23:49:46 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=1967, cost=$0.000331
+2026-07-12 23:50:30 | INFO     | backend.utils.temporal_context:_load_hours:76 - Temporal context: 15 service windows cached
+2026-07-12 23:50:57 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: Şu an açık bar var mı? Bir şeyler içmek istiyorum. | Intent: bar_query
+2026-07-12 23:50:57 | INFO     | backend.agents.db_agent:_get_schema_string:206 - Loading DB schema for NL-to-SQL cache...
+2026-07-12 23:50:58 | INFO     | backend.agents.db_agent:_get_schema_string:261 - Schema loaded: 22 tables cached.
+2026-07-12 23:50:58 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'bar_menu_items', 'bar_menu_categories', 'bars'}
+2026-07-12 23:50:58 | INFO     | backend.utils.temporal_context:_load_hours:76 - Temporal context: 15 service windows cached
+2026-07-12 23:51:00 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2401, cost=$0.000376
+2026-07-12 23:51:00 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT id, name, description FROM bars WHERE (id = 'whippet-inn' OR id = 'irish-pub') AND is_active = true LIMIT 100;
+2026-07-12 23:51:00 | WARNING  | backend.agents.db_agent:execute:140 - SQL execution error (attempt 1): (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 'asyncpg.exceptions.UndefinedColumnError'>: column "is_active" does not exist
+[SQL: SELECT id, name, description FROM bars WHERE (id = 'whippet-inn' OR id = 'irish-pub') AND is_active = true LIMIT 100;]
+(Background on this error at: https://sqlalche.me/e/20/f405)
+2026-07-12 23:51:01 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2559, cost=$0.000397
+2026-07-12 23:51:01 | INFO     | backend.agents.db_agent:execute:148 - Retry SQL: SELECT id, name, description FROM bars WHERE (id = 'whippet-inn' OR id = 'irish-pub') LIMIT 100;
+2026-07-12 23:51:01 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 4.59s | rows=2 tokens=4960
+2026-07-12 23:51:04 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2097, cost=$0.000371
+2026-07-12 23:51:04 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: Irish Pub'ta bira fiyatları nedir? | Intent: bar_query
+2026-07-12 23:51:04 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'bars', 'room_service_items', 'menu_categories', 'bar_menu_items', 'bar_menu_categories', 'menu_items', 'restaurants'}
+2026-07-12 23:51:05 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3544, cost=$0.000550
+2026-07-12 23:51:05 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT name, description, price_text AS price FROM bar_menu_items WHERE bar_id = 'irish-pub' AND (name ILIKE '%beer%' OR description ILIKE '%beer%') LIMIT 100;
+2026-07-12 23:51:05 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 1.49s | rows=12 tokens=3544
+2026-07-12 23:51:09 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2426, cost=$0.000455
+2026-07-12 23:51:09 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: Ana restoranın tüm menüsünü listeler misin? | Intent: restaurant_query
+2026-07-12 23:51:09 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'menu_categories', 'menu_items', 'room_service_items', 'restaurants'}
+2026-07-12 23:51:10 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3073, cost=$0.000483
+2026-07-12 23:51:10 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT category, COUNT(*) AS item_count, (ARRAY_AGG(name))[1:4] AS examples 
+FROM menu_items 
+WHERE restaurant_id = 'main-restaurant' 
+GROUP BY category 
+ORDER BY category 
+LIMIT 100;
+2026-07-12 23:51:11 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 1.43s | rows=21 tokens=3073
+2026-07-12 23:51:15 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3353, cost=$0.000638
+2026-07-12 23:51:15 | INFO     | backend.agents.db_agent:execute:112 - DatabaseAgent executing query: Bugün çocuklar için hangi aktiviteler var? | Intent: kids_club_query
+2026-07-12 23:51:15 | INFO     | backend.agents.db_agent:execute:120 - Filtered DB schema tables: {'wellness_services', 'kids_service_items', 'kids_activities', 'beach_pools_info', 'kids_services'}
+2026-07-12 23:51:16 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3241, cost=$0.000496
+2026-07-12 23:51:16 | INFO     | backend.agents.db_agent:execute:127 - Generated SQL: SELECT time, event FROM kids_activities WHERE day = 'Sunday' ORDER BY time LIMIT 100;
+2026-07-12 23:51:16 | INFO     | backend.agents.db_agent:execute:171 - DatabaseAgent completed in 1.14s | rows=14 tokens=3241
+2026-07-12 23:51:20 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2347, cost=$0.000452

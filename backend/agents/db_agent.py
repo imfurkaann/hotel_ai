@@ -35,22 +35,29 @@ BLOCKED_TABLES = {
     "roles",
     "role_permissions",
     "admin_users",
+    "admin_roles",
+    "admin_role_pages",
     "admin_sessions",
     "admin_audit_logs",
+    "agent_logs",
+    "push_subscriptions",
     "drizzle_migrations",
     "menu_item_images",   # binary/image data, not useful for guests
 }
 
-# Tables the guest AI IS allowed to read
-# NOTE: bars, beverages, kids_clubs, facilities, locations, room_types, services
-#       are excluded because they contain NO data in the current DB.
-#       If data is added later, add them back here — the system will auto-discover columns.
+# Tables the guest AI IS allowed to read.
+# NOTE: menu_templates / menu_template_items / bar_menu_templates /
+#       bar_menu_template_items are admin-side draft copies of the live menus
+#       (contain test/garbage rows) — the live data is menu_items / bar_menu_items.
+#       content_translations is UI-translation metadata; the GRM already answers
+#       in the guest's language, so it is intentionally excluded.
 ALLOWED_TABLES = {
     "restaurants",
     "menu_items",
     "menu_categories",
-    "menu_templates",
-    "menu_template_items",
+    "bars",
+    "bar_menu_items",
+    "bar_menu_categories",
     "kids_activities",
     "kids_services",
     "kids_service_items",
@@ -61,7 +68,10 @@ ALLOWED_TABLES = {
     "wellness_services",
     "spa_services",
     "room_service_items",
+    "room_service_categories",
     "room_service_orders",
+    "nearby_guide_items",
+    "allergens",
     "guest_feedbacks",
     "guest_support_requests",
 }
@@ -258,16 +268,16 @@ class DatabaseAgent(BaseAgent):
         # Map intents to the base set of tables they typically need
         intent_tables = {
             "restaurant_query": {
-                "restaurants", "menu_items", "menu_categories", "menu_templates", "menu_template_items"
+                "restaurants", "menu_items", "menu_categories"
             },
             "bar_query": {
-                "restaurants", "menu_items", "menu_categories"
+                "bars", "bar_menu_items", "bar_menu_categories"
             },
             "room_query": {
                 "reservations"
             },
             "facility_query": {
-                "beach_pools_info", "wellness_services", "spa_services", "hotel_info"
+                "beach_pools_info", "wellness_services", "spa_services", "hotel_info", "nearby_guide_items"
             },
             "kids_club_query": {
                 "kids_activities", "kids_services", "kids_service_items", "beach_pools_info"
@@ -288,10 +298,10 @@ class DatabaseAgent(BaseAgent):
                 "hotel_info", "beach_pools_info"
             },
             "hybrid_query": {
-                "hotel_info", "beach_pools_info", "restaurants", "spa_services", "wellness_services", "reservations"
+                "hotel_info", "beach_pools_info", "restaurants", "bars", "spa_services", "wellness_services", "reservations"
             },
             "general_question": {
-                "hotel_info", "beach_pools_info", "restaurants", "spa_services", "wellness_services"
+                "hotel_info", "beach_pools_info", "restaurants", "bars", "spa_services", "wellness_services", "nearby_guide_items"
             }
         }
         
@@ -320,6 +330,17 @@ class DatabaseAgent(BaseAgent):
             "kids", "çocuk", "club", "kulüp", "aquapark", "play", "oyun",
             "spray", "gaming", "game",
         ]
+        bar_words = [
+            "bar", "pub", "kokteyl", "cocktail", "mocktail", "bira", "beer",
+            "şarap", "wine", "viski", "whisk", "votka", "vodka", "alkol", "alcohol",
+            "milkshake", "frozen", "limonata", "lemonade", "kahve", "coffee",
+            "çay", "tea", "dondurma", "ice cream", "içki", "içecek", "drink",
+        ]
+        nearby_words = [
+            "eczane", "pharmacy", "market", "taksi", "taxi", "atm", "otobüs",
+            "bus", "hastane", "hospital", "sağlık", "health center", "yakın",
+            "nearby", "gezilecek", "attraction", "marina", "phaselis",
+        ]
         room_service_words = [
             "laundry", "çamaşır", "iron", "ütü", "shoe", "ayakkabı", "crib",
             "bebek yatağı", "pillow", "yastık", "towel", "havlu", "order", "sipariş",
@@ -339,6 +360,12 @@ class DatabaseAgent(BaseAgent):
             (food_words, "menu_items"),
             (food_words, "menu_categories"),
             (food_words, "room_service_items"),
+            # Bars & bar menus
+            (bar_words, "bars"),
+            (bar_words, "bar_menu_items"),
+            (bar_words, "bar_menu_categories"),
+            # Nearby guide (pharmacy, market, taxi, attractions...)
+            (nearby_words, "nearby_guide_items"),
             # Kids activities
             (kids_words, "kids_activities"),
             (kids_words, "kids_services"),
@@ -358,14 +385,6 @@ class DatabaseAgent(BaseAgent):
             if any(k in msg_lower for k in keywords):
                 needed.add(table)
 
-        # Prune menu tables for Main / Snack restaurant queries to avoid ambiguous joins or empty results
-        if ("menu_items" in needed or "menu_categories" in needed) and any(r in msg_lower for r in ["ana restoran", "ana resturant", "main restaurant", "snack"]):
-            if not any(k in msg_lower for k in ["a-la-carte", "alacarte", "a la carte", "oda servisi", "room service", "room_service"]):
-                needed.discard("menu_items")
-                needed.discard("menu_categories")
-                needed.discard("menu_templates")
-                needed.discard("menu_template_items")
-                
         # If needed is still empty (e.g. no intent and no keywords matched), default to all allowed tables
         if not needed:
             needed = set(ALLOWED_TABLES)
@@ -415,19 +434,18 @@ KURALLAR:
 12. BOŞLUK VE TİRE (HYPHEN) ARAMA KURALI: Veritabanındaki ürün adlarında tire veya farklı boşluklar bulunabilir (örn: "Pan-Seared Scallops", "Margherita Pizza"). Metin aramalarında kelimelerin yerini veya aradaki tireyi kaçırmamak için kelimelerin yerini ayırıp `AND` ile bağla. Örneğin "pan seared scallops" araması için: `WHERE name ILIKE '%pan%' AND name ILIKE '%seared%' AND name ILIKE '%scallop%'`. "pizza margherita" araması için: `WHERE name ILIKE '%pizza%' AND name ILIKE '%margherita%'`.
 13. TARİH BİÇİMLENDİRME KURALI: Rezervasyon sorgularında giriş ve çıkış tarihlerini olduğu gibi (`YYYY-MM-DD` formatında) seç.
 
-⚠️ BOŞ TABLOLAR (veri yok, sorgu yapma):
-  bars, beverages, facilities, locations, room_types, services, kids_clubs
-  Bu tablolara sorgu yazarsan 0 sonuç döner.
+14. TAM MENÜ / GENİŞ LİSTE KURALI: Misafir bir restoranın veya barın TÜM menüsünü ya da "neler var?" gibi geniş bir listeyi sorarsa, yüzlerce satır çekme. Bunun yerine kategori bazlı ÖZET sorgusu yaz: `SELECT category, COUNT(*) AS item_count, (ARRAY_AGG(name))[1:4] AS examples FROM menu_items WHERE restaurant_id = '...' GROUP BY category ORDER BY category LIMIT 100;`. Spesifik bir yemek/kategori sorulursa normal detay sorgusu yaz.
+15. FİYAT=0 KURALI: menu_items tablosunda price=0 olan ürünler konaklama ücretine DAHİLDİR (all-inclusive); 0 değeri "bedava/0 dolar" değil "dahil" anlamına gelir.
 
-🇹🇷 TÜRKÇE - İNGİLİZCE ÇEVİRİ VE EŞLEME KURALLARI:
-Misafir soruları Türkçe olsa da veritabanı kayıtları (isim, açıklama, kategori vb.) İNGİLİZCE'dir. Sorgularda Türkçe kelimeleri aynen filtrelemek yerine mutlaka İngilizce karşılıklarını ara:
+🇹🇷 DİL VE EŞLEME KURALLARI:
+Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar menüleri çoğunlukla İNGİLİZCE; ana restoran (açık büfe) menü kayıtları çoğunlukla TÜRKÇE BÜYÜK HARF ("DANA BLANKET", "YAYLA ÇORBASI" gibi). Spesifik ürün ararken HEM Türkçe HEM İngilizce karşılığını OR ile ara (örn. çorba: `name ILIKE '%çorba%' OR name ILIKE '%soup%' OR category ILIKE '%corba%'`). Diğer eşlemeler:
   - "meyve tabağı" -> name ILIKE '%fruit%'
   - "çikolata / çikolatalı" -> name ILIKE '%chocolate%' veya description ILIKE '%chocolate%'
   - "portakal suyu" -> name ILIKE '%orange%'
   - "türk kahvesi" -> name ILIKE '%turkish coffee%' veya name ILIKE '%coffee%'
   - "vejetaryen" -> is_vegetarian = true
-  - "başlangıç / meze" -> category = 'appetizers' (veya room_service_items için 'food')
-  - "çorba" -> `menu_items` tablosunda category = 'soups-salads' veya name ILIKE '%bisque%' veya name ILIKE '%soup%'
+  - "başlangıç / meze" -> category IN ('appetizers','mezeler-ve-salatalar') (veya room_service_items için 'food')
+  - "çorba" -> category IN ('soups-salads','corbalar') veya name ILIKE '%çorba%' veya name ILIKE '%soup%'
   - "çamaşır" / "çamaşır yıkama" -> name ILIKE '%laundry%'
   - "ütü" -> name ILIKE '%iron%'
   - "ayakkabı boyama" -> name ILIKE '%shoe%' veya name ILIKE '%shine%'
@@ -455,18 +473,33 @@ Misafir soruları Türkçe olsa da veritabanı kayıtları (isim, açıklama, ka
   - ⚠️ REZERVASYON NOTU VEYA ÖZEL TALEP SORULARINDA (notlar, özel talepler, alerjiler vb.): Her zaman `notes` kolonunu seçerek sorgulayın (Örn: `SELECT notes FROM reservations WHERE room_number = '315' AND LOWER(surname) = LOWER('mueller') LIMIT 100;`).""",
 
             "restaurants": """• RESTORANLAR (restaurants) VE MENÜLER (menu_items):
-  - `menu_items` tablosunda kategoriler sadece şunlardır: `appetizers`, `main-courses`, `soups-salads`, `sides`, `desserts`. Bu tabloda kesinlikle `'food'` adında bir kategori YOKTUR (`'food'` sadece room_service_items tablosunda geçerlidir).
-  - ÖNEMLİ: `menu_items` tablosu SADECE a-la-carte restoran için veri içermektedir (`restaurant_id = 'a-la-carte'`). `Main Restaurant` veya `Snack Restaurant` için `menu_items` tablosunda yiyecek kaydı YOKTUR! Bu nedenle misafir "snack restoranda ne tür yemekler var?" veya "ana restoranda ne tür yemekler var?" gibi restoran bazlı genel yemek soruları sorduğunda `menu_items` tablosuna JOIN yapıp arama, 0 sonuç döner. Doğrudan `restaurants` tablosundaki `cuisine` ve `description` kolonlarını seç. (Örn: `SELECT name, cuisine, description FROM restaurants WHERE name ILIKE '%snack%'`).""",
+  - `menu_items` tablosu TÜM restoranlar için doludur. Geçerli `restaurant_id` değerleri ve kayıt sayıları:
+    * 'main-restaurant' (Main Restaurant / Ana Restoran, açık büfe — genel menü)
+    * 'main-restaurant-breakfast' (kahvaltı menüsü), 'main-restaurant-lunch' (öğle menüsü), 'main-restaurant-dinner' (akşam yemeği menüsü)
+    * 'snack-restaurant' (Snack Restaurant / havuz kenarı)
+    * 'a-la-carte' (A-La-Carte Restaurant), 'a-la-carte-fish-a-la-carte' (Balık A-La-Carte), 'a-la-carte-steak-a-la-carte' (Steak A-La-Carte)
+  - Misafir öğün belirtirse ilgili id'yi kullan: "kahvaltıda ne var" -> restaurant_id = 'main-restaurant-breakfast'; "akşam yemeğinde" -> 'main-restaurant-dinner'. Öğün belirtmezse ve "ana restoran" derse temporal bağlamdaki aktif/yaklaşan öğüne göre seç, emin değilsen 'main-restaurant' kullan.
+  - "Ana restoranda ne tür yemekler var?" gibi geniş sorularda KURAL 14'teki kategori özet sorgusunu kullan (restoran kapalı olsa bile menü içeriği sorgulanabilir ve cevaplanmalıdır).
+  - Restoran saat/rezervasyon bilgisi için `restaurants` tablosundaki `open_time, close_time, reservation, cuisine, description` kolonlarını seç.""",
 
             "menu_items": """• RESTORAN + MENU birleştirme ve yemek/içecek aramaları:
-  - menu_items.restaurant_id = restaurants.id ile JOIN yap.
-  - menu_items kolonları: name, description, price, is_vegetarian, category, allergens.
+  - menu_items.restaurant_id = restaurants.id ile JOIN yapabilirsin.
+  - menu_items kolonları: name, description, price, is_vegetarian, category, restaurant_id, allergens.
+  - Kategoriler karışıktır: İngilizce ('appetizers','main-courses','soups-salads','sides','desserts','kids-menu','pizza','night-snack' vb.) ve Türkçe slug'lar ('corbalar','kebaplar','mezeler-ve-salatalar','peynirler','bufe' vb.). Emin değilsen category yerine `name`/`description` üzerinde ILIKE ara.
   - Yiyecek ve içecek fiyatı/bilgisi sorulduğunda, arama kelimesini hem `menu_items` hem de `room_service_items` tablolarında arayıp tüm eşleşmeleri getirmeye çalış (çünkü bir ürün oda servisinde veya restoranda ya da her ikisinde birden farklı fiyatlarla bulunabilir). Kesinlikle tek bir tabloyla yetinme! (Örn: "caesar salatası" hem menu_items hem de room_service_items tablosunda yer alır).
-  - ⚠️ YEMEK VE MENÜ SORULARINDA: Yiyecek veya içecek sorulduğunda (içeriği, tarifi vb. sorulsa dahi) HER ZAMAN `name, description, price, category, allergens` kolonlarının tamamını seçerek sorgulayın. Böylece misafire fiyat bilgisi de sunulabilir.
-  - Veritabanındaki GERÇEK restoran adları (birebir eşleştir veya ILIKE kullan):
-    * 'Main Restaurant' (Uluslararası Açık Büfe / Ana Restoran)
-    * 'Snack Restaurant' (Snack/Havuv kenarı)
-    * 'A-La-Carte Restaurant' (Akdeniz & Türk Mutfağı)""",
+  - ⚠️ YEMEK VE MENÜ SORULARINDA: Yiyecek veya içecek sorulduğunda (içeriği, tarifi vb. sorulsa dahi) HER ZAMAN `name, description, price, category, allergens` kolonlarının tamamını seçerek sorgulayın. Böylece misafire fiyat bilgisi de sunulabilir.""",
+
+            "bars": """• BARLAR (bars) VE BAR MENÜLERİ (bar_menu_items):
+  - bars kolonları: id, name, description, open_time, close_time, highlights. Geçerli bar id'leri: 'beach-bar' (Beach Bar), 'd-bar' (D Bar), 'flamingo-bar' (Flamingo Bar | Kids Corner), 'marin-bar' (Marin Bar), 'irish-pub' (Irish Pub, gece geç saate kadar), 'whippet-inn' (The Whippet Inn), 'coffee-house' (Coffee House).
+  - bar_menu_items kolonları: bar_id, name, description, category, price_text. Fiyat `price_text` kolonundadır ve METİN'dir (örn: '8€'); boş/null ise ürün konseptte dahildir.
+  - bar_menu_items.category değerleri: 'paid-menu' (ücretli), 'included-drinks' (dahil), 'cocktails', 'mocktails', 'haribo-mocktails', 'ice-cream', 'lemonade', 'milkshake', 'frozen', 'soft-drinks', 'traditional', 'herbal-teas', 'black-coffee', 'speciality-coffee', 'iced-coffee'.
+  - Bir barın tüm menüsü sorulursa KURAL 14'teki gibi kategori özeti çek: `SELECT category, COUNT(*) AS item_count, (ARRAY_AGG(name))[1:4] AS examples FROM bar_menu_items WHERE bar_id = '...' GROUP BY category LIMIT 100;`
+  - "Kahve" soruları için 'coffee-house' barını ve 'black-coffee'/'speciality-coffee'/'iced-coffee' kategorilerini dikkate al.""",
+
+            "nearby_guide_items": """• YAKIN ÇEVRE REHBERİ (nearby_guide_items):
+  - Eczane, market, otobüs durağı, taksi, ATM, sağlık merkezi ve turistik yerler (Moonlight Park, Kemer Marina, Phaselis) bu tablodadır.
+  - Kolonlar: name, distance (örn '280 m'), eta (örn '4 min walk'), note, phone, section ('Nearby Essentials' | 'Tourist Attractions').
+  - Örnek: "en yakın eczane" -> `SELECT name, distance, eta, note, phone FROM nearby_guide_items WHERE name ILIKE '%pharmacy%' LIMIT 100;`""",
 
             "room_service_items": """• ODAYA İSTENEN EKSTRA HİZMETLER VE TALEPLER (room_service_items):
   - Bebek yatağı (baby crib), ekstra havlu (extra towels), ekstra yastık (extra pillows), çamaşır yıkama (laundry), ütü (ironing), ayakkabı boyama (shoe shine), uyandırma servisi (wake-up call) gibi hizmetler `room_service_items` tablosundadır (category = 'other-services').
@@ -476,11 +509,11 @@ Misafir soruları Türkçe olsa da veritabanı kayıtları (isim, açıklama, ka
 • ODA SERVİSİ yemek/içecek:
   - room_service_items tablosu: name, description, price, category, allergens
   - ⚠️ ODA SERVİSİ YEMEK SORULARINDA: Oda servisi yiyecek veya içecekleri sorulduğunda HER ZAMAN `name, description, price, category, allergens` kolonlarının tamamını seçerek sorgulayın.
-  - ÖNEMLİ: room_service_items.category kolonu YALNIZCA şu değerleri alabilir: 'food', 'beverages', 'other-services'.""",
+  - ÖNEMLİ: room_service_items.category kolonu şu değerleri alabilir: 'food', 'beverages', 'other-services', 'cocktails', 'salads', 'coffee', 'desserts', 'alcohols'.""",
 
             "kids_activities": """• ÇOCUK KULÜBÜ / KİDS CLUB vs. ÇOCUK HAVUZU:
-  - kids_clubs tablosu BOŞ, kullanma.
   - "Çocuk havuzu" (kids pool) saatleri için: beach_pools_info tablosundaki `kids_pool_open_time` ve `kids_pool_close_time` kolonlarını sorgula.
+  - Günlük çocuk aktivite programı `kids_activities` tablosundadır: day ('Monday'...'Sunday' İngilizce gün adı), time ('10:30' metin), event, service_id. Örn. "bugün çocuklar için ne var": `SELECT time, event FROM kids_activities WHERE day = 'Saturday' ORDER BY time LIMIT 100;` (bugünün gün adını temporal bağlamdan al).
   - "Çocuk aquaparkı", "kids club", "gaming room", "spray action" saatleri/yaş sınırları için `kids_services` ve `kids_service_items` tablolarını kullan:
     * Kids Club: ks.id = 'kids-club' (Yaş grubu için trigger = 'Age Groups', saatler için trigger = 'Operating Hours & Location')
     * Gaming Room: ks.id = 'gaming-room'

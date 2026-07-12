@@ -65,7 +65,7 @@ INTENTS:
 - package_info: Paket (all inclusive kuralları, nelerin dahil olduğu)
 - hybrid_query: Yapısal veri + politika (örn: hem fiyat hem iptal kuralı)
 - contact_info: Otel genel iletişim bilgisi (telefon, email, whatsapp, adres, wifi adı/şifresi/ücreti)
-- web_search: Güncel bilgi (yol, hava durumu, dışarıdaki gezilecek yerler)
+- web_search: Güncel bilgi (yol tarifi, hava durumu — otel rehberinde olmayan dış konular)
 - food_image: Yemek görseli kalori analizi
 - complaint: Şikayet veya arıza bildirimi
 - general_question: Genel sorular veya otel hakkında bilgi (otelin vizyonu/misyonu/hakkında metni)
@@ -75,6 +75,7 @@ KURALLAR:
 - Wi-Fi adı, şifresi, Wi-Fi ücretsiz mi gibi soruları `contact_info` veya `general_question` olarak sınıflandır ve `db` agent'ına yönlendir (çünkü hotel_info tablosunda wifi bilgileri mevcuttur).
 - Hamam, sauna, buhar odası, masaj, plaj havlusu alma yeri veya su sporları kiralama gibi soruları `facility_query` veya `service_query` olarak sınıflandır ve `db` agent'ına yönlendir.
 - Odaya bebek yatağı, ekstra yastık, ütü, çamaşır yıkama gibi servis sorularını `service_query` olarak sınıflandır ve `db` agent'ına yönlendir.
+- En yakın eczane, market, taksi, ATM, otobüs durağı, hastane veya çevredeki gezilecek yerler (Kemer Marina, Phaselis vb.) sorularını `facility_query` olarak sınıflandır (otel yakın çevre rehberi veritabanındadır); `web_search` SEÇME.
 - JSON formatında yanıt ver: {{"intent": "x", "confidence": 0.95, "reasoning": "..."}}"""
     
     async def execute(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
