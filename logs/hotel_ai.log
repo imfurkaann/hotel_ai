@@ -33155,3 +33155,61 @@ LIMIT 100;
 2026-06-13 20:56:18 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
 2026-06-13 20:56:19 | WARNING  | backend.api.main:lifespan:27 - Redis not available (cache disabled): Timeout connecting to server
 2026-06-13 20:56:19 | INFO     | backend.api.main:lifespan:29 - Application startup complete
+2026-07-12 19:00:14 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-12 19:00:16 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-12 19:00:16 | WARNING  | backend.api.main:lifespan:27 - Redis not available (cache disabled): Error Multiple exceptions: [Errno 61] Connect call failed ('::1', 6379, 0, 0), [Errno 61] Connect call failed ('127.0.0.1', 6379) connecting to localhost:6379.
+2026-07-12 19:00:16 | INFO     | backend.api.main:lifespan:29 - Application startup complete
+2026-07-12 19:00:43 | INFO     | backend.api.routes.chat:send_message:34 - Chat request: session=None, message_len=44
+2026-07-12 19:00:44 | INFO     | backend.services.session_service:create_session:46 - Created session: 037e0fd0-37fe-4a5b-8100-e747505f9626 (chat)
+2026-07-12 19:00:46 | INFO     | backend.services.chat_orchestrator:process_message:150 - Running parallel operations: language detection, routing, context fetch...
+2026-07-12 19:00:46 | INFO     | backend.services.language_detector:detect_language:54 - Heuristics detected Turkish (Turkish character match)
+2026-07-12 19:00:46 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 19:00:49 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=691, cost=$0.000118
+2026-07-12 19:00:49 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=2732ms, tokens=691, cost=$0.000118
+2026-07-12 19:00:49 | INFO     | backend.services.chat_orchestrator:process_message:166 - Detected language: tr
+2026-07-12 19:00:50 | INFO     | backend.services.chat_orchestrator:process_message:231 - Intent: general_question, confidence: 0.95, route_to: ['db', 'doc']
+2026-07-12 19:00:50 | INFO     | backend.services.chat_orchestrator:process_message:252 - Preparing Database Agent...
+2026-07-12 19:00:50 | INFO     | backend.services.chat_orchestrator:process_message:260 - Preparing Document Agent...
+2026-07-12 19:00:50 | INFO     | backend.services.chat_orchestrator:process_message:284 - Executing 2 agents in parallel...
+2026-07-12 19:00:50 | INFO     | backend.agents.db_agent:execute:101 - DatabaseAgent executing query: Merhaba, otel hakkında bilgi alabilir miyim? | Intent: general_question
+2026-07-12 19:00:50 | INFO     | backend.agents.db_agent:_get_schema_string:194 - Loading DB schema for NL-to-SQL cache...
+2026-07-12 19:00:50 | INFO     | backend.agents.document_agent:execute:42 - DocumentAgent executing query: Merhaba, otel hakkında bilgi alabilir miyim?
+2026-07-12 19:00:50 | INFO     | backend.services.openai_service:generate_embeddings:263 - Generated embeddings: count=1, tokens=17, cost=$0.000000
+2026-07-12 19:00:51 | WARNING  | backend.agents.document_agent:_semantic_search:125 - No documents found in database
+2026-07-12 19:00:51 | INFO     | backend.agents.db_agent:_get_schema_string:249 - Schema loaded: 18 tables cached.
+2026-07-12 19:00:51 | INFO     | backend.agents.db_agent:execute:109 - Filtered DB schema tables: {'wellness_services', 'beach_pools_info', 'spa_services', 'restaurants', 'hotel_info'}
+2026-07-12 19:00:53 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3591, cost=$0.000555
+2026-07-12 19:00:53 | INFO     | backend.agents.db_agent:execute:116 - Generated SQL: SELECT phone, email, whatsapp, wifi_name, wifi_password, check_in_start, check_in_end, check_out, cancellation_policy, about_text FROM hotel_info LIMIT 100;
+2026-07-12 19:00:57 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=1391, cost=$0.000295
+2026-07-12 19:00:57 | INFO     | backend.agents.db_agent:execute:159 - DatabaseAgent completed in 6.71s | rows=1 tokens=4982
+2026-07-12 19:00:58 | INFO     | backend.services.chat_orchestrator:process_message:328 - Generating response with GRM in tr...
+2026-07-12 19:00:58 | INFO     | backend.agents.base_agent:run:54 - Agent GuestRelationshipManager started
+2026-07-12 19:01:01 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2088, cost=$0.000399
+2026-07-12 19:01:01 | INFO     | backend.agents.base_agent:run:60 - Agent GuestRelationshipManager completed: time=3643ms, tokens=2088, cost=$0.000399
+2026-07-12 19:01:03 | INFO     | backend.services.chat_orchestrator:process_message:426 - Response generated: tokens=2779, cost=$0.000517, latency=19120ms
+2026-07-12 19:01:08 | INFO     | backend.api.main:lifespan:38 - Shutting down application
+2026-07-12 19:01:09 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-12 19:01:09 | INFO     | backend.api.main:lifespan:50 - Application shutdown complete
+2026-07-12 19:03:19 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-12 19:03:21 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-12 19:03:21 | WARNING  | backend.api.main:lifespan:27 - Redis not available (cache disabled): Error Multiple exceptions: [Errno 61] Connect call failed ('::1', 6379, 0, 0), [Errno 61] Connect call failed ('127.0.0.1', 6379) connecting to localhost:6379.
+2026-07-12 19:03:21 | INFO     | backend.api.main:lifespan:29 - Application startup complete
+2026-07-12 19:05:47 | INFO     | backend.services.session_service:create_session:46 - Created session: 52701dac-3384-465e-8299-5bc877b35d09 (chat)
+2026-07-12 19:05:48 | INFO     | backend.api.routes.chat:send_message_stream:76 - Chat stream request: session=52701dac-3384-465e-8299-5bc877b35d09, message_len=21
+2026-07-12 19:05:50 | INFO     | backend.services.language_detector:detect_language:125 - Heuristics detected tr (Word overlap score: 2)
+2026-07-12 19:05:50 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 19:05:51 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=691, cost=$0.000121
+2026-07-12 19:05:51 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=1392ms, tokens=691, cost=$0.000121
+2026-07-12 19:05:52 | INFO     | backend.agents.db_agent:execute:101 - DatabaseAgent executing query: check-in saati nedir? | Intent: policy_question
+2026-07-12 19:05:52 | INFO     | backend.agents.db_agent:_get_schema_string:194 - Loading DB schema for NL-to-SQL cache...
+2026-07-12 19:05:52 | INFO     | backend.agents.document_agent:execute:42 - DocumentAgent executing query: check-in saati nedir?
+2026-07-12 19:05:52 | INFO     | backend.services.openai_service:generate_embeddings:263 - Generated embeddings: count=1, tokens=7, cost=$0.000000
+2026-07-12 19:05:53 | WARNING  | backend.agents.document_agent:_semantic_search:125 - No documents found in database
+2026-07-12 19:05:53 | INFO     | backend.agents.db_agent:_get_schema_string:249 - Schema loaded: 18 tables cached.
+2026-07-12 19:05:53 | INFO     | backend.agents.db_agent:execute:109 - Filtered DB schema tables: {'hotel_info', 'beach_pools_info', 'reservations', 'guest_feedbacks'}
+2026-07-12 19:05:54 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2639, cost=$0.000401
+2026-07-12 19:05:54 | INFO     | backend.agents.db_agent:execute:116 - Generated SQL: SELECT check_in_start FROM hotel_info LIMIT 100;
+2026-07-12 19:05:55 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=1035, cost=$0.000161
+2026-07-12 19:05:55 | INFO     | backend.agents.db_agent:execute:159 - DatabaseAgent completed in 3.16s | rows=1 tokens=3674
+2026-07-12 19:05:56 | INFO     | backend.services.chat_orchestrator:process_message_stream:703 - Starting GRM streaming...
+2026-07-12 19:05:58 | INFO     | backend.services.openai_service:_stream_completion:142 - Stream completion: model=gpt-4o-mini, length=238
