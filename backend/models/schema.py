@@ -83,6 +83,7 @@ class SemanticCache(Base):
     query_embedding = Column(Vector(1536), nullable=False)
     query_text = Column(Text, nullable=False)
     response = Column(Text, nullable=False)
+    language = Column(String(5), nullable=True)  # ISO 639-1; prevents cross-language cache hits
     hit_count = Column(Integer, default=0)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     expires_at = Column(DateTime, nullable=False)

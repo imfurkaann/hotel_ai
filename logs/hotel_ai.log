@@ -33213,3 +33213,181 @@ LIMIT 100;
 2026-07-12 19:05:55 | INFO     | backend.agents.db_agent:execute:159 - DatabaseAgent completed in 3.16s | rows=1 tokens=3674
 2026-07-12 19:05:56 | INFO     | backend.services.chat_orchestrator:process_message_stream:703 - Starting GRM streaming...
 2026-07-12 19:05:58 | INFO     | backend.services.openai_service:_stream_completion:142 - Stream completion: model=gpt-4o-mini, length=238
+2026-07-12 23:01:40 | INFO     | backend.utils.temporal_context:_load_hours:73 - Temporal context: 8 service windows cached
+2026-07-12 23:13:16 | INFO     | backend.services.language_detector:detect_language:54 - Heuristics detected Turkish (Turkish character match)
+2026-07-12 23:13:18 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=334, cost=$0.000063
+2026-07-12 23:13:18 | INFO     | backend.services.preprocess_service:_condense_with_llm:118 - Preprocess condensed query: 'bu yemeklerden bana bir tabak hazırla' -> 'Bu öğle menüsündeki yemeklerden bana bir tabak hazırla.'
+2026-07-12 23:13:20 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=293, cost=$0.000054
+2026-07-12 23:13:20 | INFO     | backend.services.preprocess_service:_condense_with_llm:118 - Preprocess condensed query: 'and how much is a massage there?' -> 'And how much is a massage at the spa?'
+2026-07-12 23:17:33 | INFO     | backend.services.language_detector:detect_language:54 - Heuristics detected Turkish (Turkish character match)
+2026-07-12 23:17:34 | INFO     | backend.services.session_service:create_session:46 - Created session: b8663034-c4d8-43e6-9f75-a31ac77683f4 (chat)
+2026-07-12 23:17:34 | INFO     | backend.services.language_detector:detect_language:54 - Heuristics detected Turkish (Turkish character match)
+2026-07-12 23:17:34 | INFO     | backend.services.chat_orchestrator:_prepare_turn:128 - Detected language: tr
+2026-07-12 23:17:37 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 23:17:39 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=742, cost=$0.000136
+2026-07-12 23:17:39 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=1446ms, tokens=742, cost=$0.000136
+2026-07-12 23:17:39 | INFO     | backend.services.chat_orchestrator:_prepare_turn:203 - Intent: restaurant_query, confidence: 0.92, route_to: ['db']
+2026-07-12 23:17:39 | INFO     | backend.services.chat_orchestrator:_run_agents:240 - Preparing Database Agent...
+2026-07-12 23:17:39 | INFO     | backend.services.chat_orchestrator:_run_agents:274 - Executing 1 agents in parallel...
+2026-07-12 23:17:39 | INFO     | backend.agents.db_agent:execute:102 - DatabaseAgent executing query: A-la-carte restoranın menüsünde hangi ana yemekler var? | Intent: restaurant_query
+2026-07-12 23:17:39 | INFO     | backend.agents.db_agent:_get_schema_string:196 - Loading DB schema for NL-to-SQL cache...
+2026-07-12 23:17:40 | INFO     | backend.agents.db_agent:_get_schema_string:251 - Schema loaded: 18 tables cached.
+2026-07-12 23:17:40 | INFO     | backend.agents.db_agent:execute:110 - Filtered DB schema tables: {'menu_template_items', 'room_service_items', 'restaurants', 'menu_categories', 'menu_items', 'menu_templates'}
+2026-07-12 23:17:40 | INFO     | backend.utils.temporal_context:_load_hours:73 - Temporal context: 8 service windows cached
+2026-07-12 23:17:42 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2640, cost=$0.000414
+2026-07-12 23:17:42 | INFO     | backend.agents.db_agent:execute:117 - Generated SQL: SELECT name, description, price, category, allergens 
+FROM menu_items 
+WHERE category = 'main-courses' 
+AND restaurant_id = 'a-la-carte' 
+LIMIT 100;
+2026-07-12 23:17:42 | INFO     | backend.agents.db_agent:execute:161 - DatabaseAgent completed in 3.10s | rows=4 tokens=2640
+2026-07-12 23:17:43 | INFO     | backend.services.chat_orchestrator:process_message:430 - Generating response with GRM in tr...
+2026-07-12 23:17:43 | INFO     | backend.agents.base_agent:run:54 - Agent GuestRelationshipManager started
+2026-07-12 23:17:48 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2157, cost=$0.000460
+2026-07-12 23:17:48 | INFO     | backend.agents.base_agent:run:60 - Agent GuestRelationshipManager completed: time=5778ms, tokens=2157, cost=$0.000460
+2026-07-12 23:17:49 | INFO     | backend.services.chat_orchestrator:process_message:501 - Response generated: tokens=5539, cost=$0.001010, latency=16103ms
+2026-07-12 23:17:50 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=505, cost=$0.000086
+2026-07-12 23:17:50 | INFO     | backend.services.preprocess_service:_condense_with_llm:118 - Preprocess condensed query: 'bu yemeklerden bana güzel bir tabak hazırla' -> 'Bu yemeklerden bana güzel bir tabak hazırla.'
+2026-07-12 23:17:50 | INFO     | backend.services.chat_orchestrator:_prepare_turn:128 - Detected language: tr
+2026-07-12 23:17:51 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 23:17:53 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=728, cost=$0.000129
+2026-07-12 23:17:53 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=2372ms, tokens=1470, cost=$0.000265
+2026-07-12 23:17:54 | INFO     | backend.services.chat_orchestrator:_prepare_turn:203 - Intent: service_query, confidence: 0.90, route_to: ['db']
+2026-07-12 23:17:54 | INFO     | backend.services.chat_orchestrator:_run_agents:240 - Preparing Database Agent...
+2026-07-12 23:17:54 | INFO     | backend.services.chat_orchestrator:_run_agents:274 - Executing 1 agents in parallel...
+2026-07-12 23:17:54 | INFO     | backend.agents.db_agent:execute:102 - DatabaseAgent executing query: Bu yemeklerden bana güzel bir tabak hazırla. | Intent: service_query
+2026-07-12 23:17:54 | INFO     | backend.agents.db_agent:execute:110 - Filtered DB schema tables: {'room_service_items', 'room_service_orders', 'menu_categories', 'restaurants', 'menu_items', 'guest_support_requests'}
+2026-07-12 23:17:55 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2668, cost=$0.000412
+2026-07-12 23:17:55 | INFO     | backend.agents.db_agent:execute:117 - Generated SQL: SELECT name, description, price, category, allergens FROM menu_items WHERE restaurant_id = 'a-la-carte' LIMIT 100;
+2026-07-12 23:17:56 | INFO     | backend.agents.db_agent:execute:161 - DatabaseAgent completed in 2.10s | rows=27 tokens=2668
+2026-07-12 23:17:56 | INFO     | backend.services.chat_orchestrator:process_message:430 - Generating response with GRM in tr...
+2026-07-12 23:17:56 | INFO     | backend.agents.base_agent:run:54 - Agent GuestRelationshipManager started
+2026-07-12 23:18:00 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=4135, cost=$0.000722
+2026-07-12 23:18:00 | INFO     | backend.agents.base_agent:run:60 - Agent GuestRelationshipManager completed: time=3775ms, tokens=6292, cost=$0.001182
+2026-07-12 23:18:01 | INFO     | backend.services.chat_orchestrator:process_message:501 - Response generated: tokens=10935, cost=$0.001945, latency=11171ms
+2026-07-12 23:18:01 | INFO     | backend.services.session_service:create_session:46 - Created session: 58a26c43-271e-4c0e-9b42-b7ca56cbea37 (chat)
+2026-07-12 23:18:01 | INFO     | backend.services.language_detector:detect_language:125 - Heuristics detected tr (Word overlap score: 3)
+2026-07-12 23:18:01 | INFO     | backend.services.chat_orchestrator:_prepare_turn:128 - Detected language: tr
+2026-07-12 23:18:02 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 23:18:03 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=721, cost=$0.000125
+2026-07-12 23:18:03 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=1155ms, tokens=721, cost=$0.000125
+2026-07-12 23:18:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:203 - Intent: general_question, confidence: 0.92, route_to: ['db', 'doc']
+2026-07-12 23:18:04 | INFO     | backend.services.chat_orchestrator:_run_agents:240 - Preparing Database Agent...
+2026-07-12 23:18:04 | INFO     | backend.services.chat_orchestrator:_run_agents:248 - Preparing Document Agent...
+2026-07-12 23:18:04 | INFO     | backend.services.chat_orchestrator:_run_agents:274 - Executing 2 agents in parallel...
+2026-07-12 23:18:04 | INFO     | backend.agents.db_agent:execute:102 - DatabaseAgent executing query: Yemek menüsünde bugün neler var? | Intent: general_question
+2026-07-12 23:18:04 | INFO     | backend.agents.db_agent:execute:110 - Filtered DB schema tables: {'room_service_items', 'menu_categories', 'wellness_services', 'restaurants', 'beach_pools_info', 'menu_items', 'hotel_info', 'spa_services'}
+2026-07-12 23:18:04 | INFO     | backend.agents.document_agent:execute:42 - DocumentAgent executing query: Yemek menüsünde bugün neler var?
+2026-07-12 23:18:04 | INFO     | backend.services.openai_service:generate_embeddings:263 - Generated embeddings: count=1, tokens=13, cost=$0.000000
+2026-07-12 23:18:04 | WARNING  | backend.agents.document_agent:_semantic_search:125 - No documents found in database
+2026-07-12 23:18:05 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=4178, cost=$0.000639
+2026-07-12 23:18:05 | INFO     | backend.agents.db_agent:execute:117 - Generated SQL: SELECT name, description, price, category, allergens FROM menu_items WHERE restaurant_id = 'a-la-carte' LIMIT 100;
+2026-07-12 23:18:05 | INFO     | backend.agents.db_agent:execute:161 - DatabaseAgent completed in 1.83s | rows=27 tokens=4178
+2026-07-12 23:18:06 | INFO     | backend.services.chat_orchestrator:process_message:430 - Generating response with GRM in tr...
+2026-07-12 23:18:06 | INFO     | backend.agents.base_agent:run:54 - Agent GuestRelationshipManager started
+2026-07-12 23:18:09 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3769, cost=$0.000637
+2026-07-12 23:18:09 | INFO     | backend.agents.base_agent:run:60 - Agent GuestRelationshipManager completed: time=2271ms, tokens=3769, cost=$0.000637
+2026-07-12 23:18:09 | INFO     | backend.services.chat_orchestrator:process_message:501 - Response generated: tokens=8668, cost=$0.001401, latency=8083ms
+2026-07-12 23:18:56 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-12 23:18:58 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-12 23:18:58 | WARNING  | backend.api.main:lifespan:27 - Redis not available (cache disabled): Error Multiple exceptions: [Errno 61] Connect call failed ('::1', 6379, 0, 0), [Errno 61] Connect call failed ('127.0.0.1', 6379) connecting to localhost:6379.
+2026-07-12 23:18:58 | INFO     | backend.api.main:lifespan:29 - Application startup complete
+2026-07-12 23:19:11 | INFO     | backend.api.routes.chat:send_message:34 - Chat request: session=None, message_len=47
+2026-07-12 23:19:12 | INFO     | backend.services.session_service:create_session:46 - Created session: 0b5aa44e-ca0f-486d-aef8-0f90e12afc24 (chat)
+2026-07-12 23:19:12 | INFO     | backend.services.language_detector:detect_language:125 - Heuristics detected tr (Word overlap score: 3)
+2026-07-12 23:19:12 | INFO     | backend.services.chat_orchestrator:_prepare_turn:128 - Detected language: tr
+2026-07-12 23:19:13 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 23:19:15 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=738, cost=$0.000134
+2026-07-12 23:19:15 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=2213ms, tokens=738, cost=$0.000134
+2026-07-12 23:19:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:203 - Intent: facility_query, confidence: 0.90, route_to: ['db']
+2026-07-12 23:19:15 | INFO     | backend.services.chat_orchestrator:_run_agents:240 - Preparing Database Agent...
+2026-07-12 23:19:15 | INFO     | backend.services.chat_orchestrator:_run_agents:274 - Executing 1 agents in parallel...
+2026-07-12 23:19:15 | INFO     | backend.agents.db_agent:execute:102 - DatabaseAgent executing query: Spa hizmetleriniz nelerdir ve masaj ücretli mi? | Intent: facility_query
+2026-07-12 23:19:15 | INFO     | backend.agents.db_agent:_get_schema_string:196 - Loading DB schema for NL-to-SQL cache...
+2026-07-12 23:19:16 | INFO     | backend.agents.db_agent:_get_schema_string:251 - Schema loaded: 18 tables cached.
+2026-07-12 23:19:16 | INFO     | backend.agents.db_agent:execute:110 - Filtered DB schema tables: {'wellness_services', 'spa_services', 'beach_pools_info', 'hotel_info'}
+2026-07-12 23:19:17 | INFO     | backend.utils.temporal_context:_load_hours:73 - Temporal context: 8 service windows cached
+2026-07-12 23:19:18 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3156, cost=$0.000486
+2026-07-12 23:19:18 | INFO     | backend.agents.db_agent:execute:117 - Generated SQL: SELECT name, price, requires_reservation, open_time, close_time FROM spa_services WHERE name ILIKE '%massage%' LIMIT 100;
+2026-07-12 23:19:18 | INFO     | backend.agents.db_agent:execute:161 - DatabaseAgent completed in 2.50s | rows=1 tokens=3156
+2026-07-12 23:19:18 | INFO     | backend.services.chat_orchestrator:process_message:430 - Generating response with GRM in tr...
+2026-07-12 23:19:18 | INFO     | backend.agents.base_agent:run:54 - Agent GuestRelationshipManager started
+2026-07-12 23:19:20 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=1546, cost=$0.000266
+2026-07-12 23:19:20 | INFO     | backend.agents.base_agent:run:60 - Agent GuestRelationshipManager completed: time=1636ms, tokens=1546, cost=$0.000266
+2026-07-12 23:19:21 | INFO     | backend.services.chat_orchestrator:process_message:501 - Response generated: tokens=5440, cost=$0.000886, latency=9520ms
+2026-07-12 23:19:37 | INFO     | backend.api.routes.chat:send_message_stream:76 - Chat stream request: session=0b5aa44e-ca0f-486d-aef8-0f90e12afc24, message_len=53
+2026-07-12 23:19:38 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=375, cost=$0.000069
+2026-07-12 23:19:38 | INFO     | backend.services.preprocess_service:_condense_with_llm:118 - Preprocess condensed query: 'peki orası sabah kaçta açılıyor, rezervasyon şart mı?' -> 'Spa alanı sabah saat kaçta açılıyor ve rezervasyon şart mı?'
+2026-07-12 23:19:38 | INFO     | backend.services.chat_orchestrator:_prepare_turn:128 - Detected language: tr
+2026-07-12 23:19:39 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 23:19:41 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=741, cost=$0.000135
+2026-07-12 23:19:41 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=1622ms, tokens=1479, cost=$0.000269
+2026-07-12 23:19:42 | INFO     | backend.services.chat_orchestrator:_prepare_turn:203 - Intent: facility_query, confidence: 0.92, route_to: ['db']
+2026-07-12 23:19:42 | INFO     | backend.services.chat_orchestrator:_run_agents:240 - Preparing Database Agent...
+2026-07-12 23:19:42 | INFO     | backend.services.chat_orchestrator:_run_agents:274 - Executing 1 agents in parallel...
+2026-07-12 23:19:42 | INFO     | backend.agents.db_agent:execute:102 - DatabaseAgent executing query: Spa alanı sabah saat kaçta açılıyor ve rezervasyon şart mı? | Intent: facility_query
+2026-07-12 23:19:42 | INFO     | backend.agents.db_agent:execute:110 - Filtered DB schema tables: {'hotel_info', 'wellness_services', 'beach_pools_info', 'guest_feedbacks', 'reservations', 'spa_services'}
+2026-07-12 23:19:43 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=3944, cost=$0.000598
+2026-07-12 23:19:43 | INFO     | backend.agents.db_agent:execute:117 - Generated SQL: SELECT open_time, requires_reservation FROM spa_services LIMIT 100;
+2026-07-12 23:19:44 | INFO     | backend.agents.db_agent:execute:161 - DatabaseAgent completed in 2.12s | rows=4 tokens=3944
+2026-07-12 23:19:44 | INFO     | backend.services.chat_orchestrator:process_message_stream:668 - Starting GRM streaming...
+2026-07-12 23:19:46 | INFO     | backend.services.openai_service:_stream_completion:142 - Stream completion: model=gpt-4o-mini, length=232
+2026-07-12 23:20:18 | INFO     | backend.api.routes.chat:send_message:34 - Chat request: session=None, message_len=53
+2026-07-12 23:20:18 | INFO     | backend.services.session_service:create_session:46 - Created session: df06ca0f-53d1-4ef3-bd80-81ebf437eac5 (chat)
+2026-07-12 23:20:18 | INFO     | backend.services.language_detector:detect_language:125 - Heuristics detected en (Word overlap score: 5)
+2026-07-12 23:20:18 | INFO     | backend.services.chat_orchestrator:_prepare_turn:128 - Detected language: en
+2026-07-12 23:20:19 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 23:20:20 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=728, cost=$0.000129
+2026-07-12 23:20:20 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=1448ms, tokens=2207, cost=$0.000398
+2026-07-12 23:20:21 | INFO     | backend.services.chat_orchestrator:_prepare_turn:203 - Intent: policy_question, confidence: 0.95, route_to: ['db', 'doc']
+2026-07-12 23:20:21 | INFO     | backend.services.chat_orchestrator:_run_agents:240 - Preparing Database Agent...
+2026-07-12 23:20:21 | INFO     | backend.services.chat_orchestrator:_run_agents:248 - Preparing Document Agent...
+2026-07-12 23:20:21 | INFO     | backend.services.chat_orchestrator:_run_agents:274 - Executing 2 agents in parallel...
+2026-07-12 23:20:21 | INFO     | backend.agents.db_agent:execute:102 - DatabaseAgent executing query: What time is check-in and is late check-out possible? | Intent: policy_question
+2026-07-12 23:20:21 | INFO     | backend.agents.db_agent:execute:110 - Filtered DB schema tables: {'guest_feedbacks', 'beach_pools_info', 'hotel_info', 'reservations'}
+2026-07-12 23:20:21 | INFO     | backend.agents.document_agent:execute:42 - DocumentAgent executing query: What time is check-in and is late check-out possible?
+2026-07-12 23:20:21 | INFO     | backend.services.openai_service:generate_embeddings:263 - Generated embeddings: count=1, tokens=12, cost=$0.000000
+2026-07-12 23:20:21 | WARNING  | backend.agents.document_agent:_semantic_search:125 - No documents found in database
+2026-07-12 23:20:22 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=2723, cost=$0.000415
+2026-07-12 23:20:22 | INFO     | backend.agents.db_agent:execute:117 - Generated SQL: SELECT check_in_start, check_out FROM hotel_info LIMIT 100;
+2026-07-12 23:20:22 | INFO     | backend.agents.db_agent:execute:161 - DatabaseAgent completed in 1.09s | rows=1 tokens=2723
+2026-07-12 23:20:23 | INFO     | backend.services.chat_orchestrator:process_message:430 - Generating response with GRM in en...
+2026-07-12 23:20:23 | INFO     | backend.agents.base_agent:run:54 - Agent GuestRelationshipManager started
+2026-07-12 23:20:25 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=1089, cost=$0.000203
+2026-07-12 23:20:25 | INFO     | backend.agents.base_agent:run:60 - Agent GuestRelationshipManager completed: time=1858ms, tokens=2635, cost=$0.000469
+2026-07-12 23:20:25 | INFO     | backend.services.chat_orchestrator:process_message:501 - Response generated: tokens=7565, cost=$0.001282, latency=7333ms
+2026-07-12 23:20:25 | INFO     | backend.api.routes.chat:send_message:34 - Chat request: session=None, message_len=17
+2026-07-12 23:20:26 | INFO     | backend.services.session_service:create_session:46 - Created session: 9c250835-7e40-45a0-9d1f-94d7911726c5 (chat)
+2026-07-12 23:20:26 | INFO     | backend.services.language_detector:detect_language:125 - Heuristics detected de (Word overlap score: 1)
+2026-07-12 23:20:26 | INFO     | backend.services.chat_orchestrator:_prepare_turn:128 - Detected language: de
+2026-07-12 23:20:27 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 23:20:28 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=707, cost=$0.000120
+2026-07-12 23:20:28 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=1011ms, tokens=2914, cost=$0.000518
+2026-07-12 23:20:28 | INFO     | backend.services.chat_orchestrator:_prepare_turn:203 - Intent: simple_greeting, confidence: 0.95, route_to: ['grm']
+2026-07-12 23:20:28 | INFO     | backend.services.chat_orchestrator:process_message:430 - Generating response with GRM in de...
+2026-07-12 23:20:28 | INFO     | backend.agents.base_agent:run:54 - Agent GuestRelationshipManager started
+2026-07-12 23:20:28 | INFO     | backend.agents.base_agent:run:60 - Agent GuestRelationshipManager completed: time=0ms, tokens=2635, cost=$0.000469
+2026-07-12 23:20:29 | INFO     | backend.services.chat_orchestrator:process_message:501 - Response generated: tokens=5549, cost=$0.000987, latency=2981ms
+2026-07-12 23:20:50 | INFO     | backend.api.routes.chat:send_message:34 - Chat request: session=None, message_len=36
+2026-07-12 23:20:51 | INFO     | backend.services.session_service:create_session:46 - Created session: bce78eef-aced-44e0-b3b5-6ffbae9c8efb (chat)
+2026-07-12 23:20:51 | INFO     | backend.services.language_detector:detect_language:129 - Heuristics uncertain, falling back to LLM language detection...
+2026-07-12 23:20:52 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=132, cost=$0.000020
+2026-07-12 23:20:52 | INFO     | backend.services.language_detector:detect_language:154 - Detected language via LLM: tr (Turkish)
+2026-07-12 23:20:52 | INFO     | backend.services.chat_orchestrator:_prepare_turn:128 - Detected language: tr
+2026-07-12 23:20:52 | INFO     | backend.agents.base_agent:run:54 - Agent RouterAgent started
+2026-07-12 23:20:54 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=733, cost=$0.000133
+2026-07-12 23:20:54 | INFO     | backend.agents.base_agent:run:60 - Agent RouterAgent completed: time=1472ms, tokens=3647, cost=$0.000651
+2026-07-12 23:20:54 | INFO     | backend.services.chat_orchestrator:_prepare_turn:203 - Intent: package_info, confidence: 0.95, route_to: ['doc']
+2026-07-12 23:20:54 | INFO     | backend.services.chat_orchestrator:_run_agents:248 - Preparing Document Agent...
+2026-07-12 23:20:54 | INFO     | backend.services.chat_orchestrator:_run_agents:274 - Executing 1 agents in parallel...
+2026-07-12 23:20:54 | INFO     | backend.agents.document_agent:execute:42 - DocumentAgent executing query: All inclusive pakete neler dahildir?
+2026-07-12 23:20:54 | INFO     | backend.services.openai_service:generate_embeddings:263 - Generated embeddings: count=1, tokens=10, cost=$0.000000
+2026-07-12 23:20:55 | WARNING  | backend.agents.document_agent:_semantic_search:125 - No documents found in database
+2026-07-12 23:20:55 | INFO     | backend.services.chat_orchestrator:process_message:430 - Generating response with GRM in tr...
+2026-07-12 23:20:55 | INFO     | backend.agents.base_agent:run:54 - Agent GuestRelationshipManager started
+2026-07-12 23:20:57 | INFO     | backend.services.openai_service:chat_completion:96 - Chat completion: model=gpt-4o-mini, tokens=1515, cost=$0.000268
+2026-07-12 23:20:57 | INFO     | backend.agents.base_agent:run:60 - Agent GuestRelationshipManager completed: time=2283ms, tokens=4150, cost=$0.000737
+2026-07-12 23:20:58 | INFO     | backend.services.chat_orchestrator:process_message:501 - Response generated: tokens=7797, cost=$0.001388, latency=7205ms
+2026-07-12 23:21:27 | INFO     | backend.api.main:lifespan:38 - Shutting down application
+2026-07-12 23:21:28 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-12 23:21:28 | INFO     | backend.api.main:lifespan:50 - Application shutdown complete

@@ -6,11 +6,11 @@ Architecture:
   2. LLM generates a safe PostgreSQL SELECT query from the user message + schema
   3. Security validation (SELECT-only, blocked tables)
   4. Execute the SQL dynamically via SQLAlchemy text()
-  5. LLM summarizes results in Turkish
+  5. Return compacted raw rows (the GRM synthesizes the guest-facing answer)
   6. On SQL error: 1 retry with error feedback to LLM
 """
 from typing import Dict, Any, List, Optional
-from datetime import datetime, date
+from datetime import datetime
 import json
 import re
 
@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.agents.base_agent import BaseAgent
 from backend.models.database import AsyncSessionLocal
+from backend.utils.temporal_context import hotel_now, build_temporal_context
 from backend.config.logging import logger
 
 
@@ -95,7 +96,7 @@ class DatabaseAgent(BaseAgent):
         Execute a natural-language database query.
 
         Flow:
-          schema → LLM SQL → validate → execute → (retry on error) → LLM summary
+          schema → LLM SQL → validate → execute → (retry on error) → raw rows (GRM synthesizes)
         """
         try:
             logger.info(f"DatabaseAgent executing query: {user_message[:120]} | Intent: {intent}")
@@ -150,10 +151,11 @@ class DatabaseAgent(BaseAgent):
                         "Lütfen sorunuzu farklı şekilde sorun veya resepsiyona başvurun."
                     )
 
-            # 5. Summarize with LLM
-            summary_result = await self._generate_summary(user_message, data)
-            total_tokens += summary_result.get("tokens_used", 0)
-            total_cost += summary_result.get("cost", 0.0)
+            # 5. Return raw rows — the GRM synthesizes the guest-facing answer.
+            #    (Removing the summary LLM call saves ~1 call per DB query and
+            #    lets the GRM see actual values instead of a summary-of-summary.)
+            data = self._compact_rows(data)
+            fallback_answer = self._fallback_summary(data)
 
             execution_time = (datetime.now() - start_time).total_seconds()
             logger.info(
@@ -168,8 +170,8 @@ class DatabaseAgent(BaseAgent):
                 "sql": sql,                       # useful for debugging
                 "data": data,
                 "records_found": len(data),
-                "answer": summary_result["summary"],
-                "data_summary": summary_result["summary"],
+                "answer": fallback_answer,
+                "data_summary": fallback_answer,
                 "execution_time": execution_time,
                 "tokens_used": total_tokens,
                 "cost": total_cost,
@@ -300,31 +302,56 @@ class DatabaseAgent(BaseAgent):
         # Keyword-based table matching for extra robustness
         msg_lower = user_message.lower()
         
+        # NOTE: Only GENERIC category words here — never specific dish/brand/guest
+        # names. Specific item lookups are covered by the intent→table map above,
+        # and if nothing matches we fall back to the full schema below.
+        food_words = [
+            "restaurant", "restoran", "menu", "menü", "yemek", "food", "eat",
+            "açık büfe", "a-la-carte", "alacarte", "a la carte", "snack",
+            "kahvaltı", "breakfast", "öğle", "lunch", "akşam yemeği", "dinner",
+            "içecek", "drink", "tatlı", "dessert", "çorba", "soup", "salata", "salad",
+            "meze", "başlangıç", "appetizer", "vejetaryen", "vegetarian", "fiyat", "price",
+        ]
+        reservation_words = [
+            "reservation", "rezervasyon", "room", "oda", "surname", "soyad",
+            "giriş", "çıkış", "check-in", "check_in", "check-out", "check_out", "stay",
+        ]
+        kids_words = [
+            "kids", "çocuk", "club", "kulüp", "aquapark", "play", "oyun",
+            "spray", "gaming", "game",
+        ]
+        room_service_words = [
+            "laundry", "çamaşır", "iron", "ütü", "shoe", "ayakkabı", "crib",
+            "bebek yatağı", "pillow", "yastık", "towel", "havlu", "order", "sipariş",
+            "oda servisi", "room service", "kahve", "coffee", "tea", "çay",
+        ]
+
         keyword_maps = [
             # Spa services
-            (["spa", "massage", "masaj", "sauna", "hamam", "bath", "buhar", "aromatherapy", "aroma", "tuz", "salt", "tuz odası"], "spa_services"),
+            (["spa", "massage", "masaj", "sauna", "hamam", "bath", "buhar", "aromatherapy", "aroma", "tuz odası", "salt room"], "spa_services"),
             # Wellness services
             (["fitness", "gym", "spor", "yoga", "volleyball", "voleybol", "gymnastics", "spinning", "trampoline", "trambolin", "water polo", "su topu", "dart", "kangoo", "aktivite", "etkinlik"], "wellness_services"),
             # Reservations
-            (["reservation", "rezervasyon", "room", "oda", "surname", "soyad", "giriş", "çıkış", "check-in", "check_in", "check-out", "check_out", "stay", "mueller", "chen", "johnson"], "reservations"),
-            (["reservation", "rezervasyon", "room", "oda", "surname", "soyad", "giriş", "çıkış", "check-in", "check_in", "check-out", "check_out", "stay", "mueller", "chen", "johnson"], "guest_feedbacks"),
-            # Restaurants & Menus
-            (["restaurant", "restoran", "menu", "menü", "yemek", "food", "eat", "açık büfe", "a-la-carte", "alacarte", "snack", "meyve", "fruit", "çikolata", "chocolate", "burger", "pizza", "makarna", "pasta", "salata", "salad", "çorba", "soup", "tatlı", "dessert", "burrata", "caprese", "scallops", "octopus", "carpaccio", "risotto", "salmon", "lobster", "fondant", "tiramisu", "truffle", "mashed", "potatoes", "patates", "püre"], "restaurants"),
-            (["restaurant", "restoran", "menu", "menü", "yemek", "food", "eat", "açık büfe", "a-la-carte", "alacarte", "snack", "meyve", "fruit", "çikolata", "chocolate", "burger", "pizza", "makarna", "pasta", "salata", "salad", "çorba", "soup", "tatlı", "dessert", "burrata", "caprese", "scallops", "octopus", "carpaccio", "risotto", "salmon", "lobster", "fondant", "tiramisu", "truffle", "mashed", "potatoes", "patates", "püre"], "menu_items"),
-            (["restaurant", "restoran", "menu", "menü", "yemek", "food", "eat", "açık büfe", "a-la-carte", "alacarte", "snack", "meyve", "fruit", "çikolata", "chocolate", "burger", "pizza", "makarna", "pasta", "salata", "salad", "çorba", "soup", "tatlı", "dessert", "burrata", "caprese", "scallops", "octopus", "carpaccio", "risotto", "salmon", "lobster", "fondant", "tiramisu", "truffle", "mashed", "potatoes", "patates", "püre"], "menu_categories"),
+            (reservation_words, "reservations"),
+            (reservation_words, "guest_feedbacks"),
+            # Restaurants & Menus — food questions may hit both restaurant menus and room service
+            (food_words, "restaurants"),
+            (food_words, "menu_items"),
+            (food_words, "menu_categories"),
+            (food_words, "room_service_items"),
             # Kids activities
-            (["kids", "çocuk", "club", "kulüp", "aquapark", "play", "oyun", "spray", "trampoline", "trambolin", "gaming", "game", "gaming room"], "kids_activities"),
-            (["kids", "çocuk", "club", "kulüp", "aquapark", "play", "oyun", "spray", "trampoline", "trambolin", "gaming", "game", "gaming room"], "kids_services"),
-            (["kids", "çocuk", "club", "kulüp", "aquapark", "play", "oyun", "spray", "trampoline", "trambolin", "gaming", "game", "gaming room"], "kids_service_items"),
+            (kids_words, "kids_activities"),
+            (kids_words, "kids_services"),
+            (kids_words, "kids_service_items"),
             # Events
             (["event", "etkinlik", "show", "canlı", "music", "müzik", "konser"], "events"),
-            # Room service
-            (["laundry", "çamaşır", "iron", "ütü", "shoe", "ayakkabı", "crib", "bebek yatağı", "pillow", "yastık", "towel", "havlu", "order", "sipariş", "oda servisi", "room service", "cola", "cola-cola", "pepsi", "sprite", "fanta", "water", "su", "juice", "kahve", "coffee", "tea", "çay", "smoothie", "caesar", "salata", "salad", "sandwich", "pizza", "burger", "spaghetti", "pasta", "tatlı", "dessert", "meyve", "fruit", "çikolata", "chocolate"], "room_service_items"),
-            (["laundry", "çamaşır", "iron", "ütü", "shoe", "ayakkabı", "crib", "bebek yatağı", "pillow", "yastık", "towel", "havlu", "order", "sipariş", "oda servisi", "room service", "caesar", "salata", "salad", "sandwich", "pizza", "burger", "spaghetti", "pasta", "tatlı", "dessert", "meyve", "fruit", "çikolata", "chocolate"], "room_service_orders"),
+            # Room service & in-room requests
+            (room_service_words, "room_service_items"),
+            (room_service_words, "room_service_orders"),
             # Hotel Info
             (["wifi", "şifre", "password", "phone", "telefon", "mail", "email", "cancellation", "iptal", "check-in", "check_in", "check-out", "check_out", "geç çıkış", "late check-out"], "hotel_info"),
             # Beach & Pool
-            (["pool", "havuz", "beach", "plaj", "towel", "havlu", "water sports", "su sports", "aquapark"], "beach_pools_info"),
+            (["pool", "havuz", "beach", "plaj", "towel", "havlu", "water sports", "su sporları", "aquapark"], "beach_pools_info"),
         ]
         
         for keywords, table in keyword_maps:
@@ -414,9 +441,7 @@ Misafir soruları Türkçe olsa da veritabanı kayıtları (isim, açıklama, ka
   - "pizza" -> name ILIKE '%pizza%'
   - "köfte / burger" -> name ILIKE '%burger%'
   - "tatlı / çikolatalı lava kek" -> category = 'desserts' veya name ILIKE '%cake%' veya name ILIKE '%fondant%' veya name ILIKE '%tiramisu%'
-  - "kalamar / ahtapot / deniz ürünü başlangıçlar" -> Veritabanında spesifik olarak 'kalamar' başlangıcı YOKTUR. Eğer misafir "kalamar vb. başlangıç" sorarsa, aramayı daraltmak yerine tüm başlangıçları getir: `category = 'appetizers'`.
-  - "deniz ürünü" / "deniz ürünleri" (seafood) -> A-la-carte ana yemeklerde deniz ürünü olarak sadece Grilled Atlantic Salmon ve Butter Poached Lobster Tail vardır.
-  - "Pool Deck" -> Her zaman **Pool Deck (havuz güvertesi)** veya **Pool Deck** olarak çevir/yaz. (Havuz terası deme!)."""
+  - GENEL KURAL: Spesifik bir ürün adı aramasının boş dönme ihtimali yüksekse, aramayı daraltmak yerine ilgili kategorinin tamamını getir (örn. başlangıçlar için `category = 'appetizers'`)."""
 
         # Map tables to their specific instructions
         sections = {
@@ -467,11 +492,6 @@ Misafir soruları Türkçe olsa da veritabanı kayıtları (isim, açıklama, ka
   - spa_services tablosunu kullan. spa_services kolonları: name, description, open_time, close_time, requires_reservation, is_free, price, tags.
   - ⚠️ KRİTİK KOLON BİLGİSİ: `spa_services` tablosunda `is_paid` kolonu yoktur, `is_free` (boolean) ve `price` (TEXT tipte, örnek: 'Starting from $60') kolonları vardır! Ücretsiz spa hizmetleri için `is_free = true`, ücretliler için `is_free = false` ve `price` kolonlarını sorgula. Kesinlikle `is_paid` kolonu arama!
   - ⚠️ MASAJ FİYATI SORULARINDA: Masaj fiyatı sorulduğunda her zaman `name, price, requires_reservation, open_time, close_time` kolonlarını seç. Örnek: `SELECT name, price, requires_reservation, open_time, close_time FROM spa_services WHERE name ILIKE '%massage%' LIMIT 100;`. Sadece `tags` seçip bırakma!
-  - Sabit Bilgiler (Sorgularda ve sentezde bunları esas al):
-    * Türk Hamamı ('Turkish Bath') her zaman ücretsizdir (`is_free = true`), rezervasyon gerekmez (`requires_reservation = false`), saat **08:00 - 20:00** arası açıktır.
-    * Sauna & Buhar Odası ('Sauna & Steam Room') her zaman ücretsizdir (`is_free = true`), rezervasyon gerekmez (`requires_reservation = false`), saat **09:00 - 18:00** arası açıktır.
-    * Masaj ('Massage & Aromatherapy') ücretlidir (starting from $60), rezervasyon gerekir, saat **08:00 - 20:00** arası açıktır.
-    * Tuz odası ('Salt Room Therapy') ücretlidir (starting from $40), rezervasyon gerekir (`requires_reservation = true`), saat **08:00 - 19:30** arası açıktır.
   - Misafir "buhar odası" sorduğunda, `Sauna & Steam Room` kaydını bulmak için `name ILIKE '%sauna%'` veya `description ILIKE '%steam%'` araması yap.
   - Misafir "masaj türleri / çeşitleri" sorduğunda, `name ILIKE '%massage%'` veya `name ILIKE '%masaj%'` olan kaydın `tags` kolonunu sorgula (burada 'Classic Massage, Aroma Therapy...' yazar).
   - Misafir "tuz odası" (salt room) sorduğunda, `Salt Room Therapy` kaydını bulmak için `name ILIKE '%salt%'` veya `name ILIKE '%tuz%'` araması yap ve `name, price, requires_reservation, open_time, close_time` kolonlarının tamamını seç.""",
@@ -535,15 +555,17 @@ Misafir soruları Türkçe olsa da veritabanı kayıtları (isim, açıklama, ka
         Ask the LLM to produce a safe PostgreSQL SELECT query.
         If previous_sql + error are given, this is a retry attempt.
         """
-        today = date.today().isoformat()
-        day_name = date.today().strftime("%A")  # e.g. "Wednesday"
+        now = hotel_now()
+        today = now.date().isoformat()
+        day_name = now.strftime("%A")  # e.g. "Wednesday"
 
         if needed_tables is None:
             needed_tables = set(ALLOWED_TABLES)
 
         system_prompt = self._create_system_prompt(schema_str, needed_tables, today, day_name)
 
-        user_content = f'Kullanıcı sorusu: "{user_message}"'
+        temporal_str = await build_temporal_context(now)
+        user_content = f'{temporal_str}\n\nKullanıcı sorusu: "{user_message}"'
         if previous_sql and error:
             user_content += (
                 f"\n\nÖnceki deneme başarısız oldu.\n"
@@ -637,72 +659,27 @@ Misafir soruları Türkçe olsa da veritabanı kayıtları (isim, açıklama, ka
             return [], str(e)
 
     # -----------------------------------------------------------------------
-    # Result Summarization
+    # Row compaction (no LLM — the GRM does the guest-facing synthesis)
     # -----------------------------------------------------------------------
-    async def _generate_summary(self, user_message: str, data: List[Dict]) -> Dict[str, Any]:
-        """
-        Asks the LLM to produce a Turkish guest-facing answer from raw DB rows.
-        """
+    MAX_ROWS = 30          # cap rows handed to the GRM
+    MAX_FIELD_CHARS = 200  # cap long text fields (descriptions, notes)
+
+    def _compact_rows(self, data: List[Dict]) -> List[Dict]:
+        """Trim the result set so the GRM prompt stays small and cheap."""
+        compact = []
+        for row in data[:self.MAX_ROWS]:
+            compact.append({
+                col: (val[:self.MAX_FIELD_CHARS] + "…") if isinstance(val, str) and len(val) > self.MAX_FIELD_CHARS else val
+                for col, val in row.items()
+            })
+        return compact
+
+    @staticmethod
+    def _fallback_summary(data: List[Dict]) -> str:
+        """Plain-code answer used only if the GRM is unavailable."""
         if not data:
-            return {
-                "summary": "Üzgünüm, aramanıza uygun sonuç bulunamadı. Resepsiyonumuzdan yardım alabilirsiniz.",
-                "tokens_used": 0,
-                "cost": 0.0,
-            }
-
-        system_prompt = """Sen bir otel misafir ilişkileri asistanısın.
-Görevin, veritabanından çekilen ham verileri analiz etmek ve misafirin sorusuna doğrudan, doğru ve samimi bir Türkçe yanıt vermektir.
-
-Kurallar:
-1. Yalnızca sağlanan verileri kullan. Veride olmayan bilgileri uydurma.
-2. Misafirin tam olarak ne sorduğuna odaklan — gereksiz ek bilgi ekleme.
-3. Fiyat/bütçe sorularında matematiksel toplamları kontrol et ve bütçeye uygun kombinasyonlar öner.
-4. Saatleri, fiyatları ve isimleri kalın (**bold**) yaz.
-5. Kısa, net, samimi bir dil kullan.
-6. Veri yoksa "Bu konuda bilgi bulunamamıştır, lütfen resepsiyona danışın." de.
-7. ÖNEMLİ PARA BİRİMİ KURALI: Veritabanındaki tüm sayısal fiyatlar Amerikan Doları ($) cinsindendir. Misafire fiyat sunarken kesinlikle TL veya Türk Lirası ifadesi kullanma. Fiyatları her zaman dolar simgesi ($) ile belirt (Örn: **$18** or **$22**).
-8. Wi-Fi (sınırsız) her zaman ücretsizdir (Complimentary). Wi-Fi adı **Dosinia_Guest**, şifresi ise **LuxuryStay2024**'tür.
-9. Su sporları kiralama (water sports) saatleri ile plajın genel saatleri farklıdır. Su sporları ekipman kiralama saatlerini belirtirken `beach_notes` veya `general_notes` içindeki özel saate (**09:00 - 17:00**) dikkat et, plajın genel açılış/kapanış saatleriyle (07:00-19:00) karıştırma.
-10. Türk Hamamı ('Turkish Bath') ve Sauna her zaman ücretsizdir, rezervasyon gerektirmez. Hamam saat **08:00 - 20:00** arası, Sauna saat **09:00 - 18:00** arası açıktır.
-11. ÇAMAŞIR YIKAMA FİYATI: Çamaşır yıkama hizmetinin (laundry service) fiyatını verirken mutlaka "kg başına veya torba başına" (per kg or per bag) ifadesini ekle (Örn: "Çamaşır yıkama hizmeti kg başına veya torba başına **$25**'dır").
-12. TATLILAR VE İÇECEKLER: Çikolatalı tatlı veya tatlılar sorulduğunda sadece katı tatlıları listele. Sıcak çikolata (Hot Chocolate), çay, kahve gibi içecekleri (beverages) tatlı olarak listeleme.
-13. YANLIŞ FIYAT/YEMEK HALLÜSİNASYONU YASAKTIR: Veritabanında bir yemek sadece bir yerde bulunuyorsa (örn: Classic Cheeseburger sadece oda servisinde **$22**'dir), misafire a-la-carte restoranda da farklı fiyata (örn: $18) satıldığını uydurarak söyleme. Sadece veritabanında gerçekten dönen kayıtların fiyatını ver.
-14. REZERVASYON TARİHLERİ: Rezervasyon detaylarındaki giriş ve çıkış tarihlerini her zaman hem Türkçe hem de ISO formatında belirt (Örn: **1 Mayıs 2026 (2026-05-01)**) veya doğrudan ISO formatında yaz. Değerlendirici modelin uyuşmazlık yaşamaması için ISO formatı (YYYY-MM-DD) mutlaka cevapta yer alsın.
-15. WELLNESS ÜCRET KURALI: Wellness aktiviteleri için `is_paid` değeri True ise "ücretlidir" de, veritabanında sayısal fiyat bilgisi yoksa fiyatı uydurmaya veya boş dolar simgesi (`$`) yazmaya çalışma. `is_paid` değeri False ise "ücretsizdir" de.
-16. HİZMET SAATLERİ VE DOĞRUDAN CEVAP KURALI: Misafir bir hizmetin açılış veya kapanış saatini sorduğunda, yanıtta bu saati doğrudan ve net bir şekilde belirt (Örn: "Tuz odası saat **19:30**'da kapanmaktadır")."""
-
-        data_str = json.dumps(data, ensure_ascii=False, indent=2)
-        today = date.today().isoformat()
-
-        user_content = (
-            f"Bugünün tarihi: {today}\n"
-            f"Misafir sorusu: \"{user_message}\"\n\n"
-            f"Veritabanından çekilen veriler:\n{data_str}\n\n"
-            f"Lütfen bu verileri kullanarak soruyu yanıtla."
-        )
-
-        try:
-            response = await self.openai_manager.chat_completion(
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_content},
-                ],
-                model="gpt-4o-mini",
-                temperature=0.2,
-                max_tokens=600,
-            )
-            return {
-                "summary": response["content"].strip(),
-                "tokens_used": response.get("total_tokens", 0),
-                "cost": response.get("cost", 0.0),
-            }
-        except Exception as e:
-            logger.error(f"Summary generation failed: {e}")
-            return {
-                "summary": f"{len(data)} kayıt bulundu.",
-                "tokens_used": 0,
-                "cost": 0.0,
-            }
+            return "Üzgünüm, aramanıza uygun sonuç bulunamadı. Resepsiyonumuzdan yardım alabilirsiniz."
+        return f"{len(data)} kayıt bulundu: " + json.dumps(data[:5], ensure_ascii=False)
 
     # -----------------------------------------------------------------------
     # Helpers

@@ -19,34 +19,36 @@ class SemanticCacheService:
     async def find_similar_cached_query(
         db: AsyncSession,
         query: str,
-        threshold: float = None
+        threshold: float = None,
+        language: Optional[str] = None
     ) -> Optional[Tuple[str, int]]:
         """
         Find cached response for similar query.
-        
+
         Args:
             db: Database session
             query: User query
             threshold: Similarity threshold (0-1)
-        
+            language: If given, only match entries cached in this language
+
         Returns:
             Tuple of (cached_response, hit_count) or None
         """
         if not settings.ENABLE_SEMANTIC_CACHE:
             return None
-        
+
         threshold = threshold or settings.SEMANTIC_CACHE_SIMILARITY_THRESHOLD
-        
+
         try:
             # Create embedding for query
             embedding_result = await openai_manager.create_embedding(query)
             query_embedding = embedding_result["embedding"]
-            
-            # Fetch all active cache entries
-            result = await db.execute(
-                select(SemanticCache)
-                .where(SemanticCache.expires_at > datetime.utcnow())
-            )
+
+            # Fetch all active cache entries (matching language if specified)
+            stmt = select(SemanticCache).where(SemanticCache.expires_at > datetime.utcnow())
+            if language:
+                stmt = stmt.where(SemanticCache.language == language)
+            result = await db.execute(stmt)
             cache_entries = result.scalars().all()
             
             if not cache_entries:
@@ -106,37 +108,40 @@ class SemanticCacheService:
         db: AsyncSession,
         query: str,
         response: str,
-        ttl_hours: int = 1
+        ttl_hours: int = 1,
+        language: Optional[str] = None
     ) -> bool:
         """
         Cache query and response.
-        
+
         Args:
             db: Database session
             query: User query
             response: Assistant response
             ttl_hours: Time to live in hours
-        
+            language: ISO 639-1 language of the response
+
         Returns:
             Success status
         """
         if not settings.ENABLE_SEMANTIC_CACHE:
             return False
-        
+
         try:
             # Create embedding
             embedding_result = await openai_manager.create_embedding(query)
             query_embedding = embedding_result["embedding"]
-            
+
             import json
             # Store embedding list as a JSON string to match database TEXT column type
             embedding_str = json.dumps(query_embedding)
-            
+
             # Create cache entry
             cache_entry = SemanticCache(
                 query_embedding=embedding_str,
                 query_text=query,
                 response=response,
+                language=language,
                 hit_count=0,
                 expires_at=datetime.utcnow() + timedelta(hours=ttl_hours)
             )

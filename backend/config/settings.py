@@ -95,7 +95,10 @@ class Settings(BaseSettings):
     
     # Session Management
     SESSION_TIMEOUT_MINUTES: int = 30
-    MAX_HISTORY_MESSAGES: int = 2  # OPTIMIZED: Reduced from 5 to 2 for faster context loading
+    MAX_HISTORY_MESSAGES: int = 8  # Feeds preprocess condense + GRM context (follow-up questions need it)
+
+    # Hotel Localization
+    HOTEL_TIMEZONE: str = "Europe/Istanbul"
     
     # Cost Tracking
     ENABLE_COST_TRACKING: bool = True

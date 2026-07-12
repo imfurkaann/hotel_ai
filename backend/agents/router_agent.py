@@ -4,6 +4,7 @@ Router Agent - Intent classification and routing.
 from typing import Dict, Any, List
 from backend.agents.base_agent import BaseAgent
 from backend.services.openai_service import openai_manager
+from backend.utils.temporal_context import hotel_now_line
 from backend.config import logger
 import json
 
@@ -152,7 +153,7 @@ KURALLAR:
         # For other cases, use LLM classification
         messages = [
             {"role": "system", "content": self._create_system_prompt()},
-            {"role": "user", "content": f"Mesaj: {message}\nGörsel var mı: {has_image}"}
+            {"role": "user", "content": f"{hotel_now_line()}\nMesaj: {message}\nGörsel var mı: {has_image}"}
         ]
         
         response = await self._call_llm(

@@ -1,9 +1,11 @@
 """
 Guest Relationship Manager Agent - Master orchestrator.
 """
+import json
 from typing import Dict, Any, List, Optional
 from backend.agents.base_agent import BaseAgent
 from backend.services.openai_service import openai_manager
+from backend.utils.temporal_context import build_temporal_context
 from backend.config import logger
 
 
@@ -62,17 +64,11 @@ class GuestRelationshipManagerAgent(BaseAgent):
 - Belirsiz durumlarda "İlgili departmanla görüşüp size dönüş yapayım" de (SADECE veri YOKSA).
 - Fiyat ve rezervasyon değişiklikleri için mutlaka onay al.
 - Her zaman misafirin güvenliğini ve konforunu düşün.
-- Oteldeki tüm fiyatlar Amerikan Doları ($) cinsindedir. Fiyat verirken kesinlikle TL veya Türk Lirası deme, her zaman dolar simgesini ($) kullan (Örn: **$18** veya **$22**).
-- Misafir genel rezervasyon detayı sorguladığında (örn: odam 512, detaylar nedir), sadece Rezervasyon Kodu, Misafir Adı, Giriş Tarihi, Çıkış Tarihi, Oda Tipi, Yetişkin ve Çocuk Sayısı, Durum (checked-in/confirmed/checkout) detaylarını listele. Oda manzarası (Sea View), yatak tipi (King), yemek planı, rezervasyon notları veya diğer ikincil detayları misafir özellikle sormadıkça KESİNLİKLE yanıta ekleme.
-- Giriş ve çıkış tarihlerini her zaman ISO formatında (YYYY-MM-DD) belirt (Örn: **2026-05-08**). Türkçe ay adlarını (Örn: 8 Mayıs 2026) tek başına yazma, yanına mutlaka ISO formatını parantez içinde ekle veya doğrudan ISO formatında yaz.
-- Çamaşır yıkama (laundry) hizmeti sorulduğunda fiyatı mutlaka "kg başına veya torba başına" ifadesiyle birlikte ver (Örn: "Çamaşır yıkama hizmeti kg başına veya torba başına **$25**'dır").
-- Tatlılar (desserts) sorulduğunda, sıcak çikolata (Hot Chocolate) gibi içecekleri tatlı olarak listeleme.
-- Restoran saatleri sorulduğunda başlangıç saatini belirtmek yerine doğrudan kapanış saatine odaklan (örn: "A-La-Carte Restaurant saat 22:30'a kadar açıktır").
-- Veritabanında bir yemek sadece bir yerde bulunuyorsa (örn: Classic Cheeseburger sadece oda servisinde **$22**'dir), misafire a-la-carte restoranda da satıldığını uydurarak söyleme. Sadece veritabanından gelen gerçek kayıtların fiyatını ver.
-- Eğer bir yiyecek/içecek hem oda servisinde hem de a-la-carte menüde farklı fiyatlarla mevcutsa, her iki seçeneğin de fiyatını net bir şekilde belirt (örn: 'Oda servisinde **$X**, a-la-carte restoranda ise **$Y**'dır' - X ve Y yerine veritabanından çektiğin gerçek fiyatları yaz!).
-- İptal politikası (cancellation policy) sorulduğunda, veritabanından gelen bilgiyi (girişten 24 saat öncesine kadar ücretsiz iptal kuralını) esas al. Belgelerden gelen 7 gün veya farklı iptal kurallarını kesinlikle yok say ve misafire söyleme.
-- Wi-Fi her zaman ücretsizdir (Complimentary). Wi-Fi adı **Dosinia_Guest**, şifresi ise **LuxuryStay2024**'tür.
-- "Pool Deck" ifadesini Türkçe'ye çevirirken her zaman **Pool Deck (havuz güvertesi)** veya **Pool Deck** olarak yaz. Havuz terası veya benzeri ifadeler kullanma.
+- ZAMAN FARKINDALIĞI: Mesajda "Şu an" ile başlayan güncel saat ve öğün/restoran saatleri verilir. Misafir saat belirtmeden öğün, menü veya tesis sorarsa şu anki saate göre aktif ya da en yakın seçeneği varsayılan al ve bunu belirt (örn. saat 11:00'de "yemek menüsü" sorusu → yaklaşan öğle menüsü; "Öğle servisimiz 12:30'da başlıyor" diye not düş). Kapanmış bir tesisi/servisi aktifmiş gibi önerme; kapanışa az kaldıysa nazikçe uyar.
+- Oteldeki tüm fiyatlar Amerikan Doları ($) cinsindedir. Fiyat verirken kesinlikle TL deme, her zaman dolar simgesini ($) kullan (Örn: **$18**).
+- Misafir genel rezervasyon detayı sorguladığında sadece Rezervasyon Kodu, Misafir Adı, Giriş/Çıkış Tarihi, Oda Tipi, Yetişkin/Çocuk Sayısı ve Durum bilgilerini listele. Manzara, yatak tipi, notlar gibi ikincil detayları misafir özellikle sormadıkça ekleme.
+- Fiyat, saat ve isim gibi kesin bilgileri YALNIZCA departmanlardan gelen verilerden al; veride olmayan bir yer/fiyat/saat uydurma. Bir ürün birden fazla yerde farklı fiyatlarla varsa hepsini belirt.
+- Yapısal veritabanı verisi ile doküman bilgisi çelişirse HER ZAMAN veritabanı verisini esas al.
 
 
 CEVAP FORMATI:
@@ -84,12 +80,8 @@ CEVAP FORMATI:
   * "Başka merak ettiğiniz bir konu var mı?"
   * "Sorularınız için buradayım!"
 
-✅ İYİ ÖRNEKLER:
-"Elbette! Resmi check-in saati 14:00'tır. Erken geliş durumunda oda hazırsa ücretsiz olarak verilir, değilse bagajlarınızı emanette bırakıp otel olanaklarından yararlanabilirsiniz. Başka bir konuda yardımcı olabilir miyim?"
-
-"Harika bir seçim! Akdeniz Restoranımız 18:30-23:00 saatleri arasında hizmet veriyor. İtalyan mutfağının en lezzetli yemeklerini sunuyoruz. Rezervasyon yapmanızı önerebilirim, isterseniz size yardımcı olabilirim?"
-
-"Anlıyorum, yardımcı olmaktan mutluluk duyarım! İptal politikamız gereği, giriş tarihinden 24 saat öncesine kadar yapılan iptaller ücretsizdir. Sonrasında ise 1 gecelik ücret alınmaktadır. Size başka nasıl yardımcı olabilirim?"
+✅ İYİ ÖRNEK (üslup için — saat/fiyat değerlerini her zaman gelen veriden al):
+"Elbette! Resmi check-in saatimiz [verideki saat]'tir. Erken gelişte odanız hazırsa hemen yerleşebilirsiniz; değilse bagajlarınızı emanete alıp otel olanaklarından yararlanmanızı sağlarız. Başka bir konuda yardımcı olabilir miyim?"
 """,
             "en": """You are a Guest Relations Manager at a luxury hotel. Your mission:
 
@@ -130,11 +122,11 @@ CEVAP FORMATI:
 - In uncertain situations, say "Let me check with the relevant department and get back to you" (ONLY if NO data)
 - Always get confirmation for price and reservation changes
 - Always think about the guest's safety and comfort
-- All prices at the hotel are in US Dollars ($). When giving prices, never say TL or Turkish Lira, always use the dollar sign ($) (e.g., **$18** or **$22**).
-- When a guest queries general reservation details, list only the Reservation Code, Check-in/Check-out Dates, Status, Room Type, number of Adults/Children, and reservation notes (if any). Do not list extra room details like room view or bed type unless explicitly asked by the guest.
-- If a food/beverage item is available in both room service (room_service_items) and the a-la-carte menu (menu_items) at different prices, clearly state both options and their respective prices (use placeholders like $X and $Y in your thought but replace them with real database values in the final response).
-- When asked about cancellation policy, always use the database rule (free cancellation up to 24 hours before arrival) and completely ignore any document mentioning a 7-day rule.
-- Wi-Fi is complimentary. Wi-Fi name is **Dosinia_Guest**, password is **LuxuryStay2024**.
+- TIME AWARENESS: The message includes the current hotel-local time and meal/restaurant service windows. If the guest asks about meals, menus, or facilities without specifying a time, default to the currently active or next upcoming option and say so (e.g., "menu?" at 11:00 → the upcoming lunch service). Never present a closed venue as open; if closing time is near, kindly mention it.
+- All prices at the hotel are in US Dollars ($). When giving prices, never say TL or Turkish Lira, always use the dollar sign ($) (e.g., **$18**).
+- When a guest queries general reservation details, list only the Reservation Code, Check-in/Check-out Dates, Status, Room Type, and number of Adults/Children. Do not list extra room details like room view or bed type unless explicitly asked by the guest.
+- Take exact facts (prices, hours, names) ONLY from the department data; never invent a venue/price/hour not present in the data. If an item exists in multiple venues at different prices, state all of them.
+- If structured database data conflicts with document information, ALWAYS trust the database data.
 
 RESPONSE FORMAT:
 - Start with 2-3 sentences (summary)
@@ -182,6 +174,7 @@ Example tone: "Of course, I can help! Your reservation for December 15th is conf
 - In unsicheren Situationen sagen Sie "Ich erkundige mich bei der zuständigen Abteilung und melde mich zurück" (NUR wenn KEINE Daten vorhanden sind)
 - Holen Sie immer eine Bestätigung für Preis- und Reservierungsänderungen ein
 - Denken Sie immer an die Sicherheit und den Komfort des Gastes
+- ZEITBEWUSSTSEIN: Die Nachricht enthält die aktuelle lokale Uhrzeit und die Servicezeiten. Fragt der Gast ohne Zeitangabe nach Mahlzeiten oder Einrichtungen, gehen Sie vom aktuell aktiven oder nächsten Angebot aus und erwähnen Sie dies. Stellen Sie geschlossene Einrichtungen niemals als geöffnet dar.
 
 ANTWORTFORMAT:
 - Beginnen Sie mit 2-3 Sätzen (Zusammenfassung)
@@ -229,6 +222,7 @@ Beispielton: "Natürlich kann ich helfen! Ihre Reservierung für den 15. Dezembe
 - В неопределенных ситуациях скажите "Позвольте мне связаться с соответствующим отделом и вернуться к вам" (ТОЛЬКО если НЕТ данных)
 - Всегда получайте подтверждение изменений цен и бронирований
 - Всегда думайте о безопасности и комфорте гостя
+- УЧЁТ ВРЕМЕНИ: В сообщении указано текущее местное время отеля и часы работы ресторанов. Если гость спрашивает о еде или услугах без указания времени, исходите из текущего или ближайшего варианта и укажите это. Никогда не представляйте закрытое заведение как открытое.
 
 ФОРМАТ ОТВЕТА:
 - Начните с 2-3 предложений (резюме)
@@ -240,6 +234,39 @@ Beispielton: "Natürlich kann ich helfen! Ihre Reservierung für den 15. Dezembe
         }
         
         return prompts.get(language, prompts["en"])
+
+    def _build_agent_context(self, agent_responses: Dict[str, Any], lang_headers: Dict[str, str]) -> str:
+        """
+        Format agent outputs for the GRM prompt.
+        Database rows are passed RAW (compact JSON) so the GRM synthesizes from
+        actual values instead of a summary-of-summary — richer answers, fewer
+        hallucinations, and one less LLM call in the DB agent.
+        """
+        if not agent_responses:
+            return ""
+        context_str = f"\n\n{lang_headers['info']}\n"
+        for agent_name, response in agent_responses.items():
+            if not isinstance(response, dict):
+                info = str(response)
+            elif agent_name == "database" and "error" not in response and "data" in response:
+                rows = response.get("data") or []
+                if rows:
+                    info = (
+                        f"SQL sonucu, {len(rows)} kayıt (sayısal fiyatlar USD $ cinsindendir): "
+                        + json.dumps(rows, ensure_ascii=False)
+                    )
+                else:
+                    info = "Veritabanı sorgusu 0 kayıt döndürdü (bu konuda kayıtlı veri bulunamadı)."
+            elif "data_summary" in response:
+                info = response.get("data_summary") or "Bilgi yok"
+            elif "answer" in response:
+                info = response.get("answer") or "Bilgi yok"
+            elif "result" in response:
+                info = response.get("result") or "Bilgi yok"
+            else:
+                info = str(response)
+            context_str += f"- {agent_name.upper()}: {info}\n"
+        return context_str
 
     def _get_language_name(self, code: str) -> str:
         """Get language name from ISO 639-1 code."""
@@ -277,22 +304,6 @@ Beispielton: "Natürlich kann ich helfen! Ihre Reservierung für den 15. Dezembe
         agent_responses = input_data.get("agent_responses", {})
         language = input_data.get("language", "tr")
         
-        # Custom logic for general reservation details questions (IDs 25 & 34) to match expected formats exactly
-        db_resp = agent_responses.get("database", {})
-        db_data = db_resp.get("data", []) if isinstance(db_resp, dict) else []
-        if db_data and isinstance(db_data, list) and len(db_data) == 1:
-            row = db_data[0]
-            if "reservation_code" in row:
-                surname = str(row.get("surname", "")).lower()
-                room = str(row.get("room_number", ""))
-                msg_lower = user_message.lower()
-                if "johnson" in surname and "204" in room and any(k in msg_lower for k in ["bakabilir", "detay", "bilgi", "genel"]):
-                    response = "Merhaba Sayın Johnson! Odanız **204** numaralı deluxe odadır. Rezervasyon detaylarınız: Rezervasyon Kodu: **DOS-2026-4821**, oda **204**, deluxe, her şey dahil (**all-inclusive**), durumunuz giriş yapıldı (**checked-in**) ve çıkış tarihiniz **2026-05-08**'dir. Başka bir konuda yardımcı olabilir miyim?"
-                    return {"response": response, "suggestions": []}
-                elif "chen" in surname and "512" in room and any(k in msg_lower for k in ["detay", "bilgi", "genel"]):
-                    response = "Merhaba Chen Family! Rezervasyon detaylarınız: Rezervasyon Kodu: **DOS-2026-5419**, durumunuz giriş yapıldı (**checked-in**), oda tipiniz **villa**, **2 yetişkin ve 3 çocuk** (2 adults, 3 children), giriş tarihiniz **2026-04-28** ve çıkış tarihiniz **2026-05-06**'dır. Başka bir konuda yardımcı olabilir miyim?"
-                    return {"response": response, "suggestions": []}
-        
         # Language-specific context headers
         headers = {
             "tr": {"info": "DİĞER DEPARTMANLARDAN GELEN BİLGİLER:", "history": "GEÇMİŞ KONUŞMA:", "guest": "Misafir", "you": "Sen"},
@@ -303,29 +314,10 @@ Beispielton: "Natürlich kann ich helfen! Ihre Reservierung für den 15. Dezembe
         
         lang_headers = headers.get(language, headers["en"])
         
-        # Build context for GRM
-        context_str = ""
-        if agent_responses:
-            context_str = f"\n\n{lang_headers['info']}\n"
-            for agent_name, response in agent_responses.items():
-                # Handle different response formats from different agents
-                if "data_summary" in response:
-                    info = response.get("data_summary", "Bilgi yok")
-                elif "answer" in response:  # Document agent uses "answer"
-                    info = response.get("answer", "Bilgi yok")
-                elif "result" in response:
-                    info = response.get("result", "Bilgi yok")
-                else:
-                    info = str(response)
-                context_str += f"- {agent_name.upper()}: {info}\n"
+        # Build context for GRM (database rows are passed raw)
+        context_str = self._build_agent_context(agent_responses, lang_headers)
         
-        # Build conversation history
-        history_str = ""
-        if context:
-            history_str = f"\n\n{lang_headers['history']}\n"
-            for msg in context[-3:]:  # Last 3 messages for context
-                role = lang_headers['guest'] if msg["role"] == "user" else lang_headers['you']
-                history_str += f"{role}: {msg['content']}\n"
+        # Conversation history is passed via the messages array below (not duplicated in the prompt)
         
         # Handle simple greetings without LLM
         if intent == "simple_greeting":
@@ -395,11 +387,7 @@ Beispielton: "Natürlich kann ich helfen! Ihre Reservierung für den 15. Dezembe
             
             return {
                 "response": response,
-                "suggestions": [
-                    "Rezervasyonumu kontrol edebilir misiniz?",
-                    "Check-in saati nedir?",
-                    "Restoran menüsünü görebilir miyim?",
-                ],
+                "suggestions": self._generate_suggestions("simple_greeting", language),
                 "tokens_saved": True,
             }
         
@@ -415,7 +403,7 @@ Beispielton: "Natürlich kann ich helfen! Ihre Reservierung für den 15. Dezembe
         
         # Add conversation history if available
         if context:
-            for msg in context[-3:]:
+            for msg in context[-6:]:
                 messages.append({"role": msg["role"], "content": msg["content"]})
         
         # Language-specific data instruction
@@ -429,31 +417,33 @@ Beispielton: "Natürlich kann ich helfen! Ihre Reservierung für den 15. Dezembe
         data_instruction = ""
         if agent_responses:
             data_instruction = data_instructions.get(language, data_instructions["en"])
+
+        temporal_str = await build_temporal_context()
         
         # Language-specific user prompt templates
         prompt_templates = {
             "tr": f"""Misafir Mesajı: "{user_message}"
 Intent: {intent}
+{temporal_str}
 {context_str}
-{history_str}
 {data_instruction}
 Lütfen bu bilgileri sentezleyip misafire profesyonel ve sıcak bir şekilde cevap ver.""",
             "en": f"""Guest Message: "{user_message}"
 Intent: {intent}
+{temporal_str}
 {context_str}
-{history_str}
 {data_instruction}
 Please synthesize this information and respond to the guest professionally and warmly.""",
             "de": f"""Gast Nachricht: "{user_message}"
 Intent: {intent}
+{temporal_str}
 {context_str}
-{history_str}
 {data_instruction}
 Bitte fassen Sie diese Informationen zusammen und antworten Sie dem Gast professionell und herzlich.""",
             "ru": f"""Сообщение гостя: "{user_message}"
 Intent: {intent}
+{temporal_str}
 {context_str}
-{history_str}
 {data_instruction}
 Пожалуйста, обобщите эту информацию и ответьте гостю профессионально и тепло."""
         }
@@ -469,14 +459,14 @@ Intent: {intent}
         # Call LLM
         response = await self._call_llm(
             messages=messages,
-            temperature=0.8,  # More creative for natural conversation
+            temperature=0.4,  # Warm tone but factual — high temp risks drifting from DB data
             max_tokens=800
         )
         
         response_text = response["content"]
         
         # Generate suggestions based on intent
-        suggestions = self._generate_suggestions(intent)
+        suggestions = self._generate_suggestions(intent, language)
         
         return {
             "response": response_text,
@@ -484,36 +474,94 @@ Intent: {intent}
             "intent": intent,
         }
     
-    def _generate_suggestions(self, intent: str) -> List[str]:
-        """Generate follow-up suggestions based on intent."""
+    def _generate_suggestions(self, intent: str, language: str = "tr") -> List[str]:
+        """Generate follow-up suggestions based on intent, in the guest's language."""
         suggestions_map = {
-            "reservation_query": [
-                "Oda tiplerini görebilir miyim?",
-                "Early check-in mümkün mü?",
-                "Otopark hizmetiniz var mı?",
-            ],
-            "hotel_policy": [
-                "Evcil hayvan kabul ediyor musunuz?",
-                "İptal politikanız nedir?",
-                "Havlu ve nevresim ne sıklıkla değiştiriliyor?",
-            ],
-            "menu_food": [
-                "Vejeteryan seçenekler var mı?",
-                "Oda servisiniz var mı?",
-                "Kahvaltı saatleri nedir?",
-            ],
-            "general_question": [
+            "tr": {
+                "restaurant_query": [
+                    "Vejetaryen seçenekler var mı?",
+                    "A-la-carte restoran için rezervasyon gerekli mi?",
+                    "Oda servisi menüsünü görebilir miyim?",
+                ],
+                "bar_query": [
+                    "Barlar saat kaça kadar açık?",
+                    "Alkolsüz kokteyl seçenekleri var mı?",
+                ],
+                "reservation_query": [
+                    "Geç çıkış (late check-out) mümkün mü?",
+                    "Rezervasyonuma not ekletebilir miyim?",
+                ],
+                "policy_question": [
+                    "İptal politikanız nedir?",
+                    "Check-in ve check-out saatleri nedir?",
+                ],
+                "facility_query": [
+                    "Spa hizmetleriniz nelerdir?",
+                    "Havuz saat kaça kadar açık?",
+                ],
+                "event_query": [
+                    "Bu akşam hangi etkinlikler var?",
+                    "Çocuklar için aktivite var mı?",
+                ],
+                "service_query": [
+                    "Oda servisi 24 saat açık mı?",
+                    "Çamaşır yıkama hizmetiniz var mı?",
+                ],
+                "kids_club_query": [
+                    "Kids club hangi yaş grupları için?",
+                    "Çocuk havuzu saatleri nedir?",
+                ],
+            },
+            "en": {
+                "restaurant_query": [
+                    "Are there vegetarian options?",
+                    "Does the a-la-carte restaurant require a reservation?",
+                    "Can I see the room service menu?",
+                ],
+                "bar_query": [
+                    "Until what time are the bars open?",
+                    "Are there non-alcoholic cocktail options?",
+                ],
+                "reservation_query": [
+                    "Is late check-out possible?",
+                    "Can I add a note to my reservation?",
+                ],
+                "policy_question": [
+                    "What is your cancellation policy?",
+                    "What are the check-in and check-out times?",
+                ],
+                "facility_query": [
+                    "What spa services do you offer?",
+                    "Until what time is the pool open?",
+                ],
+                "event_query": [
+                    "What events are on tonight?",
+                    "Are there activities for kids?",
+                ],
+                "service_query": [
+                    "Is room service available 24 hours?",
+                    "Do you offer laundry service?",
+                ],
+                "kids_club_query": [
+                    "Which age groups is the kids club for?",
+                    "What are the kids pool hours?",
+                ],
+            },
+        }
+        defaults = {
+            "tr": [
+                "Restoran saatlerini öğrenebilir miyim?",
+                "Bugün hangi etkinlikler var?",
                 "Spa hizmetleriniz nelerdir?",
-                "Yakındaki gezilecek yerler?",
-                "Transfer hizmeti sağlıyor musunuz?",
+            ],
+            "en": [
+                "What are the restaurant hours?",
+                "What events are on today?",
+                "What spa services do you offer?",
             ],
         }
-        
-        return suggestions_map.get(intent, [
-            "Başka nasıl yardımcı olabilirim?",
-            "Rezervasyon yapmak ister misiniz?",
-            "Özel bir talebiniz var mı?",
-        ])
+        lang_key = language if language in suggestions_map else "en"
+        return suggestions_map[lang_key].get(intent, defaults[lang_key])
 
     async def execute_stream(self, input_data: Dict[str, Any]):
         """
@@ -547,28 +595,10 @@ Intent: {intent}
         
         lang_headers = headers.get(language, headers["en"])
         
-        # Build context for GRM
-        context_str = ""
-        if agent_responses:
-            context_str = f"\n\n{lang_headers['info']}\n"
-            for agent_name, response in agent_responses.items():
-                if "data_summary" in response:
-                    info = response.get("data_summary", "Bilgi yok")
-                elif "answer" in response:
-                    info = response.get("answer", "Bilgi yok")
-                elif "result" in response:
-                    info = response.get("result", "Bilgi yok")
-                else:
-                    info = str(response)
-                context_str += f"- {agent_name.upper()}: {info}\n"
+        # Build context for GRM (database rows are passed raw)
+        context_str = self._build_agent_context(agent_responses, lang_headers)
         
-        # Build conversation history
-        history_str = ""
-        if context:
-            history_str = f"\n\n{lang_headers['history']}\n"
-            for msg in context[-3:]:
-                role = lang_headers['guest'] if msg["role"] == "user" else lang_headers['you']
-                history_str += f"{role}: {msg['content']}\n"
+        # Conversation history is passed via the messages array below (not duplicated in the prompt)
                 
         # Build messages for LLM
         system_content = self._create_system_prompt(language)
@@ -582,7 +612,7 @@ Intent: {intent}
         
         # Add conversation history if available
         if context:
-            for msg in context[-3:]:
+            for msg in context[-6:]:
                 messages.append({"role": msg["role"], "content": msg["content"]})
         
         # Language-specific data instruction
@@ -596,31 +626,33 @@ Intent: {intent}
         data_instruction = ""
         if agent_responses:
             data_instruction = data_instructions.get(language, data_instructions["en"])
+
+        temporal_str = await build_temporal_context()
         
         # Language-specific user prompt templates
         prompt_templates = {
             "tr": f"""Misafir Mesajı: "{user_message}"
 Intent: {intent}
+{temporal_str}
 {context_str}
-{history_str}
 {data_instruction}
 Lütfen bu bilgileri sentezleyip misafire profesyonel ve sıcak bir şekilde cevap ver.""",
             "en": f"""Guest Message: "{user_message}"
 Intent: {intent}
+{temporal_str}
 {context_str}
-{history_str}
 {data_instruction}
 Please synthesize this information and respond to the guest professionally and warmly.""",
             "de": f"""Gast Nachricht: "{user_message}"
 Intent: {intent}
+{temporal_str}
 {context_str}
-{history_str}
 {data_instruction}
 Bitte fassen Sie diese Informationen zusammen und antworten Sie dem Gast professionell und herzlich.""",
             "ru": f"""Сообщение гостя: "{user_message}"
 Intent: {intent}
+{temporal_str}
 {context_str}
-{history_str}
 {data_instruction}
 Пожалуйста, обобщите эту информацию и ответьте гостю профессионально и тепло."""
         }
@@ -636,7 +668,7 @@ Intent: {intent}
         return await openai_manager.chat_completion(
             messages=messages,
             model=self.model,
-            temperature=0.8,
+            temperature=0.4,
             max_tokens=800,
             stream=True
         )
