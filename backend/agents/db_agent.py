@@ -60,7 +60,11 @@ class DatabaseAgent(BaseAgent):
     # Public entry point
     # -----------------------------------------------------------------------
     async def execute(
-        self, user_message: str, conversation_history: List[Dict] = None, intent: Optional[str] = None
+        self,
+        user_message: str,
+        conversation_history: List[Dict] = None,
+        intent: Optional[str] = None,
+        resolved_venue: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         """
         Execute a natural-language database query.
@@ -77,7 +81,7 @@ class DatabaseAgent(BaseAgent):
             # 1. Use a verified plan for high-confidence catalog facts.
             needed_tables = self._get_needed_tables(user_message, intent)
             schema_str = None
-            sql = self._deterministic_sql(user_message, intent)
+            sql = self._deterministic_sql(user_message, intent, resolved_venue)
             if sql:
                 logger.info(f"Using deterministic SQL plan: {sql}")
             else:
@@ -157,13 +161,40 @@ class DatabaseAgent(BaseAgent):
             return self._error_response(f"Beklenmeyen bir hata oluştu: {e}")
 
     @staticmethod
-    def _deterministic_sql(user_message: str, intent: Optional[str]) -> Optional[str]:
-        """Return a constant, guest-safe plan for unmistakable restaurant facts."""
-        if intent != "restaurant_query":
+    def _deterministic_sql(
+        user_message: str,
+        intent: Optional[str],
+        resolved_venue: Optional[Dict[str, str]] = None,
+    ) -> Optional[str]:
+        """Return a verified query plan when the requested venue is unmistakable."""
+        if intent not in {"restaurant_query", "bar_query"}:
+            return None
+        if resolved_venue is None and intent != "restaurant_query":
             return None
 
         message = re.sub(r"\s+", " ", (user_message or "").casefold())
-        if any(term in message for term in ("a la carte", "a-la-carte", "alacarte")):
+        if resolved_venue:
+            venue_id = resolved_venue.get("id", "").replace("'", "''")
+            venue_name = resolved_venue.get("name", "").replace("'", "''")
+            venue_kind = resolved_venue.get("kind")
+            broad_menu = any(term in message for term in (
+                "ne var", "neler var", "what is on", "what's on", "show me",
+                "list", "liste", "was gibt", "was steht", "что есть",
+            ))
+            if broad_menu and venue_kind == "restaurant":
+                return (
+                    f"SELECT '{venue_name}' AS venue_name, category, COUNT(*) AS item_count, "
+                    f"(ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM menu_items "
+                    f"WHERE restaurant_id = '{venue_id}' GROUP BY category ORDER BY category LIMIT 100;"
+                )
+            if broad_menu and venue_kind == "bar":
+                return (
+                    f"SELECT '{venue_name}' AS venue_name, category, COUNT(*) AS item_count, "
+                    f"(ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM bar_menu_items "
+                    f"WHERE bar_id::text = '{venue_id}' GROUP BY category ORDER BY category LIMIT 100;"
+                )
+            restaurant_id = venue_id
+        elif any(term in message for term in ("a la carte", "a-la-carte", "alacarte", "alakart")):
             restaurant_id = "a-la-carte"
         elif any(term in message for term in ("snack", "snak")):
             restaurant_id = "snack-restaurant"
@@ -175,7 +206,7 @@ class DatabaseAgent(BaseAgent):
         fields = []
         if any(term in message for term in ("rezerv", "reserv", "rezerw", "booking")):
             fields.append("reservation")
-        if any(term in message for term in ("a\u00e7", "acil", "open")):
+        if any(term in message for term in ("aç", "acil", "open")):
             fields.append("open_time")
         if any(term in message for term in ("kapan", "close")):
             fields.append("close_time")
@@ -185,7 +216,8 @@ class DatabaseAgent(BaseAgent):
             return None
 
         columns = ", ".join(dict.fromkeys(("name", *fields)))
-        return f"SELECT {columns} FROM restaurants WHERE id = '{restaurant_id}' LIMIT 1;"
+        table = "bars" if resolved_venue and resolved_venue.get("kind") == "bar" else "restaurants"
+        return f"SELECT {columns} FROM {table} WHERE id::text = '{restaurant_id}' LIMIT 1;"
 
     # -----------------------------------------------------------------------
     # Schema discovery (cached)

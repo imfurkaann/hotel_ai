@@ -34716,3 +34716,423 @@ message_id
 2026-07-13 13:29:34 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1103, cost=$0.000382
 2026-07-13 13:29:34 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1768ms, tokens=1103, cost=$0.000382
 2026-07-13 13:29:35 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:29:47 | INFO     | backend.services.session_service:create_session:46 - Created session: 93b3aed2-f464-4b82-a5e0-8cb06c4e6976 (chat)
+2026-07-13 13:29:51 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=22
+2026-07-13 13:29:52 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-13 13:29:52 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:29:52 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:29:54 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1094, cost=$0.000373
+2026-07-13 13:29:54 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2294ms, tokens=1094, cost=$0.000373
+2026-07-13 13:29:55 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:30:02 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=12
+2026-07-13 13:30:03 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=291, cost=$0.000087
+2026-07-13 13:30:03 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'ana restoran' -> 'Akşam yemeğinde ana restoran için ne var?'
+2026-07-13 13:30:03 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:30:03 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:30:03 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=0ms, tokens=0, cost=$0.000000
+2026-07-13 13:30:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: restaurant_query, confidence: 0.99, route_to: ['db']
+2026-07-13 13:30:04 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:30:04 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:30:04 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Akşam yemeğinde ana restoran için ne var? | Intent: restaurant_query
+2026-07-13 13:30:04 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'menu_categories', 'menu_items', 'restaurants', 'room_service_items'}
+2026-07-13 13:30:05 | INFO     | backend.utils.temporal_context:_load_hours:76 - Temporal context: 15 service windows cached
+2026-07-13 13:30:06 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3186, cost=$0.000706
+2026-07-13 13:30:06 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT
+  mi.name,
+  mi.description,
+  mi.price,
+  mi.category,
+  mi.allergens
+FROM menu_items mi
+JOIN restaurants r ON mi.restaurant_id = r.id
+WHERE mi.restaurant_id = 'main-restaurant-dinner'
+ORDER BY mi.category, mi.name
+LIMIT 100;
+2026-07-13 13:30:06 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 2.53s | rows=30 tokens=3186
+2026-07-13 13:30:07 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:30:10 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=729
+2026-07-13 13:30:24 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=19
+2026-07-13 13:30:25 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=573, cost=$0.000148
+2026-07-13 13:30:25 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'alakartta neler var' -> 'Ana restoranda akşam yemeği için alakartta neler var?'
+2026-07-13 13:30:25 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:30:25 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:30:25 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=0ms, tokens=0, cost=$0.000000
+2026-07-13 13:30:26 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: restaurant_query, confidence: 0.99, route_to: ['db']
+2026-07-13 13:30:26 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:30:26 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:30:26 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Ana restoranda akşam yemeği için alakartta neler var? | Intent: restaurant_query
+2026-07-13 13:30:26 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'menu_categories', 'menu_items', 'restaurants', 'room_service_items'}
+2026-07-13 13:30:27 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3224, cost=$0.000749
+2026-07-13 13:30:27 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT
+  mi.name,
+  mi.description,
+  mi.price,
+  mi.category,
+  mi.allergens
+FROM menu_items mi
+JOIN restaurants r ON mi.restaurant_id = r.id
+WHERE r.id = 'main-restaurant'
+  AND (mi.name ILIKE '%a-la-carte%' OR mi.category ILIKE '%a-la-carte%' OR mi.description ILIKE '%a-la-carte%')
+ORDER BY mi.category, mi.name
+LIMIT 100;
+2026-07-13 13:30:28 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 1.94s | rows=0 tokens=3224
+2026-07-13 13:30:28 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:30:30 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=445
+2026-07-13 13:31:06 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=21
+2026-07-13 13:31:08 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=693, cost=$0.000164
+2026-07-13 13:31:08 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'balık alakartı yok mu' -> 'Balık alakartta yok mu?'
+2026-07-13 13:31:08 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:31:08 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:31:13 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1073, cost=$0.000347
+2026-07-13 13:31:13 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=4968ms, tokens=1073, cost=$0.000347
+2026-07-13 13:31:13 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:31:23 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=26
+2026-07-13 13:31:24 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=713, cost=$0.000176
+2026-07-13 13:31:24 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'otelde balı kalakrt var mı' -> 'Otelinizde balık alâ carte (alakart) var mı?'
+2026-07-13 13:31:24 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:31:25 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:31:26 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1027, cost=$0.000281
+2026-07-13 13:31:26 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1157ms, tokens=1027, cost=$0.000281
+2026-07-13 13:31:26 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: restaurant_query, confidence: 0.78, route_to: ['db']
+2026-07-13 13:31:26 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:31:26 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:31:26 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Otelinizde balık alâ carte (alakart) var mı? | Intent: restaurant_query
+2026-07-13 13:31:26 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'menu_categories', 'menu_items', 'restaurants', 'room_service_items'}
+2026-07-13 13:31:28 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3336, cost=$0.000889
+2026-07-13 13:31:28 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT r.name,
+       r.cuisine,
+       r.open_time,
+       r.close_time,
+       r.reservation,
+       mi.id AS menu_item_id,
+       mi.name AS menu_item_name,
+       mi.description AS menu_item_description,
+       mi.price AS menu_item_price,
+       mi.is_vegetarian AS menu_item_is_vegetarian,
+       mi.category AS menu_item_category,
+       mi.allergens AS menu_item_allergens
+FROM restaurants r
+JOIN menu_items mi
+  ON mi.restaurant_id = r.id
+WHERE (r.name ILIKE '%fish%' OR r.id ILIKE '%fish%' OR r.cuisine ILIKE '%fish%' OR mi.name ILIKE '%fish%' OR mi.description ILIKE '%fish%')
+  AND (r.id ILIKE '%a-la-carte%' OR r.name ILIKE '%a-la-carte%' OR r.name ILIKE '%alacarte%' OR mi.category ILIKE '%a-la-carte%' OR mi.category ILIKE '%alakart%')
+LIMIT 100;
+2026-07-13 13:31:29 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 2.37s | rows=28 tokens=3336
+2026-07-13 13:31:29 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:31:31 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=655
+2026-07-13 13:32:31 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=33
+2026-07-13 13:32:32 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=639, cost=$0.000156
+2026-07-13 13:32:32 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'steak alakart menünüzde neler var' -> 'Steak alakart menünüzde neler var?'
+2026-07-13 13:32:32 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:32:33 | INFO     | backend.services.chat_orchestrator:_prepare_turn:187 - Clarification gate: menu scope is missing
+2026-07-13 13:34:14 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=24
+2026-07-13 13:34:16 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=551, cost=$0.000139
+2026-07-13 13:34:16 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'çocuk etkinlikleri neler' -> 'Otelinizde çocuk etkinlikleri neler?'
+2026-07-13 13:34:16 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:34:17 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:34:18 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1026, cost=$0.000285
+2026-07-13 13:34:18 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1494ms, tokens=1026, cost=$0.000285
+2026-07-13 13:34:18 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: kids_club_query, confidence: 0.90, route_to: ['db']
+2026-07-13 13:34:18 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:34:18 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:34:18 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Otelinizde çocuk etkinlikleri neler? | Intent: kids_club_query
+2026-07-13 13:34:18 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'kids_services', 'beach_pools_info', 'events', 'kids_activities', 'wellness_services', 'kids_service_items'}
+2026-07-13 13:34:20 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3494, cost=$0.000767
+2026-07-13 13:34:20 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT
+  ka.time,
+  ka.event,
+  ka.order_index,
+  ks.title AS service_title
+FROM kids_activities ka
+JOIN kids_services ks ON ks.id = ka.service_id
+WHERE ka.day = 'Monday'
+ORDER BY ka.order_index ASC, ka.time ASC
+LIMIT 100;
+2026-07-13 13:34:20 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 1.91s | rows=14 tokens=3494
+2026-07-13 13:34:21 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:34:23 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=730
+2026-07-13 13:34:28 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=26
+2026-07-13 13:34:29 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=735, cost=$0.000172
+2026-07-13 13:34:29 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'bugünün etkilnikleri neler' -> 'Bugünün etkinlikleri neler?'
+2026-07-13 13:34:29 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:34:29 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:34:31 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1023, cost=$0.000284
+2026-07-13 13:34:31 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1140ms, tokens=1023, cost=$0.000284
+2026-07-13 13:34:31 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: event_query, confidence: 0.90, route_to: ['db']
+2026-07-13 13:34:31 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:34:31 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:34:31 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Bugünün etkinlikleri neler? | Intent: event_query
+2026-07-13 13:34:31 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'events', 'wellness_services'}
+2026-07-13 13:34:32 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2866, cost=$0.000627
+2026-07-13 13:34:32 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT id, title, description, location, date, start_time, end_time, category, color, reminder_sent_at
+FROM events
+WHERE date = '2026-07-13'
+ORDER BY start_time
+LIMIT 100;
+2026-07-13 13:34:33 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 1.50s | rows=10 tokens=2866
+2026-07-13 13:34:33 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:34:38 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=1054
+2026-07-13 13:34:44 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=32
+2026-07-13 13:34:46 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=769, cost=$0.000182
+2026-07-13 13:34:46 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'rezervasyınum saat kaçta bitiyor' -> 'Rezervasyonumun saat kaçta bitiyor?'
+2026-07-13 13:34:46 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:34:46 | INFO     | backend.services.chat_orchestrator:_prepare_turn:187 - Clarification gate: secure reservation identity fields are missing
+2026-07-13 13:35:25 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=15
+2026-07-13 13:35:26 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=769, cost=$0.000177
+2026-07-13 13:35:26 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'oda numaran 777' -> 'Oda numaran 777.'
+2026-07-13 13:35:26 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:35:27 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:35:28 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1096, cost=$0.000377
+2026-07-13 13:35:28 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1744ms, tokens=1096, cost=$0.000377
+2026-07-13 13:35:29 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:35:53 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=54
+2026-07-13 13:35:54 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=616, cost=$0.000166
+2026-07-13 13:35:54 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'rezervasyonum han gün bitiyor onuı öğrenmek isrityorum' -> 'Rezervasyonumun bitiş tarihi/rezervasyonun gün sonunda hangi saatte bittiğini öğ'
+2026-07-13 13:35:54 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:35:55 | INFO     | backend.services.chat_orchestrator:_prepare_turn:187 - Clarification gate: secure reservation identity fields are missing
+2026-07-13 13:36:12 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=24
+2026-07-13 13:36:14 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=421, cost=$0.000110
+2026-07-13 13:36:14 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:36:14 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:36:16 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1051, cost=$0.000317
+2026-07-13 13:36:16 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1748ms, tokens=1051, cost=$0.000317
+2026-07-13 13:36:16 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:36:23 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=5
+2026-07-13 13:36:24 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=426, cost=$0.000149
+2026-07-13 13:36:24 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'guest' -> 'Oda 777 için rezervasyonumun han gün bitiyor; rezervasyonun bitiş tarihini öğren'
+2026-07-13 13:36:24 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:36:25 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:36:34 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1071, cost=$0.000306
+2026-07-13 13:36:34 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=8945ms, tokens=1071, cost=$0.000306
+2026-07-13 13:36:34 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: reservation_query, confidence: 0.97, route_to: ['db']
+2026-07-13 13:36:34 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:36:34 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:36:34 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Oda 777 için rezervasyonumun han gün bitiyor; rezervasyonun bitiş tarihini öğrenmek istiyorum. Rezervasyon kodum DOS-202 | Intent: reservation_query
+2026-07-13 13:36:34 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'reservations'}
+2026-07-13 13:36:35 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2357, cost=$0.000552
+2026-07-13 13:36:35 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT reservation_code, guest_name, room_number, room_type, board_type, status, check_in, check_out, adults, children, floor, view, bed_type
+FROM reservations
+WHERE reservation_code = 'DOS-2026-7777'
+  AND LOWER(surname) = LOWER('guest')
+  AND room_number = '777'
+LIMIT 100;
+2026-07-13 13:36:36 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 1.47s | rows=0 tokens=2357
+2026-07-13 13:36:36 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:36:37 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=478
+2026-07-13 13:37:01 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=36
+2026-07-13 13:37:02 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=505, cost=$0.000129
+2026-07-13 13:37:02 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'bar menüleirnide hang iiçecekelr var' -> 'Bar menülerinde hangi içecekler var?'
+2026-07-13 13:37:02 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:37:02 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:37:04 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1062, cost=$0.000330
+2026-07-13 13:37:04 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1880ms, tokens=1062, cost=$0.000330
+2026-07-13 13:37:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:37:10 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=5
+2026-07-13 13:37:11 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=467, cost=$0.000122
+2026-07-13 13:37:11 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'd bar' -> 'Bar menüsünde hangi içecekler var?'
+2026-07-13 13:37:11 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:37:12 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:37:14 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1038, cost=$0.000300
+2026-07-13 13:37:14 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2071ms, tokens=1038, cost=$0.000300
+2026-07-13 13:37:14 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: bar_query, confidence: 0.86, route_to: ['db']
+2026-07-13 13:37:14 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:37:14 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:37:14 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Bar menüsünde hangi içecekler var? | Intent: bar_query
+2026-07-13 13:37:14 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'menu_items', 'menu_categories', 'room_service_items', 'bars', 'bar_menu_categories', 'restaurants', 'bar_menu_items'}
+2026-07-13 13:37:16 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3716, cost=$0.000908
+2026-07-13 13:37:16 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT
+  b.id AS bar_id,
+  b.name AS bar_name,
+  b.open_time,
+  b.close_time,
+  bmi.category,
+  bmi.name,
+  bmi.description,
+  bmi.price_text,
+  b.highlights
+FROM bar_menu_items bmi
+JOIN bars b ON bmi.bar_id = b.id
+WHERE (
+  LOWER(bmi.category) IN ('included-drinks','cocktails','mocktails','soft-drinks','lemonade','milkshake','frozen','traditional','herbal-teas','black-coffee','speciality-coffee','iced-coffee')
+  OR bmi.name ILIKE '%drink%'
+  OR bmi.description ILIKE '%drink%'
+)
+ORDER BY b.order_index, bmi.category, bmi.name
+LIMIT 100;
+2026-07-13 13:37:17 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 2.37s | rows=30 tokens=3716
+2026-07-13 13:37:17 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:37:21 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=1919
+2026-07-13 13:37:51 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=33
+2026-07-13 13:37:52 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=637, cost=$0.000156
+2026-07-13 13:37:52 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'barlarınızda hangi kokteyyler var' -> 'Barlarınızda hangi kokteyller var?'
+2026-07-13 13:37:52 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:37:52 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:37:54 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1021, cost=$0.000279
+2026-07-13 13:37:54 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1077ms, tokens=1021, cost=$0.000279
+2026-07-13 13:37:54 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: bar_query, confidence: 0.86, route_to: ['db']
+2026-07-13 13:37:54 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:37:54 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:37:54 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Barlarınızda hangi kokteyller var? | Intent: bar_query
+2026-07-13 13:37:54 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'bar_menu_items', 'bars', 'bar_menu_categories'}
+2026-07-13 13:37:55 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2521, cost=$0.000574
+2026-07-13 13:37:55 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT bmi.category, bmi.name, bmi.description, bmi.price_text, b.name AS bar_name
+FROM bar_menu_items bmi
+JOIN bars b ON b.id = bmi.bar_id
+WHERE bmi.category ILIKE '%cocktail%'
+ORDER BY b.order_index, bmi.category, bmi.order_index
+LIMIT 100;
+2026-07-13 13:37:55 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 1.59s | rows=30 tokens=2521
+2026-07-13 13:37:56 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:37:58 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=947
+2026-07-13 13:38:12 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=25
+2026-07-13 13:38:13 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=665, cost=$0.000157
+2026-07-13 13:38:13 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'beach bar kaçta kapanıyor' -> 'Beach Bar kaçta kapanıyor?'
+2026-07-13 13:38:13 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:38:14 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:38:15 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1011, cost=$0.000270
+2026-07-13 13:38:15 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1093ms, tokens=1011, cost=$0.000270
+2026-07-13 13:38:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: bar_query, confidence: 0.92, route_to: ['db']
+2026-07-13 13:38:15 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:38:15 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:38:15 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Beach Bar kaçta kapanıyor? | Intent: bar_query
+2026-07-13 13:38:15 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'beach_pools_info', 'bar_menu_items', 'bars', 'bar_menu_categories'}
+2026-07-13 13:38:16 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2686, cost=$0.000556
+2026-07-13 13:38:16 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT beach_close_time
+FROM beach_pools_info
+LIMIT 100;
+2026-07-13 13:38:17 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 1.28s | rows=1 tokens=2686
+2026-07-13 13:38:17 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:38:18 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=157
+2026-07-13 13:39:13 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=57
+2026-07-13 13:39:15 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=724, cost=$0.000180
+2026-07-13 13:39:15 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'bana beach barda içmem için güzel bi kokteyl öner bakalım' -> 'Bana Beach Bar’da içmem için güzel bir kokteyl önerir misin?'
+2026-07-13 13:39:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:39:15 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:39:17 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1084, cost=$0.000351
+2026-07-13 13:39:17 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1262ms, tokens=1084, cost=$0.000351
+2026-07-13 13:39:17 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:39:21 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=11
+2026-07-13 13:39:22 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=566, cost=$0.000150
+2026-07-13 13:39:22 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'ferahlatıcı' -> 'Beach Bar’da içmem için ferahlatıcı bir kokteyl önerir misiniz?'
+2026-07-13 13:39:22 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:39:22 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:39:24 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1068, cost=$0.000329
+2026-07-13 13:39:24 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1242ms, tokens=1068, cost=$0.000329
+2026-07-13 13:39:24 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:39:27 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=93b3aed2-f464-4b82-a5e0-8cb06c4e6976, message_len=7
+2026-07-13 13:39:28 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=402, cost=$0.000120
+2026-07-13 13:39:28 | INFO     | backend.services.preprocess_service:_condense_with_llm:119 - Preprocess condensed query: 'alkollü' -> 'Bana Beach Bar'da içmem için ferahlatıcı, alkollü bir kokteyl öner'
+2026-07-13 13:39:28 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:39:29 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:39:30 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1057, cost=$0.000312
+2026-07-13 13:39:30 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1213ms, tokens=1057, cost=$0.000312
+2026-07-13 13:39:30 | INFO     | backend.services.chat_orchestrator:_prepare_turn:247 - Intent: recommendation_query, confidence: 0.74, route_to: ['db']
+2026-07-13 13:39:30 | INFO     | backend.services.chat_orchestrator:_run_agents:284 - Preparing Database Agent...
+2026-07-13 13:39:30 | INFO     | backend.services.chat_orchestrator:_run_agents:318 - Executing 1 agents in parallel...
+2026-07-13 13:39:30 | INFO     | backend.agents.db_agent:execute:72 - DatabaseAgent executing query: Bana Beach Bar'da içmem için ferahlatıcı, alkollü bir kokteyl öner | Intent: recommendation_query
+2026-07-13 13:39:30 | INFO     | backend.agents.db_agent:execute:85 - Filtered DB schema tables: {'kids_services', 'bar_menu_categories', 'kids_activities', 'wellness_services', 'bar_menu_items', 'nearby_guide_items', 'beach_pools_info', 'bars', 'restaurants', 'events', 'spa_services'}
+2026-07-13 13:39:33 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=5138, cost=$0.001247
+2026-07-13 13:39:33 | INFO     | backend.agents.db_agent:execute:90 - Generated SQL: SELECT
+  bmi.name,
+  bmi.description,
+  bmi.category,
+  bmi.price_text
+FROM bar_menu_items bmi
+WHERE bmi.bar_id = 'beach-bar'
+  AND (
+    bmi.category ILIKE '%cocktail%'
+    OR bmi.category ILIKE '%mocktail%'
+    OR bmi.category ILIKE '%lemonade%'
+    OR bmi.category ILIKE '%soft%'
+  )
+  AND (
+    bmi.name ILIKE '%lemon%'
+    OR bmi.name ILIKE '%lime%'
+    OR bmi.name ILIKE '%mint%'
+    OR bmi.name ILIKE '%fresh%'
+    OR bmi.name ILIKE '%cool%'
+    OR bmi.description ILIKE '%lemon%'
+    OR bmi.description ILIKE '%lime%'
+    OR bmi.description ILIKE '%mint%'
+    OR bmi.description ILIKE '%fresh%'
+    OR bmi.description ILIKE '%cool%'
+    OR bmi.description ILIKE '%refresh%'
+    OR bmi.name ILIKE '%refresh%'
+  )
+ORDER BY bmi.order_index NULLS LAST
+LIMIT 100;
+2026-07-13 13:39:33 | INFO     | backend.agents.db_agent:execute:136 - DatabaseAgent completed in 2.85s | rows=10 tokens=5138
+2026-07-13 13:39:34 | INFO     | backend.services.chat_orchestrator:process_message_stream:834 - Starting GRM streaming...
+2026-07-13 13:39:35 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=503
+2026-07-13 13:41:53 | INFO     | backend.services.venue_resolver_service:_load_catalog:100 - Dining venue catalog loaded: %s venues
+2026-07-13 13:41:53 | INFO     | backend.agents.db_agent:execute:76 - DatabaseAgent executing query: Steak alakart men?n?zde neler var? | Intent: restaurant_query
+2026-07-13 13:41:53 | INFO     | backend.agents.db_agent:execute:86 - Using deterministic SQL plan: SELECT 'Steak A-La-Carte' AS venue_name, category, COUNT(*) AS item_count, (ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM menu_items WHERE restaurant_id = 'a-la-carte-steak-a-la-carte' GROUP BY category ORDER BY category LIMIT 100;
+2026-07-13 13:41:54 | INFO     | backend.agents.db_agent:execute:140 - DatabaseAgent completed in 0.86s | rows=5 tokens=0
+2026-07-13 13:42:27 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected fr (Word overlap score: 2)
+2026-07-13 13:42:27 | INFO     | backend.services.language_detector:detect_language:50 - Heuristics detected Arabic (Arabic script match)
+2026-07-13 13:42:27 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected en (Word overlap score: 7)
+2026-07-13 13:42:27 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected de (Word overlap score: 6)
+2026-07-13 13:42:27 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected fr (Word overlap score: 5)
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:66 - DocumentAgent executing query: What time is check-out?
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:122 - DocumentAgent completed in 0.00s, found 1 docs
+2026-07-13 13:42:27 | INFO     | backend.agents.base_agent:run:85 - Agent CounterAgent started
+2026-07-13 13:42:27 | INFO     | backend.agents.base_agent:run:85 - Agent CounterAgent started
+2026-07-13 13:42:27 | INFO     | backend.agents.base_agent:run:91 - Agent CounterAgent completed: time=15ms, tokens=7, cost=$0.007000
+2026-07-13 13:42:27 | INFO     | backend.agents.base_agent:run:91 - Agent CounterAgent completed: time=31ms, tokens=3, cost=$0.003000
+2026-07-13 13:42:27 | INFO     | backend.agents.base_agent:run:85 - Agent CounterAgent started
+2026-07-13 13:42:27 | INFO     | backend.agents.base_agent:run:91 - Agent CounterAgent completed: time=0ms, tokens=2, cost=$0.002000
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:66 - DocumentAgent executing query: Check-in saatleri nedir?
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:122 - DocumentAgent completed in 0.00s, found 1 docs
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:66 - DocumentAgent executing query: What time is check-out?
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:122 - DocumentAgent completed in 0.00s, found 1 docs
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:66 - DocumentAgent executing query: Wie kann ich stornieren?
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:122 - DocumentAgent completed in 0.00s, found 1 docs
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:66 - DocumentAgent executing query: Quelles boissons premium sont incluses ?
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:122 - DocumentAgent completed in 0.00s, found 1 docs
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:66 - DocumentAgent executing query: هل المشروبات المستوردة مشمولة؟
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:122 - DocumentAgent completed in 0.00s, found 1 docs
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:66 - DocumentAgent executing query: Что включено в пакет?
+2026-07-13 13:42:27 | INFO     | backend.agents.document_agent:execute:122 - DocumentAgent completed in 0.00s, found 1 docs
+2026-07-13 13:42:56 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-13 13:42:58 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-13 13:42:58 | INFO     | backend.agents.db_agent:_get_schema_string:234 - Loading DB schema for NL-to-SQL cache...
+2026-07-13 13:43:00 | INFO     | backend.agents.db_agent:_get_schema_string:294 - Schema loaded: 19 tables cached.
+2026-07-13 13:43:00 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-13 13:43:01 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-13 13:43:01 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-13 13:43:05 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=None, message_len=34
+2026-07-13 13:43:05 | INFO     | backend.services.session_service:create_session:46 - Created session: c0d1245e-2f10-4a3e-9dd7-48a4aa427be9 (chat)
+2026-07-13 13:43:05 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-13 13:43:05 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-13 13:43:06 | INFO     | backend.services.venue_resolver_service:_load_catalog:100 - Dining venue catalog loaded: 15 venues
+2026-07-13 13:43:06 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: Steak A-La-Carte (a-la-carte-steak-a-la-carte)
+2026-07-13 13:43:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:276 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-13 13:43:07 | INFO     | backend.services.chat_orchestrator:_run_agents:315 - Preparing Database Agent...
+2026-07-13 13:43:07 | INFO     | backend.services.chat_orchestrator:_run_agents:350 - Executing 1 agents in parallel...
+2026-07-13 13:43:07 | INFO     | backend.agents.db_agent:execute:76 - DatabaseAgent executing query: Steak alakart men?n?zde neler var? | Intent: restaurant_query
+2026-07-13 13:43:07 | INFO     | backend.agents.db_agent:execute:86 - Using deterministic SQL plan: SELECT 'Steak A-La-Carte' AS venue_name, category, COUNT(*) AS item_count, (ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM menu_items WHERE restaurant_id = 'a-la-carte-steak-a-la-carte' GROUP BY category ORDER BY category LIMIT 100;
+2026-07-13 13:43:07 | INFO     | backend.agents.db_agent:execute:140 - DatabaseAgent completed in 0.85s | rows=5 tokens=0
+2026-07-13 13:43:08 | INFO     | backend.services.chat_orchestrator:process_message_stream:866 - Starting GRM streaming...
+2026-07-13 13:43:11 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=1342
+2026-07-13 13:43:25 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=None, message_len=34
+2026-07-13 13:43:25 | INFO     | backend.services.session_service:create_session:46 - Created session: 1462cb44-e973-4152-950b-3f72908aed89 (chat)
+2026-07-13 13:43:25 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-13 13:43:25 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-13 13:43:26 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: Steak A-La-Carte (a-la-carte-steak-a-la-carte)
+2026-07-13 13:43:26 | INFO     | backend.services.chat_orchestrator:_prepare_turn:276 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-13 13:43:26 | INFO     | backend.services.chat_orchestrator:_run_agents:315 - Preparing Database Agent...
+2026-07-13 13:43:26 | INFO     | backend.services.chat_orchestrator:_run_agents:350 - Executing 1 agents in parallel...
+2026-07-13 13:43:26 | INFO     | backend.agents.db_agent:execute:76 - DatabaseAgent executing query: Steak alakart men?n?zde neler var? | Intent: restaurant_query
+2026-07-13 13:43:26 | INFO     | backend.agents.db_agent:execute:86 - Using deterministic SQL plan: SELECT 'Steak A-La-Carte' AS venue_name, category, COUNT(*) AS item_count, (ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM menu_items WHERE restaurant_id = 'a-la-carte-steak-a-la-carte' GROUP BY category ORDER BY category LIMIT 100;
+2026-07-13 13:43:27 | INFO     | backend.agents.db_agent:execute:140 - DatabaseAgent completed in 0.62s | rows=5 tokens=0
+2026-07-13 13:43:27 | INFO     | backend.services.chat_orchestrator:process_message_stream:866 - Starting GRM streaming...
+2026-07-13 13:43:30 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=1252
+2026-07-13 13:43:51 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=None, message_len=17
+2026-07-13 13:43:51 | INFO     | backend.services.session_service:create_session:46 - Created session: db222342-c6e5-425c-bb4c-d3b273997246 (chat)
+2026-07-13 13:43:51 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-13 13:43:51 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-13 13:43:52 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:43:54 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1075, cost=$0.000350
+2026-07-13 13:43:54 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1767ms, tokens=1075, cost=$0.000350
+2026-07-13 13:43:54 | INFO     | backend.services.chat_orchestrator:_prepare_turn:254 - Router requested clarification; specialized agents skipped
+2026-07-13 13:44:29 | INFO     | backend.services.session_service:create_session:46 - Created session: d67af52d-be22-4119-9992-7c581eade6a4 (chat)

@@ -31,6 +31,7 @@ from backend.services.openai_service import openai_manager
 from backend.services.language_detector import LanguageDetector
 from backend.services.preprocess_service import PreprocessService
 from backend.services.clarification_service import ClarificationService
+from backend.services.venue_resolver_service import VenueResolverService
 from backend.services.evidence_response_formatter import EvidenceResponseFormatter
 from backend.services.safety_guard_service import SafetyGuardService
 from backend.config import logger
@@ -91,6 +92,7 @@ class ChatOrchestrator:
         self.language_detector = LanguageDetector(openai_manager)
         self.preprocessor = PreprocessService(openai_manager)
         self.clarification = ClarificationService()
+        self.venue_resolver = VenueResolverService()
         self.safety_guard = SafetyGuardService()
 
     # ------------------------------------------------------------------
@@ -148,6 +150,7 @@ class ChatOrchestrator:
             "confidence": 0.0,
             "router_result": None,
             "agent_responses": {},
+            "venue_match": None,
         }
 
         # Save user message (with language + condensed form for traceability)
@@ -173,8 +176,20 @@ class ChatOrchestrator:
             logger.info("Safety gate: deterministic refusal")
             return prep
 
+        # Resolve named restaurants/bars from the live DB before deciding that
+        # a menu request is ambiguous. The small catalog is TTL-cached.
+        venue = await self.venue_resolver.resolve(db, standalone_query)
+        if venue:
+            prep["venue_match"] = venue.as_dict()
+            logger.info(f"Resolved dining venue: {venue.name} ({venue.id})")
+
         # Stop common high-ambiguity requests before cache/router/agent calls.
-        clarification = self.clarification.evaluate(message, standalone_query, language)
+        clarification = self.clarification.evaluate(
+            message,
+            standalone_query,
+            language,
+            has_resolved_venue=venue is not None,
+        )
         if clarification:
             prep["intent"] = clarification.intent
             prep["clarification"] = {
@@ -187,11 +202,25 @@ class ChatOrchestrator:
             logger.info(f"Clarification gate: {clarification.reason}")
             return prep
 
-        # Router intent classification (on the standalone query)
-        router_result = await self.router.run({
-            "message": standalone_query,
-            "has_image": has_image,
-        })
+        # A live catalog match is stronger and cheaper than probabilistic routing.
+        if venue:
+            resolved_intent = "restaurant_query" if venue.kind == "restaurant" else "bar_query"
+            router_result = {
+                "success": True,
+                "result": {
+                    "intent": resolved_intent,
+                    "route_to": ["db"],
+                    "confidence": 1.0,
+                    "needs_clarification": False,
+                    "reasoning": "live dining venue catalog match",
+                },
+                "metadata": {"tokens_used": 0, "cost": 0.0, "execution_time_ms": 0},
+            }
+        else:
+            router_result = await self.router.run({
+                "message": standalone_query,
+                "has_image": has_image,
+            })
         if not router_result["success"]:
             raise Exception("Router failed")
 
@@ -261,6 +290,7 @@ class ChatOrchestrator:
             has_image=has_image,
             image_url=image_url,
             image_base64=image_base64,
+            venue_match=prep["venue_match"],
         )
         return prep
 
@@ -276,6 +306,7 @@ class ChatOrchestrator:
         has_image: bool,
         image_url: Optional[str],
         image_base64: Optional[str],
+        venue_match: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Any]:
         """Execute routed agents in parallel; normalize errors and log runs."""
         agent_tasks = []
@@ -285,7 +316,8 @@ class ChatOrchestrator:
             agent_tasks.append(("database", self.db_agent.execute(
                 user_message=standalone_query,
                 conversation_history=context,
-                intent=intent
+                intent=intent,
+                resolved_venue=venue_match,
             )))
 
         if "doc" in route_to:

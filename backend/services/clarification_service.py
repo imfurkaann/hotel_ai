@@ -131,6 +131,7 @@ class ClarificationService:
         message: str,
         standalone_query: str,
         language: str,
+        has_resolved_venue: bool = False,
     ) -> Optional[ClarificationDecision]:
         """Return a decision only when ambiguity is high and certain."""
         labels = self._TEXT.get(language)
@@ -141,7 +142,9 @@ class ClarificationService:
         text = re.sub(r"\s+", " ", (standalone_query or message).casefold()).strip()
 
         if self._contains(text, self._MENU_WORDS) and self._contains(text, self._BROAD_WORDS):
-            has_specific_venue = self._contains(text, self._VENUE_WORDS)
+            # A live DB catalog match is authoritative. Do not ask the guest
+            # to repeat a venue they already named (for example Steak Alakart).
+            has_specific_venue = has_resolved_venue or self._contains(text, self._VENUE_WORDS)
             is_main = self._contains(text, self._MAIN_RESTAURANT_WORDS)
             has_meal = self._contains(text, self._MEAL_WORDS)
             if is_main and not has_meal:
