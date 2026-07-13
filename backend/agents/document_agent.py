@@ -3,11 +3,11 @@ Document Agent - RAG system for policy queries.
 Uses semantic search to find relevant information from hotel documents.
 """
 from typing import Dict, Any, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 import json
 import numpy as np
-from sqlalchemy import select, func
+from sqlalchemy import delete, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.agents.base_agent import BaseAgent
@@ -22,6 +22,30 @@ class DocumentAgent(BaseAgent):
     Searches hotel policy documents using semantic search.
     """
     
+    _LOCAL_DOCUMENTS = {
+        "cancellation_policy": "cancellation_policy.txt",
+        "checkin_policy": "checkin_checkout_policy.txt",
+        "package_info": "all_inclusive_package.txt",
+    }
+    _LOCAL_TRIGGERS = {
+        "cancellation_policy": (
+            "cancel", "cancellation", "iptal", "storn", "annulation",
+            "отмен", "إلغاء",
+        ),
+        "checkin_policy": (
+            "check-in", "check in", "checkout", "check-out", "check out",
+            "giris", "cikis", "giriş", "çıkış", "anreise", "abreise",
+            "заезд", "выезд", "الوصول", "المغادرة",
+            "arrivee", "depart", "arrivée", "départ",
+        ),
+        "package_info": (
+            "all inclusive", "all-inclusive", "her sey dahil", "her şey dahil",
+            "paket", "package", "included", "inclusive", "premium", "room service",
+            "alles inklusive", "enthalten", "пакет", "включ",
+            "شامل", "مشمول", "tout compris", "inclus",
+        ),
+    }
+
     def __init__(self, openai_manager_instance):
         super().__init__(name="DocumentAgent", model=None)
         self.openai_manager = openai_manager_instance
@@ -40,28 +64,32 @@ class DocumentAgent(BaseAgent):
         """
         try:
             logger.info(f"DocumentAgent executing query: {user_message[:100]}")
-            start_time = datetime.utcnow()
+            start_time = datetime.now(timezone.utc)
             
-            # Generate query embedding
-            query_embedding = await self._generate_embedding(user_message)
-            
-            # Search relevant documents
-            relevant_docs = await self._semantic_search(query_embedding, top_k=3)
+            # High-confidence policy/package queries use version-controlled local
+            # documents first. This is faster, costs nothing and remains correct
+            # when the embedding table is empty, stale or temporarily unavailable.
+            relevant_docs = self._local_search(user_message)
+            if relevant_docs:
+                embedding_result = {"tokens": 0, "cost": 0.0}
+            else:
+                embedding_result = await self._generate_embedding(user_message)
+                query_embedding = embedding_result["embedding"]
+                relevant_docs = await self._semantic_search(query_embedding, top_k=3)
             
             if not relevant_docs:
                 return {
                     "agent": self.agent_name,
                     "documents_found": 0,
-                    "answer": "Üzgünüm, bu konuda dokümanlarımızda bilgi bulamadım. Daha spesifik bir soru sorabilir misiniz?",
-                    "execution_time": (datetime.utcnow() - start_time).total_seconds(),
-                    "tokens_used": 0,
-                    "cost": 0.0
+                    "answer": "\u00dczg\u00fcn\u00fcm, bu konuda do\u011frulanm\u0131\u015f bir dok\u00fcman bulamad\u0131m. L\u00fctfen resepsiyondan teyit edin.",
+                    "execution_time": (datetime.now(timezone.utc) - start_time).total_seconds(),
+                    "tokens_used": embedding_result.get("tokens", 0),
+                    "cost": embedding_result.get("cost", 0.0)
                 }
             
-            # Generate answer using retrieved documents
-            answer_result = await self._generate_answer(user_message, relevant_docs)
+            # Return raw source excerpts; the GRM performs the only answer-generation call.
             
-            execution_time = (datetime.utcnow() - start_time).total_seconds()
+            execution_time = (datetime.now(timezone.utc) - start_time).total_seconds()
             
             response = {
                 "agent": self.agent_name,
@@ -74,12 +102,21 @@ class DocumentAgent(BaseAgent):
                     }
                     for doc in relevant_docs
                 ],
-                "answer": answer_result["answer"],
+                "answer": "Relevant hotel document excerpts retrieved.",
+                "documents": [
+                    {
+                        "category": doc["category"],
+                        "content": doc["content"][:1200],
+                        "similarity": doc["similarity"],
+                        "metadata": doc.get("metadata") or {},
+                    }
+                    for doc in relevant_docs[:3]
+                ],
                 "execution_time": execution_time,
-                "tokens_used": answer_result.get("tokens_used", 0),
-                "cost": answer_result.get("cost", 0.0),
+                "tokens_used": embedding_result.get("tokens", 0),
+                "cost": embedding_result.get("cost", 0.0),
                 "top_similarity": relevant_docs[0]["similarity"] if relevant_docs else 0.0,
-                "total_chunks_searched": answer_result.get("total_chunks", 0)
+                "total_chunks_searched": len(relevant_docs)
             }
             
             logger.info(f"DocumentAgent completed in {execution_time:.2f}s, found {len(relevant_docs)} docs")
@@ -91,14 +128,75 @@ class DocumentAgent(BaseAgent):
                 "agent": self.agent_name,
                 "error": str(e),
                 "documents_found": 0,
-                "answer": f"Üzgünüm, doküman araması sırasında bir hata oluştu: {str(e)}"
+                "answer": "\u00dczg\u00fcn\u00fcm, dok\u00fcman aramas\u0131na \u015fu anda eri\u015filemiyor. L\u00fctfen resepsiyondan teyit edin."
             }
     
-    async def _generate_embedding(self, text: str) -> List[float]:
-        """Generate embedding for text query."""
+    @staticmethod
+    def _normalize_query(text: str) -> str:
+        import unicodedata
+        normalized = unicodedata.normalize("NFKD", (text or "").casefold())
+        return "".join(char for char in normalized if not unicodedata.combining(char))
+
+    def _local_search(self, user_message: str) -> List[Dict[str, Any]]:
+        """Return a focused excerpt from a checked-in hotel source document."""
+        normalized = self._normalize_query(user_message)
+        category = next(
+            (
+                name for name, triggers in self._LOCAL_TRIGGERS.items()
+                if any(self._normalize_query(trigger) in normalized for trigger in triggers)
+            ),
+            None,
+        )
+        if category is None:
+            return []
+
+        source_path = Path(__file__).resolve().parents[2] / "data" / "documents" / self._LOCAL_DOCUMENTS[category]
+        if not source_path.exists():
+            logger.error("Verified local document is missing: %s", source_path)
+            return []
+
+        content = source_path.read_text(encoding="utf-8")
+        markers = []
+        if category == "package_info":
+            subtopics = (
+                (("premium", "import", "ithal", "importiert", "импорт", "مستورد"), "Dahil OLMAYAN"),
+                (("room service", "oda servisi", "zimmerservice", "обслуживание"), "Oda servisi"),
+                (("motor", "jet ski", "parasailing"), "Motorlu"),
+                (("breakfast", "kahvalti", "kahvaltı", "fruhstuck", "frühstück", "завтрак", "فطور"), "Kahvaltı"),
+                (("aquapark", "water slide", "su kaydirak", "su kaydırak"), "Çocuk aquaparkı"),
+            )
+            for triggers, marker in subtopics:
+                if any(self._normalize_query(trigger) in normalized for trigger in triggers):
+                    markers.append(marker)
+                    break
+        elif category == "checkin_policy":
+            checkout_terms = (
+                "checkout", "check out", "check-out", "cikis", "abreise",
+                "выезд", "المغادرة", "depart",
+            )
+            if any(self._normalize_query(term) in normalized for term in checkout_terms):
+                markers.append("## Check-Out")
+
+        marker_index = next((content.find(marker) for marker in markers if content.find(marker) >= 0), 0)
+        start = max(0, marker_index - 250)
+        excerpt = content[start:start + 1400].strip()
+        return [{
+            "id": f"local:{category}",
+            "content": excerpt,
+            "category": category,
+            "metadata": {"source": "version_controlled_local", "verified": True},
+            "similarity": 1.0,
+        }]
+
+    async def _generate_embedding(self, text: str) -> Dict[str, Any]:
+        """Generate a query embedding and retain its usage metadata."""
         response = await self.openai_manager.generate_embeddings([text])
-        return response["embeddings"][0]
-    
+        return {
+            "embedding": response["embeddings"][0],
+            "tokens": response.get("tokens", 0),
+            "cost": response.get("cost", 0.0),
+        }
+
     async def _semantic_search(
         self,
         query_embedding: List[float],
@@ -213,7 +311,7 @@ class DocumentAgent(BaseAgent):
         
         response = await self.openai_manager.chat_completion(
             messages=messages,
-            model="gpt-4o-mini",
+            model=self.model,
             temperature=0.1,  # OPTIMIZATION: 0.3 -> 0.1 (faster)
             max_tokens=400  # OPTIMIZATION: 800 -> 400 (shorter responses)
         )
@@ -231,7 +329,8 @@ class DocumentAgent(BaseAgent):
         category: str,
         metadata: Optional[Dict[str, Any]] = None,
         chunk_size: int = 800,
-        chunk_overlap: int = 150
+        chunk_overlap: int = 150,
+        replace_existing: bool = True,
     ) -> int:
         """
         Ingest a document into the database.
@@ -253,8 +352,11 @@ class DocumentAgent(BaseAgent):
         embeddings_response = await self.openai_manager.generate_embeddings(chunks)
         embeddings = embeddings_response["embeddings"]
         
-        # Store chunks in database
+        # Store chunks atomically. Re-ingestion replaces the category instead of
+        # silently duplicating chunks and degrading retrieval quality.
         async with AsyncSessionLocal() as db:
+            if replace_existing:
+                await db.execute(delete(Document).where(Document.category == category))
             for i, (chunk, embedding) in enumerate(zip(chunks, embeddings)):
                 # Convert embedding list to JSON string for database storage
                 embedding_data = json.dumps(embedding)

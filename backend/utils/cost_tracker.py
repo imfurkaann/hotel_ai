@@ -5,8 +5,24 @@ from typing import Dict, Optional
 from backend.config import logger
 
 
-# OpenAI pricing (per 1M tokens) - December 2024
+# OpenAI pricing (per 1M tokens) - verified 2026-07-13
 PRICING = {
+    "gpt-5-nano": {
+        "input": 0.05,
+        "output": 0.40,
+    },
+    "gpt-5.4-nano": {
+        "input": 0.20,
+        "output": 1.25,
+    },
+    "gpt-5.4-nano-2026-03-17": {
+        "input": 0.20,
+        "output": 1.25,
+    },
+    "gpt-5.6-luna": {
+        "input": 1.00,
+        "output": 6.00,
+    },
     "gpt-4o-mini": {
         "input": 0.15,
         "output": 0.60,

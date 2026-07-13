@@ -4,7 +4,7 @@ Preprocess service — query condensation + language detection in ONE LLM call.
 Cost design:
 - No conversation history  → ZERO LLM calls: heuristic language detection
   (LanguageDetector) and the message passes through unchanged.
-- History exists           → a single gpt-4o-mini call rewrites the message
+- History exists           → a single configured small-model call rewrites the message
   into a standalone query (resolving references like "bunlardan bir tabak
   hazırla") AND detects the language, replacing the separate language
   detection LLM fallback.
@@ -99,9 +99,10 @@ YALNIZCA şu JSON'u döndür: {"standalone_query": "...", "language": "xx"}"""
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            model="gpt-4o-mini",
+            model=self.openai_manager.get_model("primary"),
             temperature=0.0,
             max_tokens=200,
+            response_format={"type": "json_object"},
         )
 
         content = response["content"].strip()

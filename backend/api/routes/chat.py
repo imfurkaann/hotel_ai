@@ -53,7 +53,10 @@ async def send_message(
             latency_ms=result["latency_ms"],
             created_at=datetime.utcnow(),
             router_info=result.get("router_info"),
-            agent_responses=result.get("agent_responses")
+            agent_responses=result.get("agent_responses"),
+            needs_clarification=result.get("needs_clarification", False),
+            missing_information=result.get("missing_information", []),
+            suggestions=result.get("suggestions", [])
         )
         
     except Exception as e:

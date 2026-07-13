@@ -23,6 +23,7 @@ class RouterAgent(BaseAgent):
         "facility_query": "Tesis bilgisi (havuz, spa, gym, konum, saat)",
         "kids_club_query": "Çocuk kulübü bilgisi (saat, aktiviteler, yaş grubu)",
         "event_query": "Etkinlik bilgisi (isim, saat, konum)",
+        "recommendation_query": "Kişiye uygun etkinlik, yeme-içme veya wellness önerisi",
         "service_query": "Hizmet bilgisi (masaj, transfer, çamaşır, room service)",
         "reservation_query": "Rezervasyon sorgusu, kontrol veya oda durumu",
         
@@ -41,6 +42,27 @@ class RouterAgent(BaseAgent):
         "complaint": "Şikayet veya sorun bildirimi",
     }
     
+    _FAST_RESTAURANT_TERMS = (
+        "restaurant", "restoran", "restourant", "restraunt", "restorant",
+        "a la carte", "alacarte", "snack restaurant",
+    )
+
+    @classmethod
+    def _deterministic_route(cls, normalized_message: str) -> Dict[str, Any] | None:
+        """Route only unmistakable domains; ambiguous text still uses the LLM."""
+        if any(term in normalized_message for term in cls._FAST_RESTAURANT_TERMS):
+            return {
+                "intent": "restaurant_query",
+                "confidence": 0.99,
+                "route_to": ["db"],
+                "reasoning": "high-precision restaurant keyword route",
+                "tokens_saved": True,
+                "needs_clarification": False,
+                "clarification_question": "",
+                "missing_information": [],
+            }
+        return None
+
     def __init__(self):
         super().__init__(
             name="RouterAgent",
@@ -59,6 +81,7 @@ INTENTS:
 - facility_query: Tesis (havuz, spa, gym, hamam, sauna, plaj, havlu alma saatleri/konumları, saat/ücret bilgileri)
 - kids_club_query: Çocuk kulübü (kids club, çocuk aquaparkı, oyun odası, spray action su oyunları saat ve kuralları)
 - event_query: Etkinlik (canlı müzik, show vb.)
+- recommendation_query: Misafire özel etkinlik/yeme-içme/wellness önerisi
 - service_query: Hizmet (oda servisi yemek/içecekleri, odaya bebek yatağı, ekstra havlu/yastık, çamaşır yıkama, ütü, ayakkabı boyama, uyandırma servisi vb. tüm servisler)
 - reservation_query: Rezervasyon kontrol veya detayları (oda no, giriş/çıkış tarihleri, soyadı sorguları)
 - policy_question: Politika (check-in/out genel saatleri, iptal politikası, evcil hayvan kuralları)
@@ -76,7 +99,12 @@ KURALLAR:
 - Hamam, sauna, buhar odası, masaj, plaj havlusu alma yeri veya su sporları kiralama gibi soruları `facility_query` veya `service_query` olarak sınıflandır ve `db` agent'ına yönlendir.
 - Odaya bebek yatağı, ekstra yastık, ütü, çamaşır yıkama gibi servis sorularını `service_query` olarak sınıflandır ve `db` agent'ına yönlendir.
 - En yakın eczane, market, taksi, ATM, otobüs durağı, hastane veya çevredeki gezilecek yerler (Kemer Marina, Phaselis vb.) sorularını `facility_query` olarak sınıflandır (otel yakın çevre rehberi veritabanındadır); `web_search` SEÇME.
-- JSON formatında yanıt ver: {{"intent": "x", "confidence": 0.95, "reasoning": "..."}}"""
+- Belirsiz bir isteği tahmin ederek cevaplama. Şu durumlarda needs_clarification=true yap ve tam olarak misafirin SON mesajının dilinde TEK, kısa, hedefli soru yaz:
+  * Menü kapsamı belli değilse hangi restoran/bar/oda servisi ve gerekiyorsa hangi öğün olduğunu sor.
+  * Kişisel öneride grup/çocuk yaşı, zaman veya ilgi alanı eksikse yalnız eksik tercihleri sor.
+  * Rezervasyon sorgusunda rezervasyon kodu ve soyadı birlikte yoksa ikisini iste; telefon/e-posta isteme.
+- Saat, fiyat, konum, belirli ürün veya adı verilmiş tesis gibi net sorularda gereksiz netleştirme isteme.
+- YALNIZCA JSON döndür: {{"intent":"x","confidence":0.95,"reasoning":"...","needs_clarification":false,"clarification_question":"","missing_information":[]}}"""
     
     async def execute(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -151,6 +179,10 @@ KURALLAR:
                     "message": message,
                 }
         
+        fast_route = self._deterministic_route(message_lower)
+        if fast_route is not None:
+            return {**fast_route, "message": message}
+
         # For other cases, use LLM classification
         messages = [
             {"role": "system", "content": self._create_system_prompt()},
@@ -160,7 +192,8 @@ KURALLAR:
         response = await self._call_llm(
             messages=messages,
             temperature=0.3,  # Lower temperature for consistent classification
-            max_tokens=150
+            max_tokens=220,
+            response_format={"type": "json_object"},
         )
         
         content = response["content"].strip()
@@ -177,6 +210,13 @@ KURALLAR:
             intent = result.get("intent", "general_question")
             confidence = result.get("confidence", 0.8)
             reasoning = result.get("reasoning", "No reasoning provided")
+            needs_clarification = bool(result.get("needs_clarification", False))
+            clarification_question = str(result.get("clarification_question") or "").strip()
+            missing_information = result.get("missing_information") or []
+            if not isinstance(missing_information, list):
+                missing_information = []
+            if needs_clarification and not clarification_question:
+                needs_clarification = False
             
             # Map intent to agents (ONLY the necessary agents, no extra GRM)
             route_map = {
@@ -186,10 +226,14 @@ KURALLAR:
                 # Database Queries - Only DB (GRM added by orchestrator if needed)
                 "restaurant_query": ["db"],
                 "bar_query": ["db"],
-                "room_query": ["db"],
+                # No guest-facing room inventory table exists in the live schema.
+                # Route to verified policy documents instead of encouraging SQL
+                # generation against a table that does not exist.
+                "room_query": ["doc"],
                 "facility_query": ["db"],
                 "kids_club_query": ["db"],
                 "event_query": ["db"],
+                "recommendation_query": ["db"],
                 "service_query": ["db"],
                 "reservation_query": ["db"],
                 
@@ -208,7 +252,7 @@ KURALLAR:
                 "complaint": ["grm"],
             }
             
-            route_to = route_map.get(intent, ["grm"])
+            route_to = [] if needs_clarification else route_map.get(intent, ["grm"])
             
             return {
                 "intent": intent,
@@ -216,6 +260,9 @@ KURALLAR:
                 "route_to": route_to,
                 "message": message,
                 "reasoning": reasoning,
+                "needs_clarification": needs_clarification,
+                "clarification_question": clarification_question,
+                "missing_information": missing_information,
             }
             
         except json.JSONDecodeError as e:

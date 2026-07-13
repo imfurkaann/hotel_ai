@@ -833,6 +833,7 @@
                                 totalTokens += data.tokens_used;
                                 totalCost += data.cost_usd;
                                 updateStats();
+                                showSuggestions(data.suggestions || []);
                             } else if (data.type === 'error') {
                                 appendToMessage(assistantMessageId, data.content);
                             }

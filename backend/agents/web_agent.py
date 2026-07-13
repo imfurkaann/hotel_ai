@@ -116,7 +116,7 @@ JSON formatında yanıt ver:
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt}
                 ],
-                model="gpt-4o-mini",  # Fast & cheap for query expansion
+                model=self.model,  # Central model profile; measured by golden evals
                 temperature=0.2,
                 max_tokens=150,
                 response_format={"type": "json_object"}

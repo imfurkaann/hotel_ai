@@ -3,6 +3,7 @@ Base agent class for all agents.
 """
 from typing import Dict, Any, Optional, List
 from abc import ABC, abstractmethod
+from contextvars import ContextVar
 from backend.services.openai_service import openai_manager
 from backend.config import logger
 import time
@@ -21,9 +22,36 @@ class BaseAgent(ABC):
         """
         self.name = name
         self.model = model or openai_manager.get_model("primary")
-        self.execution_time_ms: int = 0
-        self.tokens_used: int = 0
-        self.cost: float = 0.0
+        # Agent instances are shared by the API. Context-local counters prevent
+        # concurrent requests from contaminating each other's usage metadata.
+        suffix = f"{name}_{id(self)}"
+        self._execution_time_ms = ContextVar(f"execution_time_ms_{suffix}", default=0)
+        self._tokens_used = ContextVar(f"tokens_used_{suffix}", default=0)
+        self._cost = ContextVar(f"cost_{suffix}", default=0.0)
+
+    @property
+    def execution_time_ms(self) -> int:
+        return self._execution_time_ms.get()
+
+    @execution_time_ms.setter
+    def execution_time_ms(self, value: int) -> None:
+        self._execution_time_ms.set(value)
+
+    @property
+    def tokens_used(self) -> int:
+        return self._tokens_used.get()
+
+    @tokens_used.setter
+    def tokens_used(self, value: int) -> None:
+        self._tokens_used.set(value)
+
+    @property
+    def cost(self) -> float:
+        return self._cost.get()
+
+    @cost.setter
+    def cost(self, value: float) -> None:
+        self._cost.set(value)
     
     @abstractmethod
     async def execute(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -49,6 +77,9 @@ class BaseAgent(ABC):
             Execution result with metadata
         """
         start_time = time.time()
+        self.execution_time_ms = 0
+        self.tokens_used = 0
+        self.cost = 0.0
         
         try:
             logger.info(f"Agent {self.name} started")
@@ -97,7 +128,8 @@ class BaseAgent(ABC):
         self,
         messages: List[Dict[str, str]],
         temperature: float = 0.7,
-        max_tokens: int = 500
+        max_tokens: int = 500,
+        **kwargs,
     ) -> Dict[str, Any]:
         """
         Call LLM with tracking.
@@ -114,7 +146,8 @@ class BaseAgent(ABC):
             messages=messages,
             model=self.model,
             temperature=temperature,
-            max_tokens=max_tokens
+            max_tokens=max_tokens,
+            **kwargs,
         )
         
         self.tokens_used += response["total_tokens"]

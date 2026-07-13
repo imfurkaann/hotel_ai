@@ -33,17 +33,17 @@ async def ingest_documents():
         {
             "file": "cancellation_policy.txt",
             "category": "cancellation_policy",
-            "metadata": {"source": "official", "version": "2024.12"}
+            "metadata": {"source": "official", "version": "2026.07", "verified_against": "live_database"}
         },
         {
             "file": "checkin_checkout_policy.txt",
             "category": "checkin_policy",
-            "metadata": {"source": "official", "version": "2024.12"}
+            "metadata": {"source": "official", "version": "2026.07", "verified_against": "live_database"}
         },
         {
             "file": "all_inclusive_package.txt",
             "category": "package_info",
-            "metadata": {"source": "official", "version": "2024.12"}
+            "metadata": {"source": "official_document", "version": "2024.12", "operational_hours": "use_live_database"}
         },
     ]
     

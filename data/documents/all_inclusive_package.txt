@@ -45,10 +45,8 @@ Yeme-içme, aktiviteler ve birçok hizmet paket dahilindedir.
 - Taze sıkılmış portakal suyu (kahvaltı hariç)
 
 **Bar Saatleri:**
-- Lobby Bar: 10:00 - 02:00
-- Havuz Barı: 10:00 - 18:00
-- Plaj Barı: 10:00 - 18:00
-- Disco Bar: 23:00 - 03:00
+- Bar adları ve güncel çalışma saatleri canlı otel veritabanından kontrol edilmelidir.
+- Paket dokümanındaki bilgiler çalışma saati kanıtı olarak kullanılmamalıdır.
 
 ### Snack ve Atıştırmalıklar:
 - Öğleden sonra kekleri (16:00-17:00)
@@ -104,7 +102,7 @@ Yeme-içme, aktiviteler ve birçok hizmet paket dahilindedir.
 - Ana havuz (08:00-19:00)
 - Kapalı havuz (08:00-20:00)
 - Çocuk havuzu (09:00-18:00)
-- Aquapark kaydırakları (10:00-12:00, 14:00-17:00)
+- Çocuk aquaparkı (güncel saatler canlı otel veritabanından kontrol edilmelidir)
 
 **Havuz Kuralları:**
 - Şezlong ve havlu ücretsiz
@@ -208,4 +206,3 @@ Yeme-içme, aktiviteler ve birçok hizmet paket dahilindedir.
 - Kıymetli eşyalarınızı oda kasasında saklayın
 - Kayıp ve çalıntı durumlarında otel sorumluluk kabul etmez
 
-**Sorularınız için:** info@hotelexample.com | +90 242 XXX XXXX

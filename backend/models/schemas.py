@@ -28,6 +28,9 @@ class ChatMessageResponse(BaseModel):
     created_at: datetime
     router_info: Optional[Dict[str, Any]] = None
     agent_responses: Optional[List[Dict[str, Any]]] = None
+    needs_clarification: bool = False
+    missing_information: List[str] = Field(default_factory=list)
+    suggestions: List[str] = Field(default_factory=list)
 
 
 # Session Schemas

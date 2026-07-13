@@ -1,19 +1,19 @@
 # 🏨 Dosi Bot - AI-Powered Hotel Assistant
 
-Oteller için sesli ve chat tabanlı akıllı asistan sistemi. LangGraph multi-agent mimarisi ile optimize edilmiş performans ve düşük maliyet.
+Oteller için sesli ve chat tabanlı, veritabanı ve doküman destekli çok dilli misafir asistanı.
 
 ## 🚀 Özellikler
 
 - ✅ **Multi-Agent Sistem**: Router, Database, Web Search, Document (RAG), Vision, Voice, Guest Relationship Manager (7 agent)
 - ✅ **Sesli & Chat Desteği**: OpenAI Whisper (STT) + TTS API
 - ✅ **Akıllı Caching**: Redis ile 3 katmanlı cache stratejisi
-- ✅ **Maliyet Optimizasyonu**: GPT-4o-mini primary, GPT-4o fallback
+- ✅ **Model Karşılaştırması**: Mevcut model ile düşük maliyetli ve dengeli adaylar için ölçümlü A/B altyapısı
 - ✅ **Session Yönetimi**: Chat geçmişi ve bağlam koruması
 - ✅ **Detaylı Logging**: Performans ve maliyet takibi
 - ✅ **RAG Document Store**: Otel politikaları, menüler, FAQ'ler
 - ✅ **Database Integration**: Rezervasyon, menü, oda bilgileri
-- ✅ **Multi-Language Support**: TR, EN, DE, RU, AR (5 dil)
-- ✅ **Production Ready**: 2,060ms avg latency, 99% DB optimization
+- ✅ **Multi-Language Evaluation**: TR, EN, DE, RU, AR, FR
+- ✅ **Release Gates**: Dil, gerçek bilgi, kaynak, PII, sahte işlem iddiası, gecikme ve maliyet kontrolleri
 
 ## 📁 Proje Yapısı
 
@@ -21,13 +21,14 @@ Oteller için sesli ve chat tabanlı akıllı asistan sistemi. LangGraph multi-a
 hotel_ai/
 ├── backend/
 │   ├── api/              # FastAPI endpoints
-│   ├── agents/           # LangGraph agents
+│   ├── agents/           # Uzman AI agentları
 │   ├── models/           # SQLAlchemy models
 │   ├── services/         # Business logic
 │   ├── config/           # Configuration
 │   └── utils/            # Helper functions
 ├── frontend/             # Web UI
 ├── data/                 # Documents, embeddings
+├── evals/                # 320 senaryoluk golden değerlendirme seti
 ├── requirements.txt
 ├── .env.example
 └── README.md
@@ -100,29 +101,31 @@ User Input → Router Agent → [DB/Web/Document/Vision Agents] → GRM Agent �
 ### Agent'lar
 
 1. **Router Agent**: Intent classification & routing (GPT-4o-mini)
-2. **Database Agent**: SQL queries, zero-latency formatting (NO LLM)
+2. **Database Agent**: Şema-kısıtlı SQL üretimi, güvenlik doğrulaması ve salt okunur sorgular
 3. **Web Search Agent**: Real-time info (Tavily API)
 4. **Document Agent**: RAG system, hotel policies & FAQs
 5. **Vision Agent**: Image analysis, food calorie calculation (GPT-4o)
 6. **Voice Agent**: Speech-to-Text (Whisper) + Text-to-Speech
-7. **GRM Agent**: Master orchestrator, professional Turkish responses
+7. **GRM Agent**: Kaynakları birleştiren, misafirin dilinde son cevap üreten agent
 
-## 💰 Maliyet Tahmini
+## 🧪 Satış Öncesi Değerlendirme
 
-- **Günlük** (1000 kullanıcı, 10 mesaj/gün): ~$5-7
-- **Aylık**: ~$150-210 (cache ile optimize)
-- **Ortalama cevap süresi**: 2,060ms (target <2,500ms ✅)
-- **Database queries**: ~50ms (99% LLM elimination)
-- **Cache hit rate**: %70+ (production)
+```bash
+python run_evals.py validate
+python run_evals.py live --profiles baseline --limit 25
+```
 
+Production modeli ve performans iddiaları yalnızca güncel golden değerlendirme
+sonuçlarına göre kabul edilir. Ayrıntılar için [evals/README.md](evals/README.md).
 ## 🔧 Teknoloji Stack
 
-- **Backend**: FastAPI, LangGraph, LangChain
+- **Backend**: FastAPI, SQLAlchemy, async OpenAI SDK
 - **Database**: SQLite (dev), PostgreSQL + pgvector (production)
 - **Cache**: Redis (3-layer caching strategy)
 - **AI Models**:
   - GPT-4o-mini (primary, cost-efficient)
-  - GPT-4o (vision & advanced tasks)
+  - GPT-4o (mevcut vision/advanced baseline; model değişimi eval kapılarına bağlı)
+  - GPT-5.4-nano / GPT-5.6-luna (yalnızca A/B aday profilleri)
   - Whisper (Speech-to-Text)
   - TTS (Text-to-Speech)
 - **Search**: Tavily API (web search)

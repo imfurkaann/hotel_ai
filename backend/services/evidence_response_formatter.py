@@ -1,0 +1,123 @@
+"""Deterministic, evidence-only formatting for simple database answers."""
+from __future__ import annotations
+
+import re
+from typing import Any, Dict, List, Optional
+
+
+class EvidenceResponseFormatter:
+    """Render small verified row sets without another model call."""
+
+    SUPPORTED_LANGUAGES = {"tr", "en"}
+    _LABELS = {
+        "tr": {
+            "name": "Ad",
+            "open_time": "A\u00e7\u0131l\u0131\u015f",
+            "close_time": "Kapan\u0131\u015f",
+            "reservation": "Rezervasyon gerekli",
+            "requires_reservation": "Rezervasyon gerekli",
+            "price": "Fiyat",
+            "is_free": "\u00dccretsiz",
+            "is_paid": "\u00dccretli",
+            "location": "Konum",
+            "category": "Kategori",
+            "allergens": "Alerjenler",
+            "description": "A\u00e7\u0131klama",
+            "phone": "Telefon",
+            "email": "E-posta",
+            "check_in": "Giri\u015f",
+            "check_out": "\u00c7\u0131k\u0131\u015f",
+            "status": "Durum",
+            "guest_name": "Misafir",
+            "room_number": "Oda",
+            "room_type": "Oda tipi",
+            "board_type": "Pansiyon tipi",
+            "adults": "Yeti\u015fkin",
+            "children": "\u00c7ocuk",
+            "time": "Saat",
+            "event": "Etkinlik",
+            "distance": "Mesafe",
+            "eta": "S\u00fcre",
+        },
+        "en": {
+            "name": "Name", "open_time": "Opening time", "close_time": "Closing time",
+            "reservation": "Reservation required", "requires_reservation": "Reservation required",
+            "price": "Price", "is_free": "Free", "is_paid": "Paid",
+            "location": "Location", "category": "Category", "allergens": "Allergens",
+            "description": "Description", "phone": "Phone", "email": "Email",
+            "check_in": "Check-in", "check_out": "Check-out", "status": "Status",
+            "guest_name": "Guest", "room_number": "Room", "room_type": "Room type",
+            "board_type": "Board type", "adults": "Adults", "children": "Children",
+            "time": "Time", "event": "Event", "distance": "Distance", "eta": "Travel time",
+        },
+    }
+    _YES_NO = {
+        "tr": ("Evet", "Hay\u0131r"),
+        "en": ("Yes", "No"),
+    }
+    _HELP = {
+        "tr": "Ba\u015fka bir konuda yard\u0131mc\u0131 olabilir miyim?",
+        "en": "Can I help with anything else?",
+    }
+    _NOT_FOUND = {
+        "tr": (
+            "Bu bilgiyi mevcut otel verilerinde do\u011frulayamad\u0131m. "
+            "L\u00fctfen resepsiyondan teyit al\u0131n."
+        ),
+        "en": "I couldn't verify this in the available hotel data. Please confirm with reception.",
+    }
+    _INCLUDED = {
+        "tr": "Konaklamaya dahil",
+        "en": "Included in the stay",
+    }
+
+    @classmethod
+    def _value(cls, field: str, value: Any, language: str) -> str:
+        if isinstance(value, bool):
+            return cls._YES_NO[language][0 if value else 1]
+        if value is None:
+            return ""
+        if isinstance(value, (list, tuple, set)):
+            return ", ".join(str(item) for item in value)
+        text = str(value)
+        if re.fullmatch(r"\d{2}:\d{2}:\d{2}", text):
+            text = text[:5]
+        if field == "price" and text in {"0", "0.0", "0.00"}:
+            return cls._INCLUDED[language]
+        return text
+
+    @classmethod
+    def format_database(cls, response: Dict[str, Any], language: str) -> Optional[str]:
+        # Languages not explicitly verified here use the multilingual GRM.
+        if language not in cls.SUPPORTED_LANGUAGES:
+            return None
+        if response.get("error"):
+            return cls._NOT_FOUND[language]
+
+        rows: List[Dict[str, Any]] = response.get("data") or []
+        if not rows or len(rows) > 12:
+            return None
+
+        labels = cls._LABELS[language]
+        rendered = []
+        for row in rows:
+            if not isinstance(row, dict):
+                return None
+            name = row.get("name") or row.get("title") or row.get("event")
+            details = []
+            for field, value in row.items():
+                if field in {"name", "title"} or value is None:
+                    continue
+                label = labels.get(field, field.replace("_", " ").title())
+                details.append(f"{label}: {cls._value(field, value, language)}")
+            if name and details:
+                rendered.append(f"{name} - " + "; ".join(details))
+            elif name:
+                rendered.append(str(name))
+            elif details:
+                rendered.append("; ".join(details))
+
+        if not rendered:
+            return None
+        answer = rendered[0] if len(rendered) == 1 else "\n".join(f"- {item}" for item in rendered)
+        return f"{answer}. {cls._HELP[language]}"

@@ -13,7 +13,26 @@ class OpenAIManager:
     def __init__(self):
         self.client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
         self._model_cache: Dict[str, str] = {}
-    
+
+    @staticmethod
+    def _completion_parameters(
+        model: str,
+        messages: List[Dict[str, str]],
+        temperature: float,
+        max_tokens: int,
+        stream: bool = False,
+        extra: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Build parameters compatible with both GPT-4 and GPT-5 families."""
+        params: Dict[str, Any] = {"model": model, "messages": messages, **(extra or {})}
+        if model.startswith("gpt-5"):
+            params["max_completion_tokens"] = max_tokens
+        else:
+            params.update(temperature=temperature, max_tokens=max_tokens)
+        if stream:
+            params["stream"] = True
+        return params
+
     def get_model(self, task: str = "primary") -> str:
         """
         Get appropriate model for task.
@@ -74,13 +93,10 @@ class OpenAIManager:
                     **kwargs
                 )
             
-            response = await self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                **kwargs
+            request_params = self._completion_parameters(
+                model, messages, temperature, max_tokens, extra=kwargs
             )
+            response = await self.client.chat.completions.create(**request_params)
             
             content = response.choices[0].message.content
             input_tokens = response.usage.prompt_tokens
@@ -121,14 +137,10 @@ class OpenAIManager:
     ) -> AsyncIterator[str]:
         """Stream chat completion tokens."""
         try:
-            stream = await self.client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                stream=True,
-                **kwargs
+            request_params = self._completion_parameters(
+                model, messages, temperature, max_tokens, stream=True, extra=kwargs
             )
+            stream = await self.client.chat.completions.create(**request_params)
             
             full_content = ""
             async for chunk in stream:

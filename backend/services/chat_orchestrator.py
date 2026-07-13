@@ -30,6 +30,9 @@ from backend.services import SessionService, SemanticCacheService
 from backend.services.openai_service import openai_manager
 from backend.services.language_detector import LanguageDetector
 from backend.services.preprocess_service import PreprocessService
+from backend.services.clarification_service import ClarificationService
+from backend.services.evidence_response_formatter import EvidenceResponseFormatter
+from backend.services.safety_guard_service import SafetyGuardService
 from backend.config import logger
 
 
@@ -69,6 +72,7 @@ class ChatOrchestrator:
         "facility_query",    # Spa/gym hours or occupancy can change
         "kids_club_query",   # Daily kids activities change
         "event_query",       # Daily event list changes
+        "recommendation_query", # Personalized and time-sensitive
         "service_query",     # Timings, prices, and room service menus change
         "reservation_query", # Guest specific booking details
         "hybrid_query",      # Contains database lookups which are dynamic
@@ -86,6 +90,8 @@ class ChatOrchestrator:
         self.web_agent = WebAgent(openai_manager)
         self.language_detector = LanguageDetector(openai_manager)
         self.preprocessor = PreprocessService(openai_manager)
+        self.clarification = ClarificationService()
+        self.safety_guard = SafetyGuardService()
 
     # ------------------------------------------------------------------
     # Shared pipeline helpers
@@ -135,6 +141,8 @@ class ChatOrchestrator:
             "cost": pre["cost"],
             "cached": None,
             "greeting_response": None,
+            "clarification": None,
+            "safety_response": None,
             "intent": None,
             "route_to": [],
             "confidence": 0.0,
@@ -157,15 +165,26 @@ class ChatOrchestrator:
         )
         prep["user_msg"] = user_msg
 
-        # Semantic cache — keyed on the standalone query so follow-ups
-        # ("peki fiyatı?") never collide, and scoped to the guest's language
-        cached = await SemanticCacheService.find_similar_cached_query(
-            db=db,
-            query=standalone_query,
-            language=language
-        )
-        if cached:
-            prep["cached"] = cached
+        # Refuse prompt injection and private-data requests before routing.
+        safety_response = self.safety_guard.evaluate(message, language)
+        if safety_response:
+            prep["intent"] = "general_question"
+            prep["safety_response"] = safety_response
+            logger.info("Safety gate: deterministic refusal")
+            return prep
+
+        # Stop common high-ambiguity requests before cache/router/agent calls.
+        clarification = self.clarification.evaluate(message, standalone_query, language)
+        if clarification:
+            prep["intent"] = clarification.intent
+            prep["clarification"] = {
+                "question": clarification.question,
+                "missing_information": clarification.missing_fields,
+                "suggestions": clarification.suggestions,
+                "reason": clarification.reason,
+                "source": "deterministic",
+            }
+            logger.info(f"Clarification gate: {clarification.reason}")
             return prep
 
         # Router intent classification (on the standalone query)
@@ -184,6 +203,15 @@ class ChatOrchestrator:
         prep["tokens"] += router_result["metadata"]["tokens_used"]
         prep["cost"] += router_result["metadata"]["cost"]
 
+        if route_data.get("needs_clarification"):
+            prep["clarification"] = {
+                "question": route_data["clarification_question"],
+                "missing_information": route_data.get("missing_information", []),
+                "suggestions": [],
+                "reason": route_data.get("reasoning", "ambiguous request"),
+                "source": "router",
+            }
+
         await SessionService.log_agent_execution(
             db=db,
             message_id=user_msg.id,
@@ -192,6 +220,22 @@ class ChatOrchestrator:
             tokens_used=router_result["metadata"]["tokens_used"],
             success=True
         )
+
+        if prep["clarification"]:
+            logger.info("Router requested clarification; specialized agents skipped")
+            return prep
+        # Cache lookup happens only after intent classification. Dynamic hotel
+        # data never pays for a pointless embedding lookup and can never hit a
+        # stale/static semantic answer.
+        if prep["intent"] not in self.DYNAMIC_INTENTS and prep["intent"] != "simple_greeting":
+            cached = await SemanticCacheService.find_similar_cached_query(
+                db=db,
+                query=standalone_query,
+                language=language,
+            )
+            if cached:
+                prep["cached"] = cached
+                return prep
 
         # SUPER FAST PATH: simple greetings without any further LLM calls
         if prep["intent"] == "simple_greeting" and not prep["route_to"]:
@@ -372,10 +416,10 @@ class ChatOrchestrator:
                     session_id=session_id,
                     role="assistant",
                     content=response_text,
-                    tokens_used=0,
+                    tokens_used=prep["tokens"],
                     model_used="cache",
                     latency_ms=int((time.time() - start_time) * 1000),
-                    cost_usd=0.0,
+                    cost_usd=prep["cost"],
                     metadata={"cache_hit": True, "hit_count": hit_count}
                 )
                 logger.info(f"Response from cache (hit #{hit_count})")
@@ -383,8 +427,8 @@ class ChatOrchestrator:
                     "session_id": str(session_id),
                     "message_id": str(assistant_msg.id),
                     "content": response_text,
-                    "tokens_used": 0,
-                    "cost_usd": 0.0,
+                    "tokens_used": prep["tokens"],
+                    "cost_usd": round(prep["cost"], 6),
                     "latency_ms": int((time.time() - start_time) * 1000),
                     "cache_hit": True,
                     "suggestions": [],
@@ -393,6 +437,72 @@ class ChatOrchestrator:
             intent = prep["intent"]
             route_to = prep["route_to"]
 
+            # --- Safety fast path (no router / agent / GRM) ---
+            if prep["safety_response"]:
+                response_text = prep["safety_response"]
+                latency_ms = int((time.time() - start_time) * 1000)
+                assistant_msg = await SessionService.add_message(
+                    db=db,
+                    session_id=session_id,
+                    role="assistant",
+                    content=response_text,
+                    tokens_used=0,
+                    model_used="safety-gate",
+                    latency_ms=latency_ms,
+                    cost_usd=0.0,
+                    metadata={"fast_path": True, "intent": intent, "language": detected_language}
+                )
+                return {
+                    "session_id": str(session_id),
+                    "message_id": str(assistant_msg.id),
+                    "content": response_text,
+                    "tokens_used": prep["tokens"],
+                    "cost_usd": round(prep["cost"], 6),
+                    "latency_ms": latency_ms,
+                    "cache_hit": False,
+                    "fast_path": True,
+                    "needs_clarification": False,
+                    "missing_information": [],
+                    "intent": intent,
+                    "suggestions": [],
+                }
+
+            # --- Clarification fast path (no specialized agent / no GRM) ---
+            if prep["clarification"]:
+                clarification = prep["clarification"]
+                response_text = clarification["question"]
+                latency_ms = int((time.time() - start_time) * 1000)
+                assistant_msg = await SessionService.add_message(
+                    db=db,
+                    session_id=session_id,
+                    role="assistant",
+                    content=response_text,
+                    tokens_used=prep["tokens"],
+                    model_used="clarification-gate",
+                    latency_ms=latency_ms,
+                    cost_usd=prep["cost"],
+                    metadata={
+                        "intent": intent,
+                        "needs_clarification": True,
+                        "missing_information": clarification["missing_information"],
+                        "clarification_source": clarification["source"],
+                        "language": detected_language,
+                    }
+                )
+                return {
+                    "session_id": str(session_id),
+                    "message_id": str(assistant_msg.id),
+                    "content": response_text,
+                    "tokens_used": prep["tokens"],
+                    "cost_usd": round(prep["cost"], 6),
+                    "latency_ms": latency_ms,
+                    "cache_hit": False,
+                    "fast_path": True,
+                    "needs_clarification": True,
+                    "missing_information": clarification["missing_information"],
+                    "intent": intent,
+                    "suggestions": clarification["suggestions"],
+                }
             # --- Greeting fast path ---
             if prep["greeting_response"]:
                 response_text = prep["greeting_response"]
@@ -421,14 +531,24 @@ class ChatOrchestrator:
             total_tokens = prep["tokens"] + agent_tokens
             total_cost = prep["cost"] + agent_cost
 
-            # Determine if GRM is needed
-            needs_grm = (
-                len(agent_responses) > 1 or  # Multiple agents need synthesis
-                not agent_responses or  # No specialized agent
-                "web" in agent_responses or  # Web results need interpretation
-                "database" in agent_responses or  # Database results need formatting/synthesis
-                "document" in agent_responses or  # Document results need formatting/synthesis
-                intent in ["complaint", "general_question", "contact_info"]  # Direct GRM intents
+            # Small, single-source DB answers are rendered directly from verified
+            # rows. This removes one model call and prevents synthesis drift.
+            direct_db_response = None
+            if (
+                len(agent_responses) == 1
+                and "database" in agent_responses
+                and intent != "recommendation_query"
+            ):
+                direct_db_response = EvidenceResponseFormatter.format_database(
+                    agent_responses["database"], detected_language
+                )
+
+            needs_grm = direct_db_response is None and (
+                len(agent_responses) > 1
+                or not agent_responses
+                or "web" in agent_responses
+                or "document" in agent_responses
+                or intent in ["complaint", "general_question"]
             )
 
             if needs_grm:
@@ -459,7 +579,9 @@ class ChatOrchestrator:
                 )
             else:
                 logger.info("Skipping GRM - using direct agent response (TOKEN SAVED!)")
-                if "database" in agent_responses:
+                if direct_db_response is not None:
+                    response_text = direct_db_response
+                elif "database" in agent_responses:
                     response_text = agent_responses["database"].get("answer") or agent_responses["database"].get("data_summary", "")
                 elif "document" in agent_responses:
                     response_text = agent_responses["document"].get("answer", "")
@@ -597,10 +719,10 @@ class ChatOrchestrator:
                     session_id=session_id,
                     role="assistant",
                     content=response_text,
-                    tokens_used=0,
+                    tokens_used=prep["tokens"],
                     model_used="cache",
                     latency_ms=int((time.time() - start_time) * 1000),
-                    cost_usd=0.0,
+                    cost_usd=prep["cost"],
                     metadata={"cache_hit": True, "hit_count": hit_count}
                 )
 
@@ -618,8 +740,8 @@ class ChatOrchestrator:
                     "type": "final",
                     "session_id": str(session_id),
                     "message_id": str(assistant_msg.id),
-                    "tokens_used": 0,
-                    "cost_usd": 0.0,
+                    "tokens_used": prep["tokens"],
+                    "cost_usd": round(prep["cost"], 6),
                     "latency_ms": int((time.time() - start_time) * 1000),
                     "cache_hit": True,
                     "suggestions": []
@@ -628,6 +750,45 @@ class ChatOrchestrator:
 
             intent = prep["intent"]
 
+            if prep["clarification"]:
+                clarification = prep["clarification"]
+                response_text = clarification["question"]
+                latency_ms = int((time.time() - start_time) * 1000)
+                assistant_msg = await SessionService.add_message(
+                    db=db,
+                    session_id=session_id,
+                    role="assistant",
+                    content=response_text,
+                    tokens_used=prep["tokens"],
+                    model_used="clarification-gate",
+                    latency_ms=latency_ms,
+                    cost_usd=prep["cost"],
+                    metadata={
+                        "intent": intent,
+                        "needs_clarification": True,
+                        "missing_information": clarification["missing_information"],
+                        "clarification_source": clarification["source"],
+                        "language": detected_language,
+                    }
+                )
+                yield json.dumps({
+                    "type": "metadata", "intent": intent,
+                    "language": detected_language, "needs_clarification": True
+                }, ensure_ascii=False) + "\n"
+                yield json.dumps({"type": "token", "content": response_text}, ensure_ascii=False) + "\n"
+                yield json.dumps({
+                    "type": "final",
+                    "session_id": str(session_id),
+                    "message_id": str(assistant_msg.id),
+                    "tokens_used": prep["tokens"],
+                    "cost_usd": round(prep["cost"], 6),
+                    "latency_ms": latency_ms,
+                    "fast_path": True,
+                    "needs_clarification": True,
+                    "missing_information": clarification["missing_information"],
+                    "suggestions": clarification["suggestions"],
+                }, ensure_ascii=False) + "\n"
+                return
             # Yield intent update
             yield json.dumps({
                 "type": "metadata",

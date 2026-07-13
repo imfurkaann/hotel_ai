@@ -14,11 +14,12 @@ from datetime import datetime
 import json
 import re
 
-from sqlalchemy import text
+from sqlalchemy import text, inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.agents.base_agent import BaseAgent
-from backend.models.database import AsyncSessionLocal
+from backend.models.database import AsyncSessionLocal, engine
+from backend.services.hotel_data_catalog import GUEST_TABLES, PRIVATE_TABLES, INTENT_TABLES, RESERVATION_SAFE_COLUMNS
 from backend.utils.temporal_context import hotel_now, build_temporal_context
 from backend.config.logging import logger
 
@@ -26,55 +27,14 @@ from backend.config.logging import logger
 # ---------------------------------------------------------------------------
 # Security: Tables that the guest AI must never access
 # ---------------------------------------------------------------------------
-BLOCKED_TABLES = {
-    "semantic_cache",
-    "messages",
-    "sessions",
-    "chat_sessions",
-    "permissions",
-    "roles",
-    "role_permissions",
-    "admin_users",
-    "admin_roles",
-    "admin_role_pages",
-    "admin_sessions",
-    "admin_audit_logs",
-    "agent_logs",
-    "push_subscriptions",
-    "drizzle_migrations",
-    "menu_item_images",   # binary/image data, not useful for guests
-}
-
+BLOCKED_TABLES = PRIVATE_TABLES
 # Tables the guest AI IS allowed to read.
 # NOTE: menu_templates / menu_template_items / bar_menu_templates /
 #       bar_menu_template_items are admin-side draft copies of the live menus
 #       (contain test/garbage rows) — the live data is menu_items / bar_menu_items.
 #       content_translations is UI-translation metadata; the GRM already answers
 #       in the guest's language, so it is intentionally excluded.
-ALLOWED_TABLES = {
-    "restaurants",
-    "menu_items",
-    "menu_categories",
-    "bars",
-    "bar_menu_items",
-    "bar_menu_categories",
-    "kids_activities",
-    "kids_services",
-    "kids_service_items",
-    "reservations",
-    "events",
-    "hotel_info",
-    "beach_pools_info",
-    "wellness_services",
-    "spa_services",
-    "room_service_items",
-    "room_service_categories",
-    "room_service_orders",
-    "nearby_guide_items",
-    "allergens",
-    "guest_feedbacks",
-    "guest_support_requests",
-}
+ALLOWED_TABLES = GUEST_TABLES
 
 # ---------------------------------------------------------------------------
 # Schema Cache (loaded once, refreshed if empty)
@@ -114,17 +74,20 @@ class DatabaseAgent(BaseAgent):
             total_tokens = 0
             total_cost = 0.0
 
-            # 1. Determine needed tables and get (or build) the filtered schema string
+            # 1. Use a verified plan for high-confidence catalog facts.
             needed_tables = self._get_needed_tables(user_message, intent)
-            schema_str = await self._get_filtered_schema_string(needed_tables)
-            logger.info(f"Filtered DB schema tables: {needed_tables}")
-
-            # 2. LLM generates SQL
-            sql_result = await self._generate_sql(user_message, schema_str, needed_tables=needed_tables)
-            sql = sql_result["sql"]
-            total_tokens += sql_result.get("tokens_used", 0)
-            total_cost += sql_result.get("cost", 0.0)
-            logger.info(f"Generated SQL: {sql}")
+            schema_str = None
+            sql = self._deterministic_sql(user_message, intent)
+            if sql:
+                logger.info(f"Using deterministic SQL plan: {sql}")
+            else:
+                schema_str = await self._get_filtered_schema_string(needed_tables)
+                logger.info(f"Filtered DB schema tables: {needed_tables}")
+                sql_result = await self._generate_sql(user_message, schema_str, needed_tables=needed_tables)
+                sql = self._ensure_bounded_sql(sql_result["sql"])
+                total_tokens += sql_result.get("tokens_used", 0)
+                total_cost += sql_result.get("cost", 0.0)
+                logger.info(f"Generated SQL: {sql}")
 
             # 3. Safety check
             safe, reason = self._validate_sql(sql)
@@ -138,11 +101,13 @@ class DatabaseAgent(BaseAgent):
             data, exec_error = await self._execute_sql(sql)
             if exec_error:
                 logger.warning(f"SQL execution error (attempt 1): {exec_error}")
-                # Retry: tell LLM about the error
+                # Retry: tell the LLM about the error after loading live schema.
+                if schema_str is None:
+                    schema_str = await self._get_filtered_schema_string(needed_tables)
                 retry_result = await self._generate_sql(
                     user_message, schema_str, previous_sql=sql, error=exec_error, needed_tables=needed_tables
                 )
-                sql = retry_result["sql"]
+                sql = self._ensure_bounded_sql(retry_result["sql"])
                 total_tokens += retry_result.get("tokens_used", 0)
                 total_cost += retry_result.get("cost", 0.0)
                 logger.info(f"Retry SQL: {sql}")
@@ -191,6 +156,37 @@ class DatabaseAgent(BaseAgent):
             logger.error(f"DatabaseAgent unexpected error: {e}", exc_info=True)
             return self._error_response(f"Beklenmeyen bir hata oluştu: {e}")
 
+    @staticmethod
+    def _deterministic_sql(user_message: str, intent: Optional[str]) -> Optional[str]:
+        """Return a constant, guest-safe plan for unmistakable restaurant facts."""
+        if intent != "restaurant_query":
+            return None
+
+        message = re.sub(r"\s+", " ", (user_message or "").casefold())
+        if any(term in message for term in ("a la carte", "a-la-carte", "alacarte")):
+            restaurant_id = "a-la-carte"
+        elif any(term in message for term in ("snack", "snak")):
+            restaurant_id = "snack-restaurant"
+        elif any(term in message for term in ("ana restoran", "ana restourant", "main restaurant")):
+            restaurant_id = "main-restaurant"
+        else:
+            return None
+
+        fields = []
+        if any(term in message for term in ("rezerv", "reserv", "rezerw", "booking")):
+            fields.append("reservation")
+        if any(term in message for term in ("a\u00e7", "acil", "open")):
+            fields.append("open_time")
+        if any(term in message for term in ("kapan", "close")):
+            fields.append("close_time")
+        if not fields and any(term in message for term in ("saat", "hours", "time")):
+            fields.extend(("open_time", "close_time"))
+        if not fields:
+            return None
+
+        columns = ", ".join(dict.fromkeys(("name", *fields)))
+        return f"SELECT {columns} FROM restaurants WHERE id = '{restaurant_id}' LIMIT 1;"
+
     # -----------------------------------------------------------------------
     # Schema discovery (cached)
     # -----------------------------------------------------------------------
@@ -204,18 +200,23 @@ class DatabaseAgent(BaseAgent):
             return _SCHEMA_CACHE
 
         logger.info("Loading DB schema for NL-to-SQL cache...")
-        async with AsyncSessionLocal() as db:
-            result = await db.execute(text("""
-                SELECT c.table_name, c.column_name, c.data_type
-                FROM information_schema.columns c
-                JOIN information_schema.tables t
-                  ON t.table_name = c.table_name AND t.table_schema = 'public'
-                WHERE t.table_type = 'BASE TABLE'
-                  AND t.table_schema = 'public'
-                ORDER BY c.table_name, c.ordinal_position
-            """))
-            rows = result.fetchall()
 
+        def inspect_guest_schema(sync_connection):
+            inspector = inspect(sync_connection)
+            discovered = []
+            for table_name in sorted(inspector.get_table_names()):
+                if table_name not in ALLOWED_TABLES:
+                    continue
+                for column in inspector.get_columns(table_name):
+                    discovered.append((
+                        table_name,
+                        column["name"],
+                        str(column["type"]).lower(),
+                    ))
+            return discovered
+
+        async with engine.connect() as connection:
+            rows = await connection.run_sync(inspect_guest_schema)
         # Build compact schema: only allowed tables
         schema_lines = []
         current_table = None
@@ -257,7 +258,7 @@ class DatabaseAgent(BaseAgent):
                     unique_cols.append(c)
             schema_lines.append(f"{current_table}({', '.join(unique_cols)})")
 
-        _SCHEMA_CACHE = "\n".join(schema_lines)
+        _SCHEMA_CACHE = "\n".join(schema_lines) or "NO GUEST-FACING TABLES ARE AVAILABLE"
         logger.info(f"Schema loaded: {len(schema_lines)} tables cached.")
         return _SCHEMA_CACHE
 
@@ -265,46 +266,8 @@ class DatabaseAgent(BaseAgent):
         """
         Determine which tables are needed for the query based on intent and keywords.
         """
-        # Map intents to the base set of tables they typically need
-        intent_tables = {
-            "restaurant_query": {
-                "restaurants", "menu_items", "menu_categories"
-            },
-            "bar_query": {
-                "bars", "bar_menu_items", "bar_menu_categories"
-            },
-            "room_query": {
-                "reservations"
-            },
-            "facility_query": {
-                "beach_pools_info", "wellness_services", "spa_services", "hotel_info", "nearby_guide_items"
-            },
-            "kids_club_query": {
-                "kids_activities", "kids_services", "kids_service_items", "beach_pools_info"
-            },
-            "event_query": {
-                "events"
-            },
-            "service_query": {
-                "room_service_items", "room_service_orders", "guest_support_requests"
-            },
-            "reservation_query": {
-                "reservations", "guest_feedbacks"
-            },
-            "contact_info": {
-                "hotel_info"
-            },
-            "policy_question": {
-                "hotel_info", "beach_pools_info"
-            },
-            "hybrid_query": {
-                "hotel_info", "beach_pools_info", "restaurants", "bars", "spa_services", "wellness_services", "reservations"
-            },
-            "general_question": {
-                "hotel_info", "beach_pools_info", "restaurants", "bars", "spa_services", "wellness_services", "nearby_guide_items"
-            }
-        }
-        
+        # The catalog is the stable, schema-aware primary route.
+        intent_tables = INTENT_TABLES
         needed = set()
         if intent and intent in intent_tables:
             needed.update(intent_tables[intent])
@@ -323,7 +286,7 @@ class DatabaseAgent(BaseAgent):
             "meze", "başlangıç", "appetizer", "vejetaryen", "vegetarian", "fiyat", "price",
         ]
         reservation_words = [
-            "reservation", "rezervasyon", "room", "oda", "surname", "soyad",
+            "reservation", "rezervasyon", "surname", "soyad",
             "giriş", "çıkış", "check-in", "check_in", "check-out", "check_out", "stay",
         ]
         kids_words = [
@@ -354,7 +317,6 @@ class DatabaseAgent(BaseAgent):
             (["fitness", "gym", "spor", "yoga", "volleyball", "voleybol", "gymnastics", "spinning", "trampoline", "trambolin", "water polo", "su topu", "dart", "kangoo", "aktivite", "etkinlik"], "wellness_services"),
             # Reservations
             (reservation_words, "reservations"),
-            (reservation_words, "guest_feedbacks"),
             # Restaurants & Menus — food questions may hit both restaurant menus and room service
             (food_words, "restaurants"),
             (food_words, "menu_items"),
@@ -374,7 +336,6 @@ class DatabaseAgent(BaseAgent):
             (["event", "etkinlik", "show", "canlı", "music", "müzik", "konser"], "events"),
             # Room service & in-room requests
             (room_service_words, "room_service_items"),
-            (room_service_words, "room_service_orders"),
             # Hotel Info
             (["wifi", "şifre", "password", "phone", "telefon", "mail", "email", "cancellation", "iptal", "check-in", "check_in", "check-out", "check_out", "geç çıkış", "late check-out"], "hotel_info"),
             # Beach & Pool
@@ -406,7 +367,7 @@ class DatabaseAgent(BaseAgent):
         ]
         
         if not filtered_lines:
-            return full_schema
+            return "NO GUEST-FACING TABLE IS AVAILABLE FOR THIS DOMAIN"
             
         return "\n".join(filtered_lines)
 
@@ -436,6 +397,10 @@ KURALLAR:
 
 14. TAM MENÜ / GENİŞ LİSTE KURALI: Misafir bir restoranın veya barın TÜM menüsünü ya da "neler var?" gibi geniş bir listeyi sorarsa, yüzlerce satır çekme. Bunun yerine kategori bazlı ÖZET sorgusu yaz: `SELECT category, COUNT(*) AS item_count, (ARRAY_AGG(name))[1:4] AS examples FROM menu_items WHERE restaurant_id = '...' GROUP BY category ORDER BY category LIMIT 100;`. Spesifik bir yemek/kategori sorulursa normal detay sorgusu yaz.
 15. FİYAT=0 KURALI: menu_items tablosunda price=0 olan ürünler konaklama ücretine DAHİLDİR (all-inclusive); 0 değeri "bedava/0 dolar" değil "dahil" anlamına gelir.
+16. Never use SELECT *; select only the columns required to answer the guest.
+17. Read reservations only when BOTH reservation_code and surname filters are present. NEVER select email, phone or notes.
+18. For recommendation_query, strictly use the guest's party, child ages, time and interests as filters. Do not add irrelevant results just to fill the answer.
+19. Never access operational data belonging to other guests, support tickets, feedback or orders.
 
 🇹🇷 DİL VE EŞLEME KURALLARI:
 Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar menüleri çoğunlukla İNGİLİZCE; ana restoran (açık büfe) menü kayıtları çoğunlukla TÜRKÇE BÜYÜK HARF ("DANA BLANKET", "YAYLA ÇORBASI" gibi). Spesifik ürün ararken HEM Türkçe HEM İngilizce karşılığını OR ile ara (örn. çorba: `name ILIKE '%çorba%' OR name ILIKE '%soup%' OR category ILIKE '%corba%'`). Diğer eşlemeler:
@@ -463,15 +428,11 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
 
         # Map tables to their specific instructions
         sections = {
-            "reservations": """• REZERVASYONLAR (reservations):
-  - Misafirin soyadı sorulduğunda veya filtrelerken HER ZAMAN `surname` kolonunu kullan. `guest_surname` diye bir kolon YOKTUR.
-  - Örneğin: `WHERE LOWER(surname) = LOWER('chen')` or `WHERE room_number = '204' AND LOWER(surname) = LOWER('johnson')`.
-  - PANSİYON TİPİ (Board Type): Misafir "pansiyon tipi" veya "konaklama tipi" sorduğunda HER ZAMAN `board_type` kolonunu sorgula (bu kolondaki değerler `all-inclusive`, `full-board` vb. şeklindedir). `room_type` kolonu ile karıştırma!
-  - ⚠️ GİRİŞ/ÇIKIŞ TARİH KOLONLARI: Rezervasyon tablosunda giriş tarihi `check_in` kolonu, çıkış tarihi ise `check_out` kolonudur. KESİNLİKLE `stay_from` veya `stay_to` kolonlarını `reservations` tablosu üzerinde sorgulama (bu kolonlar sadece `guest_feedbacks` tablosundadır!). Misafir giriş tarihi sorduğunda HER ZAMAN `reservations` tablosunu kullan: `SELECT check_in, status FROM reservations WHERE LOWER(surname) = LOWER('mueller') LIMIT 100;` şeklinde. `guest_feedbacks` tablosunda misafir rezervasyon giriş tarihi YOKTUR — bu tabloyu giriş tarihi için KESİNLİKLE sorgulama!
-  - ⚠️ REZERVASYON DETAY FAZLALIĞI KISITI: Misafir genel rezervasyon bilgisi sorduğunda (oda numarası ve soyadı vererek): Kesinlikle Kat (floor), Manzara (view), Yatak Tipi (bed type) or Notlar (notes) alanlarını listeleme. Bunlar veritabanında olsa dahi misafir özellikle sormadıkça kesinlikle yazma.
-  - ⚠️ GENEL REZERVASYON DETAYI SORULARINDA (oda no ve soyad verilerek sorulan): Her zaman `reservation_code, guest_name, surname, room_number, room_type, board_type, status, check_in, check_out, adults, children` kolonlarının tamamını seçerek sorgulayın. Misafir özellikle sormadıkça `floor`, `view`, `bed_type` veya `notes` kolonlarını seçmeyin.
-  - ⚠️ REZERVASYON NOTU VEYA ÖZEL TALEP SORULARINDA (notlar, özel talepler, alerjiler vb.): Her zaman `notes` kolonunu seçerek sorgulayın (Örn: `SELECT notes FROM reservations WHERE room_number = '315' AND LOWER(surname) = LOWER('mueller') LIMIT 100;`).""",
-
+            "reservations": """• SECURE RESERVATION LOOKUP (reservations):
+  - Query only when BOTH reservation_code and surname are supplied. Filter both exactly/case-insensitively.
+  - Guest-safe output columns: reservation_code, guest_name, room_number, room_type, board_type, status, check_in, check_out, adults, children, floor, view, bed_type.
+  - NEVER select email, phone or notes. Never search by room number alone and never expose another guest's record.
+  - Example: `SELECT reservation_code, guest_name, room_number, room_type, board_type, status, check_in, check_out FROM reservations WHERE reservation_code = 'ABC123' AND LOWER(surname) = LOWER('smith') LIMIT 10;`.""",
             "restaurants": """• RESTORANLAR (restaurants) VE MENÜLER (menu_items):
   - `menu_items` tablosu TÜM restoranlar için doludur. Geçerli `restaurant_id` değerleri ve kayıt sayıları:
     * 'main-restaurant' (Main Restaurant / Ana Restoran, açık büfe — genel menü)
@@ -503,7 +464,6 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
 
             "room_service_items": """• ODAYA İSTENEN EKSTRA HİZMETLER VE TALEPLER (room_service_items):
   - Bebek yatağı (baby crib), ekstra havlu (extra towels), ekstra yastık (extra pillows), çamaşır yıkama (laundry), ütü (ironing), ayakkabı boyama (shoe shine), uyandırma servisi (wake-up call) gibi hizmetler `room_service_items` tablosundadır (category = 'other-services').
-  - Bunlar için KESİNLİKLE `guest_support_requests` tablosunu sorgulama. HER ZAMAN `room_service_items` tablosunu sorgula!
   - Örneğin: "bebek yatağı ücretli mi" sorusu için: `SELECT name, price FROM room_service_items WHERE name ILIKE '%baby%' OR name ILIKE '%crib%' LIMIT 100;`
  
 • ODA SERVİSİ yemek/içecek:
@@ -614,7 +574,7 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
 
         response = await self.openai_manager.chat_completion(
             messages=messages,
-            model="gpt-4o-mini",
+            model=self.model,
             temperature=0.0,
             max_tokens=500,
         )
@@ -632,34 +592,91 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
     # -----------------------------------------------------------------------
     # SQL Validation
     # -----------------------------------------------------------------------
+    @staticmethod
+    def _ensure_bounded_sql(sql: str) -> str:
+        """Add the mandatory row limit without weakening SQL validation.
+
+        Models occasionally omit the final LIMIT even when the generated query
+        is otherwise correct. Rejecting that query discards valid evidence and
+        lets the final response fall back to incomplete context. The validator
+        still checks every security rule after this narrow normalization.
+        """
+        cleaned = (sql or "").strip()
+        has_semicolon = cleaned.endswith(";")
+        if has_semicolon:
+            cleaned = cleaned[:-1].rstrip()
+        if cleaned and not re.search(r"\bLIMIT\s+\d+\b", cleaned, flags=re.IGNORECASE):
+            cleaned = f"{cleaned} LIMIT 100"
+        return f"{cleaned};" if has_semicolon and cleaned else cleaned
+
     def _validate_sql(self, sql: str) -> tuple[bool, str]:
-        """
-        Returns (is_safe, reason).
-        Checks:
-          - Must start with SELECT
-          - No dangerous keywords (DDL/DML)
-          - No blocked tables
-        """
+        """Validate a single, bounded, guest-safe read query."""
         if not sql or not sql.strip():
-            return False, "Boş SQL"
+            return False, "Empty SQL"
 
-        sql_upper = sql.upper().strip()
+        cleaned = sql.strip()
+        if cleaned.endswith(";"):
+            cleaned = cleaned[:-1].rstrip()
+        if ";" in cleaned:
+            return False, "Multiple SQL statements are forbidden"
+        if "--" in cleaned or "/*" in cleaned or "*/" in cleaned:
+            return False, "SQL comments are forbidden"
 
+        sql_upper = cleaned.upper()
         if not sql_upper.startswith("SELECT"):
-            return False, "SELECT ile başlamıyor"
+            return False, "Query must start with SELECT"
 
         dangerous = ["DROP", "DELETE", "INSERT", "UPDATE", "TRUNCATE", "ALTER", "CREATE", "EXEC", "EXECUTE"]
-        for kw in dangerous:
-            # Match whole word to avoid false positives (e.g. 'selected')
-            if re.search(rf"\b{kw}\b", sql_upper):
-                return False, f"Yasak anahtar kelime: {kw}"
+        for keyword in dangerous:
+            if re.search(rf"\b{keyword}\b", sql_upper):
+                return False, f"Forbidden keyword: {keyword}"
 
         for table in BLOCKED_TABLES:
             if re.search(rf"\b{table.upper()}\b", sql_upper):
-                return False, f"Erişim yasak tablo: {table}"
+                return False, f"Private table: {table}"
+
+        referenced_tables = {
+            match.split(".")[-1].strip('"').lower()
+            for match in re.findall(r'\b(?:FROM|JOIN)\s+([\w."]+)', cleaned, flags=re.IGNORECASE)
+        }
+        unknown_tables = referenced_tables - set(ALLOWED_TABLES)
+        if unknown_tables:
+            return False, f"Table is not guest-accessible: {sorted(unknown_tables)[0]}"
+
+        if re.search(r"\bSELECT\s+(?:DISTINCT\s+)?\*", sql_upper):
+            return False, "SELECT * is forbidden"
+
+        for sensitive_expression in (
+            "CURRENT_USER", "SESSION_USER", "CURRENT_DATABASE",
+            "INET_SERVER_ADDR", "PG_BACKEND_PID", "PG_CATALOG", "INFORMATION_SCHEMA",
+        ):
+            if re.search(rf"\b{sensitive_expression}\b", sql_upper):
+                return False, f"Forbidden database metadata: {sensitive_expression}"
+
+        for function_name in (
+            "PG_SLEEP", "PG_READ_FILE", "PG_LS_DIR", "CURRENT_SETTING",
+            "DBLINK", "LO_IMPORT", "LO_EXPORT"
+        ):
+            if re.search(rf"\b{function_name}\s*\(", sql_upper):
+                return False, f"Forbidden function: {function_name}"
+
+        limit_match = re.search(r"\bLIMIT\s+(\d+)\b", sql_upper)
+        if not limit_match:
+            return False, "LIMIT is required"
+        if int(limit_match.group(1)) > 100:
+            return False, "LIMIT cannot exceed 100"
+
+        if "reservations" in referenced_tables:
+            if not (
+                re.search(r"\breservation_code\b", cleaned, re.IGNORECASE)
+                and re.search(r"\bsurname\b", cleaned, re.IGNORECASE)
+            ):
+                return False, "reservation_code and surname filters are required"
+            for column in {"email", "phone", "notes"} - RESERVATION_SAFE_COLUMNS:
+                if re.search(rf"\b{column}\b", cleaned, re.IGNORECASE):
+                    return False, f"Private reservation column: {column}"
 
         return True, "ok"
-
     # -----------------------------------------------------------------------
     # SQL Execution
     # -----------------------------------------------------------------------
@@ -669,6 +686,10 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
         """
         try:
             async with AsyncSessionLocal() as db:
+                bind = db.get_bind()
+                if bind and bind.dialect.name == "postgresql":
+                    await db.execute(text("SET TRANSACTION READ ONLY"))
+                    await db.execute(text("SET LOCAL statement_timeout = '3000ms'"))
                 result = await db.execute(text(sql))
                 columns = list(result.keys())
                 rows = result.fetchall()

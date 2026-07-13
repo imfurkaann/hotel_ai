@@ -4,13 +4,19 @@ Configuration management for Hotel AI Assistant.
 Loads settings from environment variables.
 """
 from pydantic import field_validator
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List
 from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+    )
     
     # Application
     APP_NAME: str = "Hotel AI Assistant"
@@ -67,7 +73,7 @@ class Settings(BaseSettings):
     
     # OpenAI
     OPENAI_API_KEY: str
-    OPENAI_MODEL_PRIMARY: str = "gpt-4o-mini"
+    OPENAI_MODEL_PRIMARY: str = "gpt-5.4-nano"
     OPENAI_MODEL_ADVANCED: str = "gpt-4o"
     OPENAI_MODEL_EMBEDDING: str = "text-embedding-3-small"
     OPENAI_TEMPERATURE: float = 0.7
@@ -77,12 +83,12 @@ class Settings(BaseSettings):
     TAVILY_API_KEY: str = ""
     
     # Agent Configuration
-    ROUTER_AGENT_MODEL: str = "gpt-4o-mini"
-    DB_AGENT_MODEL: str = "gpt-4o-mini"
-    WEB_AGENT_MODEL: str = "gpt-4o-mini"
-    DOCUMENT_AGENT_MODEL: str = "gpt-4o-mini"
+    ROUTER_AGENT_MODEL: str = "gpt-5.4-nano"
+    DB_AGENT_MODEL: str = "gpt-5.4-nano"
+    WEB_AGENT_MODEL: str = "gpt-5.4-nano"
+    DOCUMENT_AGENT_MODEL: str = "gpt-5.4-nano"
     VISION_AGENT_MODEL: str = "gpt-4o"
-    GRM_AGENT_MODEL: str = "gpt-4o-mini"
+    GRM_AGENT_MODEL: str = "gpt-5.4-nano"
     
     # Cache Settings
     CACHE_TTL_SECONDS: int = 300
@@ -128,10 +134,6 @@ class Settings(BaseSettings):
             return f"redis://:{self.REDIS_PASSWORD}@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
         return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
     
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-        case_sensitive = True
 
 
 # Global settings instance

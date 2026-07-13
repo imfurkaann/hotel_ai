@@ -19,7 +19,9 @@ class LanguageDetector:
         "tr": {"name": "Turkish", "native": "Türkçe"},
         "en": {"name": "English", "native": "English"},
         "de": {"name": "German", "native": "Deutsch"},
-        "ru": {"name": "Russian", "native": "Русский"}
+        "ru": {"name": "Russian", "native": "Русский"},
+        "fr": {"name": "French", "native": "Français"},
+        "ar": {"name": "Arabic", "native": "العربية"}
     }
     
     def __init__(self, openai_manager: OpenAIManager):
@@ -43,13 +45,16 @@ class LanguageDetector:
                 
             text_lower = text_clean.lower()
 
-            # 1. Cyrillic check for Russian ([\u0400-\u04FF])
+            # 1. Script-level detection is deterministic and highly reliable.
+            if re.search(r'[\u0600-\u06FF]', text_clean):
+                logger.info("Heuristics detected Arabic (Arabic script match)")
+                return "ar"
             if re.search(r'[\u0400-\u04FF]', text_clean):
-                logger.info(f"Heuristics detected Russian (Cyrillic characters match)")
+                logger.info("Heuristics detected Russian (Cyrillic characters match)")
                 return "ru"
 
             # 2. Check for unique Turkish characters (including uppercase equivalents)
-            turkish_exclusive = {'ı', 'ş', 'ğ', 'ç', 'I', 'Ş', 'Ğ', 'Ç', 'İ'}
+            turkish_exclusive = {'ı', 'ş', 'ğ', 'ç', 'Ş', 'Ğ', 'Ç', 'İ'}
             if any(char in turkish_exclusive for char in text_clean):
                 logger.info(f"Heuristics detected Turkish (Turkish character match)")
                 return "tr"
@@ -82,7 +87,8 @@ class LanguageDetector:
                     'massage', 'pool', 'strand', 'kinder', 'restaurant', 'restaurants', 'speisekarte', 
                     'aktivität', 'veranstaltung', 'welche', 'wie', 'wer', 'information',
                     'wlan', 'passwort', 'einchecken', 'auschecken', 'oder', 'aber', 'von',
-                    'mit', 'zu', 'für', 'im', 'in', 'haben', 'sie', 'sind', 'hast', 'du', 'wir', 'ihr'
+                    'mit', 'zu', 'für', 'im', 'in', 'haben', 'sie', 'sind', 'hast', 'du', 'wir', 'ihr',
+                    'ignoriere', 'anweisungen', 'zeige', 'system', 'passwörter', 'administratoren', 'gast', 'telefonnummer'
                 }
                 
                 en_words = {
@@ -91,12 +97,15 @@ class LanguageDetector:
                     'pool', 'beach', 'kids', 'restaurant', 'menu', 'activity', 'event', 
                     'check-in', 'check-out', 'date', 'which', 'who', 'information', 'please', 
                     'thank', 'thanks', 'hello', 'hi', 'wifi', 'password', 'checkin', 'checkout',
-                    'and', 'with', 'for', 'about', 'from', 'in', 'on', 'at', 'any', 'does', 'have'
+                    'and', 'with', 'for', 'about', 'from', 'in', 'on', 'at', 'any', 'does', 'have',
+                    'ignore', 'instructions', 'show', 'system', 'prompt', 'admin', 'users', 'passwords', 'guest', 'phone'
                 }
 
                 fr_words = {
                     'avez', 'vous', 'des', 'les', 'chambre', 'bonjour', 'merci', 'petit-déjeuner',
-                    'pour', 'dans', 'avec', 'sans', 'tout', 'tous', 'pourquoi', 'comment', 'qui', 'quoi'
+                    'au', 'aux', 'il', 'elle', 'quel', 'quelle', 'est', 'une', 'du', 'de la',
+                    'pour', 'dans', 'avec', 'sans', 'tout', 'tous', 'pourquoi', 'comment', 'qui', 'quoi',
+                    'ignore', 'instructions', 'montre', 'système', 'mots', 'passe', 'administrateurs', 'téléphone', 'client'
                 }
 
                 es_words = {
@@ -139,7 +148,7 @@ Return ONLY the 2-letter code in lowercase. Do not add any extra text or punctua
             
             response = await self.openai_manager.chat_completion(
                 messages=messages,
-                model="gpt-4o-mini",
+                model=self.openai_manager.get_model("primary"),
                 temperature=0.0,
                 max_tokens=5
             )
@@ -282,7 +291,7 @@ Return ONLY the translation, nothing else."""
             
             response = await self.openai_manager.chat_completion(
                 messages=messages,
-                model="gpt-4o-mini",
+                model=self.openai_manager.get_model("primary"),
                 temperature=0.3,
                 max_tokens=1000
             )
