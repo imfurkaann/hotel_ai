@@ -34589,3 +34589,130 @@ LIMIT 100;
 2026-07-13 13:11:10 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
 2026-07-13 13:11:10 | INFO     | backend.services.chat_orchestrator:_prepare_turn:187 - Clarification gate: secure reservation identity fields are missing
 2026-07-13 13:11:10 | INFO     | backend.services.chat_orchestrator:process_message:628 - Response generated: tokens=3702, cost=$0.000944, latency=5945ms
+2026-07-13 13:20:47 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-13 13:20:50 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-13 13:20:50 | INFO     | backend.agents.db_agent:_get_schema_string:202 - Loading DB schema for NL-to-SQL cache...
+2026-07-13 13:20:52 | INFO     | backend.agents.db_agent:_get_schema_string:262 - Schema loaded: 19 tables cached.
+2026-07-13 13:20:52 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-13 13:20:53 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-13 13:20:53 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-13 13:20:53 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-13 13:20:53 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-13 13:20:53 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-13 13:21:19 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-13 13:21:20 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-13 13:21:20 | INFO     | backend.agents.db_agent:_get_schema_string:202 - Loading DB schema for NL-to-SQL cache...
+2026-07-13 13:21:22 | INFO     | backend.agents.db_agent:_get_schema_string:262 - Schema loaded: 19 tables cached.
+2026-07-13 13:21:22 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-13 13:21:23 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-13 13:21:23 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-13 13:21:53 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-13 13:21:54 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-13 13:21:54 | INFO     | backend.agents.db_agent:_get_schema_string:202 - Loading DB schema for NL-to-SQL cache...
+2026-07-13 13:21:56 | INFO     | backend.agents.db_agent:_get_schema_string:262 - Schema loaded: 19 tables cached.
+2026-07-13 13:21:56 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-13 13:21:57 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-13 13:21:57 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-13 13:21:57 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-13 13:21:57 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-13 13:21:57 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-13 13:22:34 | INFO     | backend.services.session_service:create_session:46 - Created session: 1a44af8b-e695-4b56-841a-0a659ef3cb26 (chat)
+2026-07-13 13:22:39 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=1a44af8b-e695-4b56-841a-0a659ef3cb26, message_len=7
+2026-07-13 13:22:39 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-13 13:22:39 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:22:40 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:22:40 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=0ms, tokens=0, cost=$0.000000
+2026-07-13 13:22:40 | INFO     | backend.services.chat_orchestrator:_prepare_turn:244 - Fast path: Simple greeting (ZERO cost, ZERO tokens)
+2026-07-13 13:22:49 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=1a44af8b-e695-4b56-841a-0a659ef3cb26, message_len=24
+2026-07-13 13:22:57 | ERROR    | backend.services.openai_service:chat_completion:127 - OpenAI API error: Connection error.
+2026-07-13 13:22:57 | ERROR    | backend.services.preprocess_service:preprocess:59 - Preprocess failed, falling back to raw message: Connection error.
+2026-07-13 13:22:57 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-13 13:22:57 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:22:57 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:23:05 | ERROR    | backend.services.openai_service:chat_completion:127 - OpenAI API error: Connection error.
+2026-07-13 13:23:05 | ERROR    | backend.agents.base_agent:run:112 - Agent RouterAgent failed: Connection error.
+2026-07-13 13:23:05 | ERROR    | backend.services.chat_orchestrator:process_message_stream:923 - Streaming orchestration error: Router failed
+2026-07-13 13:23:13 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=1a44af8b-e695-4b56-841a-0a659ef3cb26, message_len=23
+2026-07-13 13:23:21 | ERROR    | backend.services.openai_service:chat_completion:127 - OpenAI API error: Connection error.
+2026-07-13 13:23:21 | ERROR    | backend.services.preprocess_service:preprocess:59 - Preprocess failed, falling back to raw message: Connection error.
+2026-07-13 13:23:21 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-13 13:23:21 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:23:21 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:23:29 | ERROR    | backend.services.openai_service:chat_completion:127 - OpenAI API error: Connection error.
+2026-07-13 13:23:29 | ERROR    | backend.agents.base_agent:run:112 - Agent RouterAgent failed: Connection error.
+2026-07-13 13:23:29 | ERROR    | backend.services.chat_orchestrator:process_message_stream:923 - Streaming orchestration error: Router failed
+2026-07-13 13:24:17 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-13 13:24:18 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-13 13:24:18 | INFO     | backend.agents.db_agent:_get_schema_string:202 - Loading DB schema for NL-to-SQL cache...
+2026-07-13 13:24:20 | INFO     | backend.agents.db_agent:_get_schema_string:262 - Schema loaded: 19 tables cached.
+2026-07-13 13:24:20 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-13 13:24:21 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-13 13:24:21 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-13 13:24:21 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-13 13:24:21 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-13 13:24:21 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-13 13:24:47 | INFO     | backend.services.session_service:create_session:46 - Created session: 57cd830c-31a7-4a96-a6ab-b27a04205f17 (chat)
+2026-07-13 13:24:47 | INFO     | backend.api.routes.chat:send_message:34 - Chat request: session=57cd830c-31a7-4a96-a6ab-b27a04205f17, message_len=23
+2026-07-13 13:24:47 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-13 13:24:47 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:24:48 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:24:55 | ERROR    | backend.services.openai_service:chat_completion:127 - OpenAI API error: Connection error.
+2026-07-13 13:24:55 | ERROR    | backend.agents.base_agent:run:112 - Agent RouterAgent failed: Connection error.
+2026-07-13 13:24:55 | ERROR    | backend.services.chat_orchestrator:process_message:660 - Chat orchestration error: Router failed
+2026-07-13 13:24:55 | ERROR    | backend.api.routes.chat:send_message:63 - Chat endpoint error: 1 validation error for ChatMessageResponse
+message_id
+  UUID version 4 expected [type=uuid_version, input_value=UUID('00000000-0000-0000-0000-000000000000'), input_type=UUID]
+    For further information visit https://errors.pydantic.dev/2.12/v/uuid_version
+2026-07-13 13:24:55 | ERROR    | backend.models.database:get_db:47 - Database session error: 500: Failed to process message: 1 validation error for ChatMessageResponse
+message_id
+  UUID version 4 expected [type=uuid_version, input_value=UUID('00000000-0000-0000-0000-000000000000'), input_type=UUID]
+    For further information visit https://errors.pydantic.dev/2.12/v/uuid_version
+2026-07-13 13:25:48 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-13 13:25:49 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-13 13:25:49 | INFO     | backend.agents.db_agent:_get_schema_string:202 - Loading DB schema for NL-to-SQL cache...
+2026-07-13 13:25:51 | INFO     | backend.agents.db_agent:_get_schema_string:262 - Schema loaded: 19 tables cached.
+2026-07-13 13:25:51 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-13 13:25:52 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-13 13:25:52 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-13 13:26:03 | INFO     | backend.services.session_service:create_session:46 - Created session: 8e96eb17-e41d-4bb9-b2e8-ab1ed5266437 (chat)
+2026-07-13 13:26:03 | INFO     | backend.api.routes.chat:send_message:34 - Chat request: session=8e96eb17-e41d-4bb9-b2e8-ab1ed5266437, message_len=23
+2026-07-13 13:26:04 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-13 13:26:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:26:04 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:26:06 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1081, cost=$0.000356
+2026-07-13 13:26:06 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2211ms, tokens=1081, cost=$0.000356
+2026-07-13 13:26:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:28:40 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-13 13:28:42 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-13 13:28:42 | INFO     | backend.agents.db_agent:_get_schema_string:202 - Loading DB schema for NL-to-SQL cache...
+2026-07-13 13:28:44 | INFO     | backend.agents.db_agent:_get_schema_string:262 - Schema loaded: 19 tables cached.
+2026-07-13 13:28:44 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-13 13:28:45 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-13 13:28:45 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-13 13:28:45 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-13 13:28:45 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-13 13:28:45 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-13 13:28:57 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=None, message_len=23
+2026-07-13 13:28:58 | INFO     | backend.services.session_service:create_session:46 - Created session: 753ebd09-de69-4fd2-b2a8-d392c213e104 (chat)
+2026-07-13 13:28:58 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-13 13:28:58 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:28:58 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:29:01 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1088, cost=$0.000364
+2026-07-13 13:29:01 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2256ms, tokens=1088, cost=$0.000364
+2026-07-13 13:29:01 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:29:09 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=None, message_len=23
+2026-07-13 13:29:09 | INFO     | backend.services.session_service:create_session:46 - Created session: 167b3d3f-c03a-4132-b8ea-15c92374b653 (chat)
+2026-07-13 13:29:09 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-13 13:29:09 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:29:10 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:29:12 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1087, cost=$0.000362
+2026-07-13 13:29:12 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2238ms, tokens=1087, cost=$0.000362
+2026-07-13 13:29:12 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped
+2026-07-13 13:29:32 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=None, message_len=23
+2026-07-13 13:29:32 | INFO     | backend.services.session_service:create_session:46 - Created session: f030b60e-70fd-4623-add3-0aea6477ee81 (chat)
+2026-07-13 13:29:32 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-13 13:29:32 | INFO     | backend.services.chat_orchestrator:_prepare_turn:134 - Detected language: tr
+2026-07-13 13:29:33 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-13 13:29:34 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1103, cost=$0.000382
+2026-07-13 13:29:34 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1768ms, tokens=1103, cost=$0.000382
+2026-07-13 13:29:35 | INFO     | backend.services.chat_orchestrator:_prepare_turn:225 - Router requested clarification; specialized agents skipped

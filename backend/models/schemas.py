@@ -20,7 +20,9 @@ class ChatMessageRequest(BaseModel):
 class ChatMessageResponse(BaseModel):
     """Response schema for chat message."""
     session_id: UUID4
-    message_id: UUID4
+    # Error responses can occur before an assistant message is persisted.
+    # Optional avoids fabricating an invalid all-zero UUID.
+    message_id: Optional[UUID4] = None
     content: str
     tokens_used: int
     cost_usd: float

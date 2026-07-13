@@ -46,7 +46,7 @@ async def send_message(
         # Convert to response model
         return ChatMessageResponse(
             session_id=UUID(result["session_id"]),
-            message_id=UUID(result["message_id"]) if result.get("message_id") else UUID("00000000-0000-0000-0000-000000000000"),
+            message_id=UUID(result["message_id"]) if result.get("message_id") else None,
             content=result["content"],
             tokens_used=result["tokens_used"],
             cost_usd=result["cost_usd"],
