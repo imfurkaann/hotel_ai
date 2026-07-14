@@ -1,6 +1,7 @@
 """Deterministic, evidence-only formatting for simple database answers."""
 from __future__ import annotations
 
+import ast
 import re
 from typing import Any, Dict, List, Optional
 
@@ -70,6 +71,33 @@ class EvidenceResponseFormatter:
         "tr": "Konaklamaya dahil",
         "en": "Included in the stay",
     }
+    # Shape produced by DatabaseAgent._deterministic_sql broad-menu queries.
+    _MENU_SUMMARY_FIELDS = {"venue_name", "category", "item_count", "examples"}
+    _MENU_HEADER = {
+        "tr": "**{venue}** menüsünde şu kategoriler bulunuyor:",
+        "en": "The **{venue}** menu offers the following categories:",
+    }
+    _MENU_ITEM_COUNT = {
+        "tr": "{count} çeşit",
+        "en": "{count} items",
+    }
+    _MENU_CATEGORIES_TR = {
+        "appetizers": "Başlangıçlar",
+        "starters": "Başlangıçlar",
+        "salads": "Salatalar",
+        "soups": "Çorbalar",
+        "mains": "Ana Yemekler",
+        "main courses": "Ana Yemekler",
+        "main_courses": "Ana Yemekler",
+        "desserts": "Tatlılar",
+        "beverages": "İçecekler",
+        "drinks": "İçecekler",
+        "soft drinks": "Meşrubatlar",
+        "hot drinks": "Sıcak İçecekler",
+        "cocktails": "Kokteyller",
+        "wines": "Şaraplar",
+        "beers": "Biralar",
+    }
 
     @classmethod
     def _value(cls, field: str, value: Any, language: str) -> str:
@@ -95,7 +123,15 @@ class EvidenceResponseFormatter:
             return cls._NOT_FOUND[language]
 
         rows: List[Dict[str, Any]] = response.get("data") or []
-        if not rows or len(rows) > 12:
+        if not rows:
+            return None
+
+        # Broad menu summaries render with a dedicated markdown template so the
+        # guest never sees raw column labels (still no model call involved).
+        if all(isinstance(row, dict) and set(row) == cls._MENU_SUMMARY_FIELDS for row in rows):
+            return cls._format_menu_summary(rows, language)
+
+        if len(rows) > 12:
             return None
 
         labels = cls._LABELS[language]
@@ -121,3 +157,49 @@ class EvidenceResponseFormatter:
             return None
         answer = rendered[0] if len(rendered) == 1 else "\n".join(f"- {item}" for item in rendered)
         return f"{answer}. {cls._HELP[language]}"
+
+    @classmethod
+    def _format_menu_summary(cls, rows: List[Dict[str, Any]], language: str) -> Optional[str]:
+        venue = str(rows[0].get("venue_name") or "").strip()
+        if not venue:
+            return None
+
+        lines = [cls._MENU_HEADER[language].format(venue=venue), ""]
+        for row in rows:
+            category = str(row.get("category") or "").strip()
+            if not category:
+                continue
+            if language == "tr":
+                label = cls._MENU_CATEGORIES_TR.get(category.casefold(), category.title())
+            else:
+                label = category.title()
+
+            line = f"- **{label}**"
+            count = row.get("item_count")
+            if count is not None:
+                line += f" ({cls._MENU_ITEM_COUNT[language].format(count=count)})"
+            examples = cls._as_string_list(row.get("examples"))
+            if examples:
+                more = isinstance(count, int) and count > len(examples)
+                line += ": " + ", ".join(examples) + ("…" if more else "")
+            lines.append(line)
+
+        if len(lines) <= 2:
+            return None
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @staticmethod
+    def _as_string_list(value: Any) -> List[str]:
+        """Normalize a DB array that may arrive as a list or its string repr."""
+        if isinstance(value, (list, tuple, set)):
+            return [str(item) for item in value]
+        text = str(value or "").strip()
+        if text.startswith("[") and text.endswith("]"):
+            try:
+                parsed = ast.literal_eval(text)
+                if isinstance(parsed, (list, tuple)):
+                    return [str(item) for item in parsed]
+            except (ValueError, SyntaxError):
+                pass
+        return [text] if text else []

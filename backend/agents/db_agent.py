@@ -733,6 +733,8 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
                     # Convert non-serializable types
                     if hasattr(val, "isoformat"):
                         record[col] = val.isoformat()
+                    elif isinstance(val, (list, tuple)):
+                        record[col] = [str(item) for item in val]
                     elif hasattr(val, "__str__") and not isinstance(val, (str, int, float, bool, type(None))):
                         record[col] = str(val)
                     else:

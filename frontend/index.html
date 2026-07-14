@@ -103,6 +103,15 @@
             word-wrap: break-word;
         }
 
+        .message-content .md-list {
+            margin: 6px 0;
+            padding-left: 20px;
+        }
+
+        .message-content .md-list li {
+            margin: 3px 0;
+        }
+
         .message.user .message-content {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
@@ -709,30 +718,43 @@
             return messageId;
         }
 
+        // Escape HTML first (XSS safety), then render the small markdown
+        // subset the backend emits: **bold**, "- " bullet lists, newlines.
+        function renderMarkdown(raw) {
+            const escaped = raw
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+
+            const html = [];
+            let inList = false;
+            for (const line of escaped.split('\n')) {
+                const item = line.match(/^\s*[-•]\s+(.*)$/);
+                if (item) {
+                    if (!inList) { html.push('<ul class="md-list">'); inList = true; }
+                    html.push(`<li>${item[1]}</li>`);
+                } else {
+                    if (inList) { html.push('</ul>'); inList = false; }
+                    html.push(line === '' ? '<br>' : `<div>${line}</div>`);
+                }
+            }
+            if (inList) html.push('</ul>');
+
+            return html.join('').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        }
+
         function appendToMessage(messageId, text) {
             const messageDiv = document.getElementById(messageId);
             if (!messageDiv) return;
             const textSpan = messageDiv.querySelector('.text-content');
-            
-            // Format newlines for HTML rendering
-            const formattedText = text.replace(/\n/g, '<br>');
-            
-            // Instead of textContent, we use innerHTML but be safe
-            // Let's just append to textContent or convert newlines safely
-            if (text === '\n') {
-                textSpan.innerHTML += '<br>';
-            } else {
-                // Escape simple HTML characters to prevent XSS but allow markdown-like structures if any, or just plain text
-                const escapedText = text
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;")
-                    .replace(/"/g, "&quot;")
-                    .replace(/'/g, "&#039;")
-                    .replace(/\n/g, "<br>");
-                textSpan.innerHTML += escapedText;
-            }
-            
+
+            // Accumulate the raw stream and re-render the whole message so
+            // markdown markers split across chunks still format correctly.
+            messageDiv.dataset.raw = (messageDiv.dataset.raw || '') + text;
+            textSpan.innerHTML = renderMarkdown(messageDiv.dataset.raw);
+
             const messagesDiv = document.getElementById('messages');
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
@@ -870,8 +892,8 @@
                 `;
             }
 
-            // Convert newlines in static messages safely
-            const formattedContent = content.replace(/\n/g, '<br>');
+            // Escape + render markdown for static messages too
+            const formattedContent = renderMarkdown(content);
 
             messageDiv.innerHTML = `
                 <div class="message-content">
