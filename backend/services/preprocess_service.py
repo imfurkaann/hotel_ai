@@ -13,6 +13,7 @@ The standalone query feeds the router, DB/doc agents and the semantic cache;
 the original message still goes to the GRM for tone/intent.
 """
 import json
+import re
 from typing import Dict, List
 
 from backend.services.language_detector import LanguageDetector
@@ -89,6 +90,10 @@ class PreprocessService:
    - Misafirin dilini ve niyetini koru; yeni bilgi ekleme, soruyu cevaplama.
    - Geçmişte geçen somut adları (yemek/menü/tesis adları) gerektiğinde sorguya taşı.
 2. language: SON mesajın dili (ISO 639-1: tr, en, de, ru, fr, ...).
+   - CRITICAL: If the assistant asked a choice and the guest replies with a short preference, convert it into a DECLARATIVE request. Never repeat or paraphrase the assistant's question.
+   - Example: cocktail request -> assistant asks alcoholic? -> guest says "alkollu" => "Bana alkollu bir kokteyl oner" (not "Alkollu mu istersiniz?").
+   - Accumulate prior guest constraints such as fruity, alcoholic, garden, now, or any/no-preference. Do not discard them.
+   - A venue/item the guest wants to discover is not missing input; preserve the discovery request.
 
 YALNIZCA şu JSON'u döndür: {"standalone_query": "...", "language": "xx"}"""
 
@@ -112,6 +117,25 @@ YALNIZCA şu JSON'u döndür: {"standalone_query": "...", "language": "xx"}"""
         result = json.loads(content)
         standalone = (result.get("standalone_query") or "").strip() or message
         language = (result.get("language") or "").strip().lower()
+        # Guard against role/polarity leakage on terse follow-up answers. Small
+        # models sometimes repeat the assistant's question instead of applying
+        # the guest's selection (e.g. "alkollu" -> "alkollu mu istersiniz?").
+        source_words = re.findall(r"\w+", message, flags=re.UNICODE)
+        source_is_short_choice = len(source_words) <= 3 and "?" not in message
+        leaked_question = (
+            standalone.rstrip().endswith("?")
+            or "ister misiniz" in standalone.casefold()
+            or "istiyor musunuz" in standalone.casefold()
+        )
+        standalone_words = re.findall(r"\w+", standalone, flags=re.UNICODE)
+        remained_fragment = len(standalone_words) <= 3 and standalone.casefold() == message.casefold()
+        if source_is_short_choice and (leaked_question or remained_fragment):
+            prior_user_turns = [
+                msg["content"].strip() for msg in context[-8:]
+                if msg.get("role") == "user" and msg.get("content", "").strip()
+            ]
+            standalone = " / ".join([*prior_user_turns[-4:], message])
+
         if len(language) != 2:
             language = await self.language_detector.detect_language(message)
 

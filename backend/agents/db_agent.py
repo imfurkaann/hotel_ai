@@ -651,6 +651,9 @@ KURALLAR:
 18. For recommendation_query, strictly use the guest's party, child ages, time and interests as filters. Do not add irrelevant results just to fill the answer.
 19. Never access operational data belonging to other guests, support tickets, feedback or orders.
 20. The live schema above is authoritative. Venue/table examples below are non-exhaustive; never exclude a new record merely because it is not listed in an example.
+21. DISCOVERY/RECOMMENDATION: A missing venue or item name is an OUTPUT, not required input. Search all relevant records and return verified options. Apply only preferences the guest actually supplied; do not require party/time/interests.
+22. COCKTAIL RECOMMENDATIONS: Query bar_menu_items and JOIN bars on bar_id. Return cocktail name, description/category, price_text and bar name. Never query only bars and never recommend a cocktail that was not returned by bar_menu_items.
+23. FOOD VENUE DISCOVERY: Search menu_items and room_service_items as relevant, JOIN restaurants for venue facts, and return all concise matching venue options so the guest can choose.
 
 🇹🇷 DİL VE EŞLEME KURALLARI:
 Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar menüleri çoğunlukla İNGİLİZCE; ana restoran (açık büfe) menü kayıtları çoğunlukla TÜRKÇE BÜYÜK HARF ("DANA BLANKET", "YAYLA ÇORBASI" gibi). Spesifik ürün ararken HEM Türkçe HEM İngilizce karşılığını OR ile ara (örn. çorba: `name ILIKE '%çorba%' OR name ILIKE '%soup%' OR category ILIKE '%corba%'`). Diğer eşlemeler:

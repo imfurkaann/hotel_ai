@@ -380,6 +380,33 @@ class ChatOrchestrator:
         if standalone_query and standalone_query != message:
             return f'{message}\n[Bağlamdan çözümlenmiş soru: "{standalone_query}"]'
         return message
+    @staticmethod
+    def _empty_database_answer(
+        intent: str, language: str, agent_responses: Dict[str, Any]
+    ) -> Optional[str]:
+        """Deterministically stop empty DB evidence becoming unrelated advice."""
+        if len(agent_responses) != 1 or "database" not in agent_responses:
+            return None
+        response = agent_responses["database"]
+        if response.get("error"):
+            return None
+        if response.get("data"):
+            return None
+
+        tr = {
+            "event_query": "\u015eu an devam eden do\u011frulanm\u0131\u015f bir etkinlik kayd\u0131 bulunmuyor.",
+            "bar_query": "\u0130ste\u011finize uyan do\u011frulanm\u0131\u015f bir bar veya i\u00e7ecek kayd\u0131 bulunamad\u0131.",
+            "restaurant_query": "\u0130ste\u011finize uyan do\u011frulanm\u0131\u015f bir restoran veya men\u00fc kayd\u0131 bulunamad\u0131.",
+        }
+        en = {
+            "event_query": "I couldn't find a verified event currently in progress.",
+            "bar_query": "I couldn't find a verified matching bar or drink record.",
+            "restaurant_query": "I couldn't find a verified matching restaurant or menu record.",
+        }
+        if language == "tr":
+            return tr.get(intent, "Bu bilgiyi mevcut otel verilerinde do\u011frulayamad\u0131m.")
+        return en.get(intent, "I couldn't verify this in the available hotel data.")
+
 
     def _should_cache(self, intent: str, agent_responses: Dict[str, Any]) -> bool:
         """
@@ -861,6 +888,48 @@ class ChatOrchestrator:
                 return
 
             agent_responses = prep["agent_responses"]
+
+            empty_answer = self._empty_database_answer(
+                intent, detected_language, agent_responses
+            )
+            if empty_answer is not None:
+                # Never let temporal restaurant/bar windows replace an empty
+                # event/menu lookup. Stream a grounded deterministic answer.
+                agent_tokens, agent_cost = self._agent_totals(agent_responses)
+                total_tokens = prep["tokens"] + agent_tokens
+                total_cost = prep["cost"] + agent_cost
+                latency_ms = int((time.time() - start_time) * 1000)
+                agents_used_list = ["router", *agent_responses.keys()]
+
+                assistant_msg = await SessionService.add_message(
+                    db=db,
+                    session_id=session_id,
+                    role="assistant",
+                    content=empty_answer,
+                    tokens_used=total_tokens,
+                    model_used="deterministic-db-empty",
+                    latency_ms=latency_ms,
+                    cost_usd=total_cost,
+                    metadata={
+                        "intent": intent,
+                        "confidence": prep["confidence"],
+                        "agents_used": agents_used_list,
+                    },
+                )
+                yield json.dumps(
+                    {"type": "token", "content": empty_answer}, ensure_ascii=False
+                ) + "\n"
+                yield json.dumps({
+                    "type": "final",
+                    "session_id": str(session_id),
+                    "message_id": str(assistant_msg.id),
+                    "tokens_used": total_tokens,
+                    "cost_usd": round(total_cost, 6),
+                    "latency_ms": latency_ms,
+                    "suggestions": [],
+                    "intent": intent,
+                }, ensure_ascii=False) + "\n"
+                return
 
             # Start streaming the final response (always using GRM for best quality)
             logger.info("Starting GRM streaming...")

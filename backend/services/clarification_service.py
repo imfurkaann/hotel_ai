@@ -158,6 +158,11 @@ class ClarificationService:
                     list(labels["menu_options"]), "menu scope is missing"
                 )
 
+        # Recommendations are discovery requests: query available records first.
+        # Missing preferences are optional unless a later transaction requires them.
+        if self._contains(text, self._RECOMMENDATION_PHRASES):
+            return None
+
         if self._contains(text, self._RECOMMENDATION_PHRASES) and len(text.split()) <= 7:
             return ClarificationDecision(
                 "recommendation_query", str(labels["recommendation"]),

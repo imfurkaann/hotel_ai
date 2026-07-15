@@ -17,7 +17,7 @@ from backend.utils.cost_tracker import calculate_cost
 
 
 @pytest.mark.asyncio
-async def test_router_uses_existing_call_to_request_clarification(monkeypatch):
+async def test_router_does_not_block_discovery_on_optional_preferences(monkeypatch):
     router = RouterAgent()
 
     async def fake_llm(**kwargs):
@@ -38,8 +38,9 @@ async def test_router_uses_existing_call_to_request_clarification(monkeypatch):
     monkeypatch.setattr(router, "_call_llm", fake_llm)
     result = await router.execute({"message": "Recommend an activity", "has_image": False})
 
-    assert result["needs_clarification"] is True
-    assert result["route_to"] == []
+    assert result["needs_clarification"] is False
+    assert result["clarification_question"] == ""
+    assert result["route_to"] == ["db"]
     assert result["intent"] == "recommendation_query"
 
 

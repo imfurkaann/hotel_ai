@@ -2,11 +2,14 @@
 Router Agent - Intent classification and routing.
 """
 from typing import Dict, Any, List
+from difflib import SequenceMatcher
 from backend.agents.base_agent import BaseAgent
 from backend.services.openai_service import openai_manager
 from backend.utils.temporal_context import hotel_now_line
 from backend.config import logger
 import json
+import re
+import unicodedata
 
 
 class RouterAgent(BaseAgent):
@@ -47,9 +50,72 @@ class RouterAgent(BaseAgent):
         "a la carte", "alacarte", "snack restaurant",
     )
 
+    @staticmethod
+    def _fold(text: str) -> str:
+        normalized = unicodedata.normalize("NFKD", (text or "").casefold())
+        return "".join(ch for ch in normalized if not unicodedata.combining(ch)).replace("\u0131", "i")
+
+    @classmethod
+    def _contains_approx(cls, text: str, targets: tuple[str, ...], threshold: float = 0.78) -> bool:
+        folded = cls._fold(text)
+        words = re.findall(r"[a-z0-9]+", folded)
+        return any(
+            target in folded
+            or any(SequenceMatcher(None, word, target).ratio() >= threshold for word in words)
+            for target in targets
+        )
+
+    @staticmethod
+    def _fast_result(intent: str, route_to: List[str], reasoning: str) -> Dict[str, Any]:
+        return {
+            "intent": intent, "confidence": 0.99, "route_to": route_to,
+            "reasoning": reasoning, "tokens_saved": True,
+            "needs_clarification": False, "clarification_question": "",
+            "missing_information": [],
+        }
+
+    @classmethod
+    def _is_answerable_discovery(cls, message: str) -> bool:
+        """Return true when the missing detail is naturally part of the answer."""
+        folded = cls._fold(message)
+        discovery_markers = (
+            "oner", "recommend", "suggest", "nerede", "where", "var mi",
+            "hangi", "what", "goster", "show", "bul", "find",
+        )
+        transaction_markers = (
+            "siparis", "order", "rezerv", "book", "ayir", "satin al",
+            "purchase", "gonder", "send",
+        )
+        return (
+            any(marker in folded for marker in discovery_markers)
+            and not any(marker in folded for marker in transaction_markers)
+        )
+
     @classmethod
     def _deterministic_route(cls, normalized_message: str) -> Dict[str, Any] | None:
         """Route only unmistakable domains; ambiguous text still uses the LLM."""
+        folded = cls._fold(normalized_message)
+
+        # Explainable everyday questions are complete even with typos.
+        has_how = cls._contains_approx(folded, ("nasil", "how"))
+        has_action = cls._contains_approx(
+            folded, ("oynanir", "yapilir", "calisir", "play", "work")
+        )
+        if has_how and has_action:
+            return cls._fast_result("general_question", ["grm"], "general how-to question")
+
+        # In discovery requests the item/venue is the answer, not required input.
+        if cls._contains_approx(folded, ("kokteyl", "cocktail")):
+            return cls._fast_result("bar_query", ["db"], "cocktail discovery")
+        if cls._contains_approx(folded, ("hamburger", "burger")):
+            return cls._fast_result("restaurant_query", ["db"], "food venue discovery")
+        if cls._contains_approx(folded, ("etkinlik", "aktivite", "event")):
+            return cls._fast_result("event_query", ["db"], "event discovery")
+        if cls._contains_approx(folded, ("dart",)):
+            return cls._fast_result("facility_query", ["db"], "hotel activity lookup")
+        if re.search(r"\b(bar|pub)\b", folded):
+            return cls._fast_result("bar_query", ["db"], "bar discovery")
+
         if any(term in normalized_message for term in cls._FAST_RESTAURANT_TERMS):
             return {
                 "intent": "restaurant_query",
@@ -99,6 +165,10 @@ KURALLAR:
 - Hamam, sauna, buhar odası, masaj, plaj havlusu alma yeri veya su sporları kiralama gibi soruları `facility_query` veya `service_query` olarak sınıflandır ve `db` agent'ına yönlendir.
 - Odaya bebek yatağı, ekstra yastık, ütü, çamaşır yıkama gibi servis sorularını `service_query` olarak sınıflandır ve `db` agent'ına yönlendir.
 - En yakın eczane, market, taksi, ATM, otobüs durağı, hastane veya çevredeki gezilecek yerler (Kemer Marina, Phaselis vb.) sorularını `facility_query` olarak sınıflandır (otel yakın çevre rehberi veritabanındadır); `web_search` SEÇME.
+- PRIORITY: Discovery questions are answerable without a chosen venue/item. For requests like "where can I eat a burger", "recommend a cocktail", or "any event now", query DB and present verified options. The venue/item is OUTPUT, never a required user input.
+- PRIORITY: Explicit indifference ("herhangi", "fark etmez", "anything") completes the preference; never ask it again.
+- PRIORITY: General how-to questions ("dart nasil oynanir") are general_question and need a direct explanation, not hotel location/time clarification.
+- Tolerate spelling mistakes and conversational fragments. Ask only when a safe answer or action is genuinely impossible.
 - Belirsiz bir isteği tahmin ederek cevaplama. Şu durumlarda needs_clarification=true yap ve tam olarak misafirin SON mesajının dilinde TEK, kısa, hedefli soru yaz:
   * Menü kapsamı belli değilse hangi restoran/bar/oda servisi ve gerekiyorsa hangi öğün olduğunu sor.
   * Kişisel öneride grup/çocuk yaşı, zaman veya ilgi alanı eksikse yalnız eksik tercihleri sor.
@@ -217,6 +287,14 @@ KURALLAR:
                 missing_information = []
             if needs_clarification and not clarification_question:
                 needs_clarification = False
+            if needs_clarification and self._is_answerable_discovery(message):
+                logger.info(
+                    "Suppressing unnecessary clarification for answerable discovery request"
+                )
+                needs_clarification = False
+                clarification_question = ""
+                missing_information = []
+
             
             # Map intent to agents (ONLY the necessary agents, no extra GRM)
             route_map = {
