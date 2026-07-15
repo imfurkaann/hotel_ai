@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     DATABASE_POOL_SIZE: int = 20
     DATABASE_MAX_OVERFLOW: int = 10
+    DB_SCHEMA_CACHE_TTL_SECONDS: int = 60
+    DB_SCHEMA_MAX_TABLES_PER_QUERY: int = 12
     
     # External API Keys & Secrets
     JWT_SECRET: str = ""

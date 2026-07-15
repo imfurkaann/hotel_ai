@@ -9,9 +9,9 @@ Restaurant/meal hours are loaded from the `restaurants` table ONCE per process
 (same pattern as the DB agent's schema cache) and reused afterwards, so this
 adds zero LLM cost and only a single DB query for the process lifetime.
 """
-from datetime import datetime, time
+from datetime import datetime, time, timedelta, timezone, tzinfo
 from typing import Dict, List, Optional
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import text
 
@@ -19,6 +19,7 @@ from backend.config import settings, logger
 
 # Cached service windows: [{"name": str, "open": time, "close": time}, ...]
 _HOURS_CACHE: Optional[List[Dict]] = None
+_HOTEL_TZ: Optional[tzinfo] = None
 
 # Fallback if the restaurants table is empty or unreachable at startup
 _FALLBACK_HOURS: List[Dict] = [
@@ -34,9 +35,31 @@ _TR_DAYS = {
 }
 
 
+def hotel_timezone() -> tzinfo:
+    """Resolve the hotel zone without allowing missing tzdata to crash chat."""
+    global _HOTEL_TZ
+    if _HOTEL_TZ is not None:
+        return _HOTEL_TZ
+
+    try:
+        _HOTEL_TZ = ZoneInfo(settings.HOTEL_TIMEZONE)
+    except (ZoneInfoNotFoundError, ModuleNotFoundError):
+        if settings.HOTEL_TIMEZONE == "Europe/Istanbul":
+            # Turkey has used permanent UTC+03:00 since 2016.
+            _HOTEL_TZ = timezone(timedelta(hours=3), name="Europe/Istanbul-fallback")
+        else:
+            _HOTEL_TZ = timezone.utc
+        logger.warning(
+            "Timezone data for {} is unavailable; using {}.",
+            settings.HOTEL_TIMEZONE,
+            _HOTEL_TZ,
+        )
+    return _HOTEL_TZ
+
+
 def hotel_now() -> datetime:
     """Current datetime in the hotel's local timezone."""
-    return datetime.now(ZoneInfo(settings.HOTEL_TIMEZONE))
+    return datetime.now(hotel_timezone())
 
 
 def hotel_now_line(now: Optional[datetime] = None) -> str:
