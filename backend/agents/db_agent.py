@@ -11,8 +11,11 @@ Architecture:
 """
 from typing import Dict, Any, List, Optional
 from datetime import datetime
+import asyncio
 import json
 import re
+import time
+import unicodedata
 
 from sqlalchemy import text, inspect
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +24,7 @@ from backend.agents.base_agent import BaseAgent
 from backend.models.database import AsyncSessionLocal, engine
 from backend.services.hotel_data_catalog import GUEST_TABLES, PRIVATE_TABLES, INTENT_TABLES, RESERVATION_SAFE_COLUMNS
 from backend.utils.temporal_context import hotel_now, build_temporal_context
+from backend.config import settings
 from backend.config.logging import logger
 
 
@@ -37,9 +41,15 @@ BLOCKED_TABLES = PRIVATE_TABLES
 ALLOWED_TABLES = GUEST_TABLES
 
 # ---------------------------------------------------------------------------
-# Schema Cache (loaded once, refreshed if empty)
+# Live schema cache (short TTL, force-refreshed after SQL errors)
 # ---------------------------------------------------------------------------
 _SCHEMA_CACHE: Optional[str] = None   # Human-readable schema string for LLM prompt
+_SCHEMA_TABLES: frozenset[str] = frozenset()
+_SCHEMA_COLUMNS: Dict[str, frozenset[str]] = {}
+_SCHEMA_NEIGHBORS: Dict[str, frozenset[str]] = {}
+_SCHEMA_LAST_REFRESH: float = 0.0
+_SCHEMA_LOCK = asyncio.Lock()
+_SCHEMA_REFRESH_TASK: Optional[asyncio.Task] = None
 
 
 class DatabaseAgent(BaseAgent):
@@ -78,8 +88,12 @@ class DatabaseAgent(BaseAgent):
             total_tokens = 0
             total_cost = 0.0
 
+            # Common path is a memory-only TTL check. New tables and columns
+            # become available automatically without restarting the service.
+            await self._get_schema_string()
+
             # 1. Use a verified plan for high-confidence catalog facts.
-            needed_tables = self._get_needed_tables(user_message, intent)
+            needed_tables = self._select_relevant_tables(user_message, intent)
             schema_str = None
             sql = self._deterministic_sql(user_message, intent, resolved_venue)
             if sql:
@@ -108,6 +122,11 @@ class DatabaseAgent(BaseAgent):
                 # Retry: tell the LLM about the error after loading live schema.
                 if schema_str is None:
                     schema_str = await self._get_filtered_schema_string(needed_tables)
+                # A migration may have landed after the cached schema was read.
+                # Refresh once before retrying so schema changes are immediate.
+                await self._get_schema_string(force_refresh=True)
+                needed_tables = self._select_relevant_tables(user_message, intent)
+                schema_str = await self._get_filtered_schema_string(needed_tables)
                 retry_result = await self._generate_sql(
                     user_message, schema_str, previous_sql=sql, error=exec_error, needed_tables=needed_tables
                 )
@@ -222,7 +241,7 @@ class DatabaseAgent(BaseAgent):
     # -----------------------------------------------------------------------
     # Schema discovery (cached)
     # -----------------------------------------------------------------------
-    async def _get_schema_string(self) -> str:
+    async def _get_static_schema_string(self) -> str:
         """
         Returns a compact human-readable DB schema string for the LLM prompt.
         Result is cached for the lifetime of the process.
@@ -293,6 +312,146 @@ class DatabaseAgent(BaseAgent):
         _SCHEMA_CACHE = "\n".join(schema_lines) or "NO GUEST-FACING TABLES ARE AVAILABLE"
         logger.info(f"Schema loaded: {len(schema_lines)} tables cached.")
         return _SCHEMA_CACHE
+    async def _get_schema_string(self, force_refresh: bool = False) -> str:
+        """Return a briefly cached schema for every live business table.
+
+        Operational/security tables stay blocked. The TTL keeps normal turns
+        memory-only while allowing migrations to appear without a deployment.
+        """
+        global _SCHEMA_CACHE, _SCHEMA_TABLES, _SCHEMA_COLUMNS
+        global _SCHEMA_NEIGHBORS, _SCHEMA_LAST_REFRESH, _SCHEMA_REFRESH_TASK
+
+        cache_age = time.monotonic() - _SCHEMA_LAST_REFRESH
+        if (
+            not force_refresh
+            and _SCHEMA_CACHE
+            and cache_age < settings.DB_SCHEMA_CACHE_TTL_SECONDS
+        ):
+            return _SCHEMA_CACHE
+
+        if not force_refresh and _SCHEMA_CACHE:
+            # Serve the known schema immediately and refresh in the background.
+            # A user request never waits merely because the TTL expired.
+            if _SCHEMA_REFRESH_TASK is None or _SCHEMA_REFRESH_TASK.done():
+                _SCHEMA_REFRESH_TASK = asyncio.create_task(
+                    self._get_schema_string(force_refresh=True)
+                )
+            return _SCHEMA_CACHE
+        async with _SCHEMA_LOCK:
+            cache_age = time.monotonic() - _SCHEMA_LAST_REFRESH
+            if (
+                not force_refresh
+                and _SCHEMA_CACHE
+                and cache_age < settings.DB_SCHEMA_CACHE_TTL_SECONDS
+            ):
+                return _SCHEMA_CACHE
+
+            logger.info("Refreshing live database schema...")
+
+            def inspect_live_schema(sync_connection):
+                inspector = inspect(sync_connection)
+                tables = [
+                    table for table in sorted(inspector.get_table_names())
+                    if table not in BLOCKED_TABLES
+                ]
+                columns = []
+                foreign_keys = []
+                for table in tables:
+                    for column in inspector.get_columns(table):
+                        columns.append((
+                            table,
+                            column["name"],
+                            str(column["type"]).lower(),
+                        ))
+                    for foreign_key in inspector.get_foreign_keys(table):
+                        target = foreign_key.get("referred_table")
+                        if target and target in tables:
+                            foreign_keys.append((table, target))
+                return tables, columns, foreign_keys
+
+            async with engine.connect() as connection:
+                if connection.dialect.name == "postgresql":
+                    column_result = await connection.execute(text("""
+                        SELECT table_name, column_name, data_type
+                        FROM information_schema.columns
+                        WHERE table_schema = current_schema()
+                        ORDER BY table_name, ordinal_position
+                    """))
+                    raw_columns = list(column_result)
+                    tables = sorted({
+                        row.table_name for row in raw_columns
+                        if row.table_name not in BLOCKED_TABLES
+                    })
+                    rows = [
+                        (row.table_name, row.column_name, row.data_type)
+                        for row in raw_columns
+                        if row.table_name in tables
+                    ]
+                    foreign_key_result = await connection.execute(text("""
+                        SELECT tc.table_name AS source_table,
+                               ccu.table_name AS target_table
+                        FROM information_schema.table_constraints tc
+                        JOIN information_schema.constraint_column_usage ccu
+                          ON ccu.constraint_name = tc.constraint_name
+                         AND ccu.constraint_schema = tc.constraint_schema
+                        WHERE tc.constraint_type = 'FOREIGN KEY'
+                          AND tc.table_schema = current_schema()
+                    """))
+                    foreign_keys = [
+                        (row.source_table, row.target_table)
+                        for row in foreign_key_result
+                        if row.source_table in tables and row.target_table in tables
+                    ]
+                else:
+                    tables, rows, foreign_keys = await connection.run_sync(inspect_live_schema)
+                def inspect_live_schema(_sync_connection):
+                    return tables, rows, foreign_keys
+                tables, rows, foreign_keys = await connection.run_sync(inspect_live_schema)
+
+            formatted: Dict[str, List[str]] = {table: [] for table in tables}
+            columns_by_table: Dict[str, set[str]] = {table: set() for table in tables}
+            for table, column, dtype in rows:
+                simple_type = (
+                    dtype.replace("character varying", "text")
+                         .replace("timestamp without time zone", "timestamp")
+                         .replace("time without time zone", "time")
+                         .replace("double precision", "float")
+                         .replace("boolean", "bool")
+                )
+                formatted[table].append(f"{column}:{simple_type}")
+                columns_by_table[table].add(column)
+
+            neighbors: Dict[str, set[str]] = {table: set() for table in tables}
+            for source, target in foreign_keys:
+                neighbors[source].add(target)
+                neighbors[target].add(source)
+
+            _SCHEMA_CACHE = "\n".join(
+                f"{table}({', '.join(formatted[table])})" for table in tables
+            ) or "NO BUSINESS TABLES ARE AVAILABLE"
+            _SCHEMA_TABLES = frozenset(tables)
+            _SCHEMA_COLUMNS = {
+                table: frozenset(columns)
+                for table, columns in columns_by_table.items()
+            }
+            _SCHEMA_NEIGHBORS = {
+                table: frozenset(related)
+                for table, related in neighbors.items()
+            }
+            _SCHEMA_LAST_REFRESH = time.monotonic()
+            logger.info(
+                "Live schema cached: {} business tables ({} protected excluded).",
+                len(_SCHEMA_TABLES),
+                len(BLOCKED_TABLES),
+            )
+            return _SCHEMA_CACHE
+
+    @staticmethod
+    def _search_tokens(value: str) -> set[str]:
+        normalized = unicodedata.normalize("NFKD", (value or "").casefold())
+        plain = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+        return {token for token in re.findall(r"[a-z0-9]+", plain) if len(token) >= 3}
+
 
     def _get_needed_tables(self, user_message: str, intent: Optional[str] = None) -> set[str]:
         """
@@ -383,6 +542,64 @@ class DatabaseAgent(BaseAgent):
             needed = set(ALLOWED_TABLES)
             
         return needed
+    def _select_relevant_tables(
+        self, user_message: str, intent: Optional[str] = None
+    ) -> set[str]:
+        """Select useful live tables locally, without another model call."""
+        accessible = set(_SCHEMA_TABLES or ALLOWED_TABLES) - set(BLOCKED_TABLES)
+        known_candidates = self._get_needed_tables(user_message, intent) & accessible
+        query_tokens = self._search_tokens(user_message)
+        scored = []
+
+        for table in accessible:
+            schema_tokens = self._search_tokens(
+                table + " " + " ".join(_SCHEMA_COLUMNS.get(table, ()))
+            )
+            overlap = query_tokens & schema_tokens
+            if not overlap:
+                continue
+            table_tokens = self._search_tokens(table)
+            score = (3 * len(overlap & table_tokens)) + len(overlap)
+            scored.append((score, table))
+
+        scored.sort(key=lambda item: (-item[0], item[1]))
+        dynamic_candidates = [table for _, table in scored]
+        newly_discovered = sorted(accessible - set(GUEST_TABLES))
+
+        # Prefer live lexical matches, preserve the fast intent map, then add
+        # direct FK neighbors so joins remain possible.
+        ordered = []
+        for table in dynamic_candidates:
+            if table not in ordered:
+                ordered.append(table)
+        for table in newly_discovered:
+            if table not in ordered:
+                ordered.append(table)
+        for table in INTENT_TABLES.get(intent, ()) if intent else ():
+            if table in known_candidates and table not in ordered:
+                ordered.append(table)
+        for table in sorted(known_candidates):
+            if table not in ordered:
+                ordered.append(table)
+
+        if not ordered:
+            ordered.extend(sorted(accessible))
+
+        related = []
+        for table in ordered:
+            for neighbor in sorted(_SCHEMA_NEIGHBORS.get(table, ())):
+                if neighbor in accessible and neighbor not in ordered and neighbor not in related:
+                    related.append(neighbor)
+        ordered.extend(related)
+
+        selected = set(ordered[:settings.DB_SCHEMA_MAX_TABLES_PER_QUERY])
+        logger.info(
+            "Schema selector chose {}/{} tables: {}",
+            len(selected),
+            len(accessible),
+            sorted(selected),
+        )
+        return selected
 
     async def _get_filtered_schema_string(self, needed_tables: set[str]) -> str:
         """
@@ -433,6 +650,7 @@ KURALLAR:
 17. Read reservations only when BOTH reservation_code and surname filters are present. NEVER select email, phone or notes.
 18. For recommendation_query, strictly use the guest's party, child ages, time and interests as filters. Do not add irrelevant results just to fill the answer.
 19. Never access operational data belonging to other guests, support tickets, feedback or orders.
+20. The live schema above is authoritative. Venue/table examples below are non-exhaustive; never exclude a new record merely because it is not listed in an example.
 
 🇹🇷 DİL VE EŞLEME KURALLARI:
 Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar menüleri çoğunlukla İNGİLİZCE; ana restoran (açık büfe) menü kayıtları çoğunlukla TÜRKÇE BÜYÜK HARF ("DANA BLANKET", "YAYLA ÇORBASI" gibi). Spesifik ürün ararken HEM Türkçe HEM İngilizce karşılığını OR ile ara (örn. çorba: `name ILIKE '%çorba%' OR name ILIKE '%soup%' OR category ILIKE '%corba%'`). Diğer eşlemeler:
@@ -585,7 +803,7 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
         day_name = now.strftime("%A")  # e.g. "Wednesday"
 
         if needed_tables is None:
-            needed_tables = set(ALLOWED_TABLES)
+            needed_tables = set(_SCHEMA_TABLES or ALLOWED_TABLES)
 
         system_prompt = self._create_system_prompt(schema_str, needed_tables, today, day_name)
 
@@ -671,7 +889,8 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
             match.split(".")[-1].strip('"').lower()
             for match in re.findall(r'\b(?:FROM|JOIN)\s+([\w."]+)', cleaned, flags=re.IGNORECASE)
         }
-        unknown_tables = referenced_tables - set(ALLOWED_TABLES)
+        accessible_tables = set(_SCHEMA_TABLES or ALLOWED_TABLES) - set(BLOCKED_TABLES)
+        unknown_tables = referenced_tables - accessible_tables
         if unknown_tables:
             return False, f"Table is not guest-accessible: {sorted(unknown_tables)[0]}"
 
