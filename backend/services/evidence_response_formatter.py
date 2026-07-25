@@ -147,6 +147,9 @@ class EvidenceResponseFormatter:
         if all(isinstance(row, dict) and set(row) == cls._MENU_SUMMARY_FIELDS for row in rows):
             return cls._format_menu_summary(rows, language)
 
+        if response.get("query_mode") == "locations":
+            return cls._format_catalog_locations(rows, language)
+
         row_limit = 30 if response.get("query_intent") == "catalog_lookup" else 12
         if len(rows) > row_limit:
             return None
@@ -180,6 +183,23 @@ class EvidenceResponseFormatter:
             }[language]
             return f"{intro}\n{answer}\n{cls._HELP[language]}"
         return f"{answer}. {cls._HELP[language]}"
+
+    @classmethod
+    def _format_catalog_locations(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> Optional[str]:
+        venues = []
+        for row in rows:
+            venue = str(row.get("venue") or "").strip()
+            if venue and venue not in venues:
+                venues.append(venue)
+        if not venues:
+            return None
+        header = {
+            "tr": "Aradığınız ürünün bulunduğu doğrulanmış yerler:",
+            "en": "Verified locations where the requested item is available:",
+        }[language]
+        return "\n".join((header, *(f"- {venue}" for venue in venues)))
 
     @classmethod
     def _format_menu_summary(cls, rows: List[Dict[str, Any]], language: str) -> Optional[str]:

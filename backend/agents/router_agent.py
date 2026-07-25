@@ -96,11 +96,7 @@ class RouterAgent(BaseAgent):
     def _is_catalog_lookup(cls, message: str) -> bool:
         """Recognize generic existence lookups without knowing the entity name."""
         folded = cls._fold(message)
-        if (
-            re.search(r"\b(?:bar|pub)(?:da|de|dan|den)?\b", folded)
-            or any(term in folded for term in cls._FAST_RESTAURANT_TERMS)
-        ):
-            return False
+
         if any(term in folded for term in (
             "rezerv", "reservation", "booking", "siparis", "order",
             "satin al", "purchase",
@@ -121,6 +117,10 @@ class RouterAgent(BaseAgent):
             r"\bhakkinda (?:bilgi|detay)\b",
             r"\bwhat does .+ contain\b",
             r"\b(?:ingredient|ingredients|tell me about)\b",
+            r"\b(?:hangi|hangileri|neler)\b",
+            r"\b(?:listele|say|isimleri|adlari)\b",
+            r"\bnerede\b",
+            r"\bwhere (?:can|could|do|is|are|to)\b",
         )
         if not any(re.search(pattern, folded) for pattern in lookup_markers):
             return False
@@ -134,12 +134,26 @@ class RouterAgent(BaseAgent):
             "ne", "iceriyor", "icerigi", "icinde", "hakkinda", "bilgi",
             "detay", "what", "does", "contain", "contains", "ingredient",
             "ingredients", "tell", "me", "about",
+            "hangi", "hangileri", "neler", "listele", "say", "isimleri",
+            "adlari", "marka", "markalar", "markalari", "cesit", "cesitler",
+            "cesitleri", "adet", "tane", "secenek", "secenekler",
+            "nerede", "where", "can", "could", "to", "get", "find",
+            "icebilirim", "icilir", "bulabilirim", "bulunur",
         }
         candidates = [
             word for word in re.findall(r"[a-z0-9&]+", folded)
-            if word not in ignored and (len(word) >= 2 or "&" in word)
+            if (
+                word not in ignored
+                and not re.fullmatch(r"[a-z0-9]+bar(?:da|de|dan|den)", word)
+                and (len(word) >= 2 or "&" in word)
+            )
         ]
         return bool(candidates)
+
+    @classmethod
+    def is_catalog_lookup(cls, message: str) -> bool:
+        """Public predicate shared by orchestration and deterministic routing."""
+        return cls._is_catalog_lookup(message)
 
     @classmethod
     def _deterministic_route(cls, normalized_message: str) -> Dict[str, Any] | None:
@@ -155,18 +169,19 @@ class RouterAgent(BaseAgent):
             return cls._fast_result("general_question", ["grm"], "general how-to question")
         if cls._contains_approx(folded, ("dart",)):
             return cls._fast_result("facility_query", ["db"], "hotel activity lookup")
-        if cls._is_catalog_lookup(folded):
-            return cls._fast_result(
-                "catalog_query", ["db"], "generic hotel catalog lookup"
-            )
 
         # In discovery requests the item/venue is the answer, not required input.
+        # Known domains take precedence over the generic cross-domain catalog.
         if cls._contains_approx(folded, ("kokteyl", "cocktail")):
             return cls._fast_result("bar_query", ["db"], "cocktail discovery")
         if cls._contains_approx(folded, ("hamburger", "burger")):
             return cls._fast_result("restaurant_query", ["db"], "food venue discovery")
         if cls._contains_approx(folded, ("etkinlik", "aktivite", "event")):
             return cls._fast_result("event_query", ["db"], "event discovery")
+        if cls._is_catalog_lookup(folded):
+            return cls._fast_result(
+                "catalog_query", ["db"], "generic hotel catalog lookup"
+            )
         if re.search(r"\b(?:bar|pub)(?:da|de|dan|den)?\b", folded):
             return cls._fast_result("bar_query", ["db"], "bar discovery")
 

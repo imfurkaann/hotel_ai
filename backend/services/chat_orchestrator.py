@@ -204,7 +204,12 @@ class ChatOrchestrator:
 
         # A live catalog match is stronger and cheaper than probabilistic routing.
         if venue:
-            resolved_intent = "restaurant_query" if venue.kind == "restaurant" else "bar_query"
+            if venue.kind == "bar" and self.router.is_catalog_lookup(standalone_query):
+                resolved_intent = "catalog_query"
+            else:
+                resolved_intent = (
+                    "restaurant_query" if venue.kind == "restaurant" else "bar_query"
+                )
             router_result = {
                 "success": True,
                 "result": {

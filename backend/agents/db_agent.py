@@ -98,7 +98,12 @@ class DatabaseAgent(BaseAgent):
             if intent == "catalog_query":
                 catalog_terms = self._catalog_search_terms(user_message)
                 if catalog_terms:
-                    catalog_sql, catalog_params = self._catalog_search_sql(catalog_terms)
+                    source_types = self._catalog_source_types(
+                        user_message, resolved_venue
+                    )
+                    catalog_sql, catalog_params = self._catalog_search_sql(
+                        catalog_terms, resolved_venue, source_types
+                    )
                     catalog_data, catalog_error = await self._execute_sql(
                         catalog_sql, catalog_params
                     )
@@ -116,6 +121,7 @@ class DatabaseAgent(BaseAgent):
                             "agent": self.agent_name,
                             "query_intent": "catalog_lookup",
                             "intent": "catalog_lookup",
+                            "query_mode": self._catalog_query_mode(user_message),
                             "sql": catalog_sql,
                             "query_terms": list(catalog_terms),
                             "data": data,
@@ -412,6 +418,22 @@ class DatabaseAgent(BaseAgent):
             "ne", "neler", "nedir", "iceriyor", "icerigi", "hakkinda", "bilgi",
             "detay", "what", "does", "contain", "contains", "ingredient",
             "ingredients", "tell", "me", "about",
+            "marka", "markalar", "markalari", "cesit", "cesitler", "cesitleri",
+            "adet", "tane", "secenek", "secenekler", "seceneklerin",
+            "tum", "tamami", "ad", "adi", "adlari", "isim", "isimleri",
+            "eksiksiz", "listele", "say", "nerede", "icebilirim", "icilir",
+            "bulabilirim", "bulunur", "where", "can", "could", "find", "get",
+            "all", "names", "brands", "brand", "kapsamdaki",
+        }
+        aliases = {
+            "viski": "whisk",
+            "viskiler": "whisk",
+            "viskileri": "whisk",
+            "whisky": "whisk",
+            "whiskey": "whisk",
+            "votka": "vodka",
+            "cin": "gin",
+            "rom": "rum",
         }
         terms = []
         for word in words:
@@ -419,33 +441,126 @@ class DatabaseAgent(BaseAgent):
             folded_word = "".join(
                 char for char in decomposed if not unicodedata.combining(char)
             ).replace("\u0131", "i")
-            if folded_word in ignored or (len(word) < 2 and "&" not in word):
+            if (
+                folded_word in ignored
+                or re.fullmatch(r"[a-z0-9]+bar(?:da|de|dan|den)", folded_word)
+                or re.fullmatch(
+                    r"(?:bar|pub)(?:lar|ler|larda|lerde|lardan|lerden|da|de|dan|den)?",
+                    folded_word,
+                )
+                or re.fullmatch(
+                    r"(?:marka|cesit|secenek|isim|ad)"
+                    r"(?:lar|ler|lari|leri|larini|lerini|in|nin|nın|larin|lerin)?",
+                    folded_word,
+                )
+                or (len(word) < 2 and "&" not in word)
+            ):
                 continue
-            if word not in terms:
-                terms.append(word)
+            search_term = aliases.get(folded_word, word)
+            if search_term not in terms:
+                terms.append(search_term)
         return tuple(terms[:8])
 
     @staticmethod
-    def _catalog_search_sql(terms: tuple[str, ...]) -> tuple[str, Dict[str, str]]:
+    def _catalog_query_mode(user_message: str) -> str:
+        """Describe how verified catalog rows should be presented to the guest."""
+        normalized = unicodedata.normalize("NFKD", (user_message or "").casefold())
+        folded = "".join(
+            char for char in normalized if not unicodedata.combining(char)
+        ).replace("\u0131", "i")
+        folded = re.sub(r"[^a-z0-9]+", " ", folded).strip()
+        if re.search(
+            r"\b(?:nerede|hangi bar|barlarda|barlerde|where|icebilirim|icilir|bulabilirim)\b",
+            folded,
+        ):
+            return "locations"
+        if re.search(
+            r"\b(?:hangi|hangileri|neler|listele|say|isimleri|adlari|cesit)\b",
+            folded,
+        ):
+            return "list"
+        return "lookup"
+
+    @staticmethod
+    def _catalog_source_types(
+        user_message: str,
+        resolved_venue: Optional[Dict[str, str]] = None,
+    ) -> tuple[str, ...]:
+        """Restrict catalog searches only when the guest names a clear domain."""
+        if resolved_venue and resolved_venue.get("kind") == "bar":
+            return ("bar_menu",)
+
+        normalized = unicodedata.normalize("NFKD", (user_message or "").casefold())
+        folded = "".join(
+            char for char in normalized if not unicodedata.combining(char)
+        ).replace("\u0131", "i")
+        folded = re.sub(r"[^a-z0-9]+", " ", folded).strip()
+        asks_bar = bool(re.search(
+            r"\b(?:hangi\s+bar|barlarda|barlerde|which\s+bar|bars?)\b",
+            folded,
+        ))
+        asks_location = bool(re.search(
+            r"\b(?:nerede|where|icebilirim|icilir)\b",
+            folded,
+        ))
+        is_beverage = bool(re.search(
+            r"\b(?:icebilirim|icilir|drink|viski|whisk(?:y|ey)?|votka|vodka|"
+            r"cin|gin|rom|rum|bira|beer|sarap|wine|kokteyl|cocktail)\b",
+            folded,
+        ))
+        if asks_bar or (asks_location and is_beverage):
+            return ("bar_menu",)
+        return ()
+
+    @staticmethod
+    def _catalog_search_sql(
+        terms: tuple[str, ...],
+        resolved_venue: Optional[Dict[str, str]] = None,
+        source_types: tuple[str, ...] = (),
+    ) -> tuple[str, Dict[str, str]]:
         """Build one fixed cross-domain query; only values are parameterized."""
         clauses = []
         params = {}
         for index, term in enumerate(terms):
             exact_key = f"catalog_term_{index}"
             params[exact_key] = f"%{term}%"
-            if len(term) >= 7 and term.isalpha():
+            normalized_term = unicodedata.normalize("NFKD", term.casefold())
+            compact_term = "".join(
+                char for char in normalized_term
+                if not unicodedata.combining(char)
+            ).replace("\u0131", "i")
+            compact_term = re.sub(r"[^a-z0-9&]+", "", compact_term)
+            compact_key = f"catalog_compact_{index}"
+            params[compact_key] = f"%{compact_term}%"
+            if len(compact_term) >= 7 and compact_term.isalpha():
                 prefix_key = f"catalog_prefix_{index}"
                 suffix_key = f"catalog_suffix_{index}"
-                params[prefix_key] = f"%{term[:4]}%"
-                params[suffix_key] = f"%{term[-4:]}%"
+                params[prefix_key] = f"%{compact_term[:4]}%"
+                params[suffix_key] = f"%{compact_term[-4:]}%"
                 clauses.append(
                     f"(search_text ILIKE :{exact_key} OR "
-                    f"(search_text ILIKE :{prefix_key} AND "
-                    f"search_text ILIKE :{suffix_key}))"
+                    f"compact_search_text ILIKE :{compact_key} OR "
+                    f"(compact_search_text ILIKE :{prefix_key} AND "
+                    f"compact_search_text ILIKE :{suffix_key}))"
                 )
             else:
-                clauses.append(f"search_text ILIKE :{exact_key}")
+                clauses.append(
+                    f"(search_text ILIKE :{exact_key} OR "
+                    f"compact_search_text ILIKE :{compact_key})"
+                )
         where_clause = " AND ".join(clauses)
+        venue_clause = ""
+        if resolved_venue and resolved_venue.get("name"):
+            params["catalog_venue"] = resolved_venue["name"]
+            venue_clause = "\n  AND LOWER(venue) = LOWER(:catalog_venue)"
+        source_clause = ""
+        if source_types:
+            source_conditions = []
+            for index, source_type in enumerate(source_types):
+                key = f"catalog_source_{index}"
+                params[key] = source_type
+                source_conditions.append(f"source_type = :{key}")
+            source_clause = "\n  AND (" + " OR ".join(source_conditions) + ")"
         sql = f"""
 WITH catalog AS (
     SELECT 'restaurant_menu' AS source_type, r.name AS venue, mi.name,
@@ -506,12 +621,19 @@ WITH catalog AS (
     FROM bars b
 ), searchable AS (
     SELECT source_type, venue, name, description, category, price_text,
-           concat_ws(' ', venue, name, description, category) AS search_text
+           concat_ws(' ', venue, name, description, category) AS search_text,
+           regexp_replace(
+               translate(
+                   lower(concat_ws(' ', venue, name, description, category)),
+                   'çğıöşüñ', 'cgiosun'
+               ),
+               '[^a-z0-9]+', '', 'g'
+           ) AS compact_search_text
     FROM catalog
 )
 SELECT source_type, venue, name, description, category, price_text
 FROM searchable
-WHERE {where_clause}
+WHERE {where_clause}{venue_clause}{source_clause}
 ORDER BY venue, name
 LIMIT 30;
 """.strip()

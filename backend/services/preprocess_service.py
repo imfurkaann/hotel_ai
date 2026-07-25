@@ -14,6 +14,7 @@ the original message still goes to the GRM for tone/intent.
 """
 import json
 import re
+import unicodedata
 from typing import Dict, List
 
 from backend.services.language_detector import LanguageDetector
@@ -72,6 +73,44 @@ class PreprocessService:
             and (len(words) >= 3 or any(term in folded for term in intent_markers))
         )
 
+    @staticmethod
+    def _enumeration_followup_query(
+        message: str,
+        context: List[Dict[str, str]],
+    ) -> str | None:
+        """Resolve referential "list those N options" turns without an LLM."""
+        folded = unicodedata.normalize("NFKD", (message or "").casefold())
+        folded = "".join(ch for ch in folded if not unicodedata.combining(ch))
+        folded = folded.replace("\u0131", "i")
+        folded = re.sub(r"[^a-z0-9]+", " ", folded).strip()
+
+        has_reference = bool(re.search(
+            r"\b(?:bu|bunlar|bunlari|onlar|onlari|bahsettigin|soyledigin)\b",
+            folded,
+        ))
+        has_enumeration = bool(re.search(
+            r"\b(?:neler|nedir|hangileri|say|sayabilir|listele|listeleyebilir|"
+            r"isimleri|adlari|cesit|adet|tane|secenek)\b",
+            folded,
+        ))
+        if not (has_reference and has_enumeration):
+            return None
+
+        previous_user = next(
+            (
+                item.get("content", "").strip()
+                for item in reversed(context)
+                if item.get("role") == "user" and item.get("content", "").strip()
+            ),
+            "",
+        )
+        if not previous_user:
+            return None
+        return (
+            f"{previous_user}. "
+            "Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele."
+        )
+
     async def preprocess(
         self,
         message: str,
@@ -86,6 +125,20 @@ class PreprocessService:
                 "cost": float,
             }
         """
+        enumeration_query = self._enumeration_followup_query(message, context)
+        if enumeration_query:
+            language = await self.language_detector.detect_language(message)
+            logger.info(
+                f"Preprocess resolved enumeration follow-up: "
+                f"'{message[:60]}' -> '{enumeration_query[:100]}'"
+            )
+            return {
+                "standalone_query": enumeration_query,
+                "language": language,
+                "tokens_used": 0,
+                "cost": 0.0,
+            }
+
         # Fast path: first message of the session — nothing to condense,
         # heuristic language detection (LLM only as last-resort fallback).
         if not context or self._is_standalone_query(message):

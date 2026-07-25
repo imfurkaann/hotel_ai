@@ -8,6 +8,7 @@ CATALOG = [
     VenueMatch("a-la-carte-fish-a-la-carte", "Fish A-La-Carte", "restaurant"),
     VenueMatch("a-la-carte-steak-a-la-carte", "Steak A-La-Carte", "restaurant"),
     VenueMatch("irish-pub", "Irish Pub", "bar"),
+    VenueMatch("d-bar", "D Bar", "bar"),
 ]
 
 
@@ -55,3 +56,13 @@ def test_generic_menu_question_still_requires_clarification():
 
     assert decision is not None
     assert decision.missing_fields == ["venue", "meal"]
+
+def test_d_bar_turkish_suffix_and_compact_spellings_resolve_to_same_venue():
+    for question in (
+        "dbarda hangi viskiler var?",
+        "D barda hangi viskiler var?",
+        "D Bar'da hangi viskiler var?",
+    ):
+        match = VenueResolverService.resolve_from_catalog(question, CATALOG)
+        assert match is not None
+        assert match.id == "d-bar"
