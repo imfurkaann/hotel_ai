@@ -28,6 +28,50 @@ class PreprocessService:
         self.openai_manager = openai_manager
         self.language_detector = LanguageDetector(openai_manager)
 
+    @staticmethod
+    def _is_standalone_query(message: str) -> bool:
+        """Skip condensation when the latest turn already carries its own intent."""
+        folded = message.casefold()
+        folded = (
+            folded.replace("\u0131", "i").replace("\u015f", "s")
+            .replace("\u011f", "g").replace("\u00e7", "c")
+            .replace("\u00f6", "o").replace("\u00fc", "u")
+        )
+        words = re.findall(r"[a-z0-9]+", folded)
+        if not words:
+            return False
+
+        references = (
+            "bu", "bunu", "bunlar", "bunlardan", "onu", "onlar",
+            "orada", "oradaki", "peki", "ayni", "hangisi", "digeri",
+        )
+        if any(re.search(rf"\b{term}\b", folded) for term in references):
+            return False
+
+        # Broad menu fragments often depend on the previous venue/meal.
+        if "menu" in folded and not any(
+            term in folded for term in (
+                "restoran", "restaurant", "kahvalti", "breakfast", "ogle",
+                "lunch", "aksam", "dinner", "bar", "oda servisi", "room service",
+            )
+        ):
+            return False
+
+        domains = (
+            "dart", "hamburger", "burger", "kokteyl", "cocktail", "etkinlik",
+            "aktivite", "event", "restoran", "restaurant", "kahvalti",
+            "breakfast", "menu", "bar", "pub", "havuz", "pool", "spa",
+            "masaj", "massage", "sauna", "oda", "room",
+        )
+        intent_markers = (
+            "nerede", "where", "var mi", "varmi", "nasil", "how",
+            "oner", "recommend", "suggest", "kacta", "saat", "menu",
+        )
+        return (
+            any(term in folded for term in domains)
+            and (len(words) >= 3 or any(term in folded for term in intent_markers))
+        )
+
     async def preprocess(
         self,
         message: str,
@@ -44,7 +88,7 @@ class PreprocessService:
         """
         # Fast path: first message of the session — nothing to condense,
         # heuristic language detection (LLM only as last-resort fallback).
-        if not context:
+        if not context or self._is_standalone_query(message):
             language = await self.language_detector.detect_language(message)
             return {
                 "standalone_query": message,

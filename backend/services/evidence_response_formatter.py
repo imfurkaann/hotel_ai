@@ -39,6 +39,11 @@ class EvidenceResponseFormatter:
             "event": "Etkinlik",
             "distance": "Mesafe",
             "eta": "S\u00fcre",
+            "venue": "Mekan",
+            "price_text": "Fiyat",
+            "date": "Tarih",
+            "start_time": "Ba\u015flang\u0131\u00e7",
+            "end_time": "Biti\u015f",
         },
         "en": {
             "name": "Name", "open_time": "Opening time", "close_time": "Closing time",
@@ -50,6 +55,8 @@ class EvidenceResponseFormatter:
             "guest_name": "Guest", "room_number": "Room", "room_type": "Room type",
             "board_type": "Board type", "adults": "Adults", "children": "Children",
             "time": "Time", "event": "Event", "distance": "Distance", "eta": "Travel time",
+            "venue": "Venue", "price_text": "Price", "date": "Date",
+            "start_time": "Start", "end_time": "End",
         },
     }
     _YES_NO = {
@@ -112,6 +119,15 @@ class EvidenceResponseFormatter:
             text = text[:5]
         if field == "price" and text in {"0", "0.0", "0.00"}:
             return cls._INCLUDED[language]
+        if field == "price_text":
+            normalized = text.casefold()
+            if normalized == "included":
+                return cls._INCLUDED[language]
+            if normalized == "paid":
+                return {
+                    "tr": "\u00dccretli",
+                    "en": "Paid",
+                }[language]
         return text
 
     @classmethod
@@ -131,7 +147,8 @@ class EvidenceResponseFormatter:
         if all(isinstance(row, dict) and set(row) == cls._MENU_SUMMARY_FIELDS for row in rows):
             return cls._format_menu_summary(rows, language)
 
-        if len(rows) > 12:
+        row_limit = 30 if response.get("query_intent") == "catalog_lookup" else 12
+        if len(rows) > row_limit:
             return None
 
         labels = cls._LABELS[language]
@@ -142,7 +159,7 @@ class EvidenceResponseFormatter:
             name = row.get("name") or row.get("title") or row.get("event")
             details = []
             for field, value in row.items():
-                if field in {"name", "title"} or value is None:
+                if field in {"name", "title", "source_type"} or value is None or value == "":
                     continue
                 label = labels.get(field, field.replace("_", " ").title())
                 details.append(f"{label}: {cls._value(field, value, language)}")
@@ -156,6 +173,12 @@ class EvidenceResponseFormatter:
         if not rendered:
             return None
         answer = rendered[0] if len(rendered) == 1 else "\n".join(f"- {item}" for item in rendered)
+        if response.get("query_intent") == "catalog_lookup":
+            intro = {
+                "tr": "Evet, otel verilerinde \u015fu e\u015fle\u015fmeleri buldum:",
+                "en": "Yes, I found these matches in the hotel data:",
+            }[language]
+            return f"{intro}\n{answer}\n{cls._HELP[language]}"
         return f"{answer}. {cls._HELP[language]}"
 
     @classmethod

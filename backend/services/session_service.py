@@ -41,7 +41,6 @@ class SessionService:
         
         db.add(session)
         await db.commit()
-        await db.refresh(session)
         
         logger.info(f"Created session: {session.id} ({channel})")
         
@@ -84,6 +83,17 @@ class SessionService:
         )
         return result.scalar_one_or_none()
     
+    @staticmethod
+    async def session_exists(db: AsyncSession, session_id: UUID) -> bool:
+        """Use the session cache to avoid a remote DB lookup on every turn."""
+        if await redis_client.exists(f"session:{session_id}"):
+            return True
+        result = await db.execute(
+            select(ChatSession.id).where(ChatSession.id == session_id)
+        )
+        return result.scalar_one_or_none() is not None
+
+
     @staticmethod
     async def end_session(
         db: AsyncSession,
@@ -159,7 +169,6 @@ class SessionService:
         
         db.add(message)
         await db.commit()
-        await db.refresh(message)
         
         logger.debug(f"Added message: {message.id} ({role})")
         
@@ -226,7 +235,8 @@ class SessionService:
         execution_time_ms: Optional[int] = None,
         tokens_used: int = 0,
         success: bool = True,
-        error_message: Optional[str] = None
+        error_message: Optional[str] = None,
+        commit: bool = True,
     ) -> AgentLog:
         """
         Log agent execution details.
@@ -255,8 +265,8 @@ class SessionService:
         )
         
         db.add(log)
-        await db.commit()
-        await db.refresh(log)
+        if commit:
+            await db.commit()
         
         logger.debug(f"Logged agent execution: {agent_name} - {success}")
         

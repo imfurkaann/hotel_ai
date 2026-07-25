@@ -67,6 +67,7 @@ class ChatOrchestrator:
 
     # Intents containing dynamic or time-sensitive data that must NOT be cached in semantic cache
     DYNAMIC_INTENTS = {
+        "catalog_query",     # Cross-domain product/service descriptions can change
         "restaurant_query",  # Menus, soup of the day, and meal listings change daily
         "bar_query",         # Special menus/hours can change
         "room_query",        # Room availability and pricing are dynamic
@@ -106,8 +107,7 @@ class ChatOrchestrator:
     ) -> UUID:
         """Create the session if missing, return a valid session id."""
         if session_id:
-            chat_session = await SessionService.get_session(db, session_id)
-            if chat_session:
+            if await SessionService.session_exists(db, session_id):
                 return session_id
         chat_session = await SessionService.create_session(db=db, channel=channel)
         return chat_session.id
@@ -247,7 +247,8 @@ class ChatOrchestrator:
             agent_name="RouterAgent",
             execution_time_ms=router_result["metadata"]["execution_time_ms"],
             tokens_used=router_result["metadata"]["tokens_used"],
-            success=True
+            success=True,
+            commit=False,
         )
 
         if prep["clarification"]:
@@ -367,7 +368,8 @@ class ChatOrchestrator:
                         agent_name=f"{agent_name.capitalize()}Agent",
                         execution_time_ms=int(result.get("execution_time", 0) * 1000),
                         tokens_used=result.get("tokens_used", 0),
-                        success=True
+                        success=True,
+                        commit=False,
                     )
                 except Exception as log_error:
                     logger.warning(f"Failed to log {agent_name} execution: {log_error}")
@@ -394,11 +396,13 @@ class ChatOrchestrator:
             return None
 
         tr = {
+            "catalog_query": "\u0130ste\u011finize uyan do\u011frulanm\u0131\u015f bir \u00fcr\u00fcn, hizmet veya \u00f6zellik kayd\u0131 bulunamad\u0131.",
             "event_query": "\u015eu an devam eden do\u011frulanm\u0131\u015f bir etkinlik kayd\u0131 bulunmuyor.",
             "bar_query": "\u0130ste\u011finize uyan do\u011frulanm\u0131\u015f bir bar veya i\u00e7ecek kayd\u0131 bulunamad\u0131.",
             "restaurant_query": "\u0130ste\u011finize uyan do\u011frulanm\u0131\u015f bir restoran veya men\u00fc kayd\u0131 bulunamad\u0131.",
         }
         en = {
+            "catalog_query": "I couldn't find a verified matching product, service, or feature.",
             "event_query": "I couldn't find a verified event currently in progress.",
             "bar_query": "I couldn't find a verified matching bar or drink record.",
             "restaurant_query": "I couldn't find a verified matching restaurant or menu record.",
@@ -634,7 +638,8 @@ class ChatOrchestrator:
                     agent_name="GuestRelationshipManager",
                     execution_time_ms=grm_result["metadata"]["execution_time_ms"],
                     tokens_used=grm_result["metadata"]["tokens_used"],
-                    success=True
+                    success=True,
+                    commit=False,
                 )
             else:
                 logger.info("Skipping GRM - using direct agent response (TOKEN SAVED!)")
@@ -889,6 +894,55 @@ class ChatOrchestrator:
 
             agent_responses = prep["agent_responses"]
 
+            direct_db_answer = None
+            if len(agent_responses) == 1 and "database" in agent_responses:
+                db_response = agent_responses["database"]
+                if not db_response.get("error"):
+                    direct_db_answer = EvidenceResponseFormatter.format_database(
+                        db_response, detected_language
+                    )
+            if direct_db_answer is not None:
+                # Verified rows need no second model pass. Send content before
+                # persistence so database logging cannot delay first paint.
+                agent_tokens, agent_cost = self._agent_totals(agent_responses)
+                total_tokens = prep["tokens"] + agent_tokens
+                total_cost = prep["cost"] + agent_cost
+                latency_ms = int((time.time() - start_time) * 1000)
+                yield json.dumps(
+                    {"type": "token", "content": direct_db_answer},
+                    ensure_ascii=False,
+                ) + "\n"
+
+                assistant_msg = await SessionService.add_message(
+                    db=db,
+                    session_id=session_id,
+                    role="assistant",
+                    content=direct_db_answer,
+                    tokens_used=total_tokens,
+                    model_used="deterministic-db-evidence",
+                    latency_ms=latency_ms,
+                    cost_usd=total_cost,
+                    metadata={
+                        "intent": intent,
+                        "confidence": prep["confidence"],
+                        "agents_used": ["router", *agent_responses.keys()],
+                    },
+                )
+                yield json.dumps({
+                    "type": "final",
+                    "session_id": str(session_id),
+                    "message_id": str(assistant_msg.id),
+                    "tokens_used": total_tokens,
+                    "cost_usd": round(total_cost, 6),
+                    "latency_ms": latency_ms,
+                    "suggestions": self.grm._generate_suggestions(
+                        intent, detected_language
+                    ),
+                    "intent": intent,
+                    "fast_path": True,
+                }, ensure_ascii=False) + "\n"
+                return
+
             empty_answer = self._empty_database_answer(
                 intent, detected_language, agent_responses
             )
@@ -996,7 +1050,8 @@ class ChatOrchestrator:
                 agent_name="GuestRelationshipManager",
                 execution_time_ms=latency_ms,
                 tokens_used=grm_tokens,
-                success=True
+                success=True,
+                commit=False,
             )
 
             suggestions = self.grm._generate_suggestions(intent, detected_language)

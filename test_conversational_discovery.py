@@ -3,10 +3,12 @@ import json
 import pytest
 
 from backend.agents.router_agent import RouterAgent
+from backend.agents.db_agent import DatabaseAgent
 from backend.services.chat_orchestrator import ChatOrchestrator
 from backend.services.clarification_service import ClarificationService
 from backend.services.preprocess_service import PreprocessService
 
+from backend.services.session_service import SessionService
 
 @pytest.mark.parametrize(
     ("message", "intent"),
@@ -94,3 +96,73 @@ def test_database_errors_are_not_reported_as_empty_results():
     )
 
     assert answer is None
+
+class _NoModelCalls:
+    def get_model(self, _purpose):
+        return "test-model"
+
+    async def chat_completion(self, **_kwargs):
+        raise AssertionError("complete everyday query must not call a model")
+
+
+@pytest.mark.asyncio
+async def test_complete_followup_skips_condensation_model():
+    service = PreprocessService(_NoModelCalls())
+    result = await service.preprocess(
+        "hamburger nerede var",
+        [{"role": "user", "content": "ana restoran kahvalt\u0131"}],
+    )
+
+    assert result["standalone_query"] == "hamburger nerede var"
+    assert result["language"] == "tr"
+    assert result["tokens_used"] == 0
+
+
+@pytest.mark.asyncio
+async def test_dart_fast_sql_skips_schema_and_sql_model(monkeypatch):
+    agent = DatabaseAgent(_NoModelCalls())
+
+    async def schema_must_not_run(*_args, **_kwargs):
+        raise AssertionError("verified fast SQL must not introspect schema")
+
+    async def fake_execute(sql):
+        assert "wellness_services" in sql
+        return ([{"name": "Dart Games", "open_time": "19:00:00"}], None)
+
+    monkeypatch.setattr(agent, "_get_schema_string", schema_must_not_run)
+    monkeypatch.setattr(agent, "_execute_sql", fake_execute)
+
+    result = await agent.execute("dart var m\u0131", intent="facility_query")
+
+    assert result["records_found"] == 1
+    assert result["tokens_used"] == 0
+
+
+class _DeferredLogDb:
+    def __init__(self):
+        self.added = []
+        self.commits = 0
+
+    def add(self, item):
+        self.added.append(item)
+
+    async def commit(self):
+        self.commits += 1
+
+    async def refresh(self, _item):
+        raise AssertionError("deferred log must not refresh")
+
+
+@pytest.mark.asyncio
+async def test_agent_log_can_join_next_message_commit():
+    db = _DeferredLogDb()
+
+    await SessionService.log_agent_execution(
+        db=db,
+        message_id="00000000-0000-0000-0000-000000000001",
+        agent_name="RouterAgent",
+        commit=False,
+    )
+
+    assert len(db.added) == 1
+    assert db.commits == 0

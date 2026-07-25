@@ -642,6 +642,7 @@
 
     <script>
         let sessionId = null;
+        let sessionInitPromise = null;
         let totalTokens = 0;
         let totalCost = 0;
         let uploadedImage = null; // Store base64 image data
@@ -774,6 +775,10 @@
             const message = input.value.trim();
 
             if (!message && !uploadedImage) return;
+
+            // Avoid racing the initial session request with the first message.
+            // Without this wait both endpoints can create a separate session.
+            if (sessionInitPromise) await sessionInitPromise;
 
             // Prepare request payload
             const payload = {
@@ -1310,7 +1315,7 @@
         document.getElementById('messageInput').focus();
 
         // Initialize session on load
-        initSession();
+        sessionInitPromise = initSession();
     </script>
 </body>
 

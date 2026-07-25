@@ -22,7 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.agents.base_agent import BaseAgent
 from backend.models.database import AsyncSessionLocal, engine
-from backend.services.hotel_data_catalog import GUEST_TABLES, PRIVATE_TABLES, INTENT_TABLES, RESERVATION_SAFE_COLUMNS
+from backend.services.hotel_data_catalog import (
+    CATALOG_TABLES, GUEST_TABLES, PRIVATE_TABLES, INTENT_TABLES,
+    RESERVATION_SAFE_COLUMNS,
+)
 from backend.utils.temporal_context import hotel_now, build_temporal_context
 from backend.config import settings
 from backend.config.logging import logger
@@ -88,9 +91,41 @@ class DatabaseAgent(BaseAgent):
             total_tokens = 0
             total_cost = 0.0
 
-            # Common path is a memory-only TTL check. New tables and columns
-            # become available automatically without restarting the service.
-            await self._get_schema_string()
+            # Unknown proper names and description fragments must not depend on
+            # the router guessing one domain. Search the whole guest catalog
+            # first with a fixed, parameterized query; if lexical search finds
+            # nothing, the normal multilingual NL-to-SQL path remains available.
+            if intent == "catalog_query":
+                catalog_terms = self._catalog_search_terms(user_message)
+                if catalog_terms:
+                    catalog_sql, catalog_params = self._catalog_search_sql(catalog_terms)
+                    catalog_data, catalog_error = await self._execute_sql(
+                        catalog_sql, catalog_params
+                    )
+                    if catalog_error:
+                        logger.warning(f"Catalog lexical lookup failed: {catalog_error}")
+                    elif catalog_data:
+                        data = self._compact_rows(catalog_data)
+                        fallback_answer = self._fallback_summary(data)
+                        execution_time = (datetime.now() - start_time).total_seconds()
+                        logger.info(
+                            f"Catalog lookup completed in {execution_time:.2f}s | "
+                            f"rows={len(data)} terms={catalog_terms}"
+                        )
+                        return {
+                            "agent": self.agent_name,
+                            "query_intent": "catalog_lookup",
+                            "intent": "catalog_lookup",
+                            "sql": catalog_sql,
+                            "query_terms": list(catalog_terms),
+                            "data": data,
+                            "records_found": len(data),
+                            "answer": fallback_answer,
+                            "data_summary": fallback_answer,
+                            "execution_time": execution_time,
+                            "tokens_used": 0,
+                            "cost": 0.0,
+                        }
 
             # 1. Use a verified plan for high-confidence catalog facts.
             needed_tables = self._select_relevant_tables(user_message, intent)
@@ -99,7 +134,12 @@ class DatabaseAgent(BaseAgent):
             if sql:
                 logger.info(f"Using deterministic SQL plan: {sql}")
             else:
+                # Dynamic questions inspect the cached live schema. Verified
+                # common plans below avoid this network round-trip entirely.
+                await self._get_schema_string()
+                needed_tables = self._select_relevant_tables(user_message, intent)
                 schema_str = await self._get_filtered_schema_string(needed_tables)
+
                 logger.info(f"Filtered DB schema tables: {needed_tables}")
                 sql_result = await self._generate_sql(user_message, schema_str, needed_tables=needed_tables)
                 sql = self._ensure_bounded_sql(sql_result["sql"])
@@ -180,7 +220,7 @@ class DatabaseAgent(BaseAgent):
             return self._error_response(f"Beklenmeyen bir hata oluştu: {e}")
 
     @staticmethod
-    def _deterministic_sql(
+    def _deterministic_venue_sql(
         user_message: str,
         intent: Optional[str],
         resolved_venue: Optional[Dict[str, str]] = None,
@@ -237,6 +277,246 @@ class DatabaseAgent(BaseAgent):
         columns = ", ".join(dict.fromkeys(("name", *fields)))
         table = "bars" if resolved_venue and resolved_venue.get("kind") == "bar" else "restaurants"
         return f"SELECT {columns} FROM {table} WHERE id::text = '{restaurant_id}' LIMIT 1;"
+
+    @staticmethod
+    def _deterministic_sql(
+        user_message: str,
+        intent: Optional[str],
+        resolved_venue: Optional[Dict[str, str]] = None,
+    ) -> Optional[str]:
+        """Return verified read-only plans for frequent, unambiguous hotel questions."""
+        normalized = unicodedata.normalize("NFKD", (user_message or "").casefold())
+        message = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+        message = message.replace("\u0131", "i")
+        message = re.sub(r"\s+", " ", message).strip()
+        venue_sql = DatabaseAgent._deterministic_venue_sql(
+            user_message, intent, resolved_venue
+        )
+        if venue_sql:
+            return venue_sql
+
+        if intent == "facility_query" and "dart" in message:
+            return (
+                "SELECT name, description, open_time, close_time, is_paid, "
+                "requires_reservation FROM wellness_services "
+                "WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;"
+            )
+
+        if intent == "event_query":
+            now = hotel_now()
+            today = now.strftime("%Y-%m-%d")
+            current_time = now.strftime("%H:%M")
+            if any(term in message for term in ("su an", "simdi", "currently", "right now")):
+                return (
+                    "SELECT title, description, location, date, start_time, end_time, category "
+                    "FROM events "
+                    f"WHERE date = '{today}' AND start_time <= '{current_time}' "
+                    f"AND end_time > '{current_time}' ORDER BY start_time LIMIT 12;"
+                )
+            if any(term in message for term in ("bugun", "today")):
+                return (
+                    "SELECT title, description, location, date, start_time, end_time, category "
+                    f"FROM events WHERE date = '{today}' AND end_time > '{current_time}' "
+                    "ORDER BY start_time LIMIT 12;"
+                )
+
+        if intent == "bar_query" and any(term in message for term in ("kokteyl", "cocktail")):
+            is_recommendation = any(
+                term in message for term in ("oner", "recommend", "suggest")
+            ) or len(message.split()) <= 4
+            is_non_alcoholic = any(
+                term in message for term in ("alkolsuz", "non alcoholic", "mocktail")
+            )
+            if is_recommendation and not is_non_alcoholic:
+                filters = ["bmi.category ILIKE '%cocktail%'"]
+                if any(term in message for term in ("rom", "rum")):
+                    filters.append("bmi.description ILIKE '%rum%'")
+                if any(term in message for term in ("meyve", "meyveli", "fruit")):
+                    filters.append(
+                        "(bmi.description ILIKE '%juice%' OR "
+                        "bmi.description ILIKE '%strawberry%' OR "
+                        "bmi.description ILIKE '%banana%' OR "
+                        "bmi.description ILIKE '%pineapple%' OR "
+                        "bmi.description ILIKE '%orange%')"
+                    )
+                where = " AND ".join(filters)
+                return (
+                    "SELECT DISTINCT b.name AS venue, bmi.name, bmi.description, "
+                    "bmi.category, bmi.price_text FROM bar_menu_items bmi "
+                    "JOIN bars b ON b.id = bmi.bar_id "
+                    f"WHERE {where} ORDER BY b.name, bmi.name LIMIT 10;"
+                )
+
+        if intent == "restaurant_query":
+            if any(term in message for term in ("hamburger", "burger")):
+                return (
+                    "SELECT DISTINCT r.name AS venue, mi.name, mi.description, mi.price "
+                    "FROM menu_items mi JOIN restaurants r ON r.id = mi.restaurant_id "
+                    "WHERE mi.name ILIKE '%burger%' OR mi.name ILIKE '%hamburger%' "
+                    "ORDER BY venue, mi.name LIMIT 12;"
+                )
+
+            is_main = any(
+                term in message for term in ("ana restoran", "ana restourant", "main restaurant")
+            )
+            if is_main and any(term in message for term in ("kahvalti", "breakfast")):
+                return (
+                    "SELECT name, description, category, price, is_vegetarian, allergens "
+                    "FROM menu_items WHERE restaurant_id = 'main-restaurant-breakfast' "
+                    "ORDER BY category, name LIMIT 30;"
+                )
+
+            if any(term in message for term in ("a la carte", "a-la-carte", "alacarte")):
+                restaurant_id = "a-la-carte"
+            elif any(term in message for term in ("snack", "snak")):
+                restaurant_id = "snack-restaurant"
+            elif is_main:
+                restaurant_id = "main-restaurant"
+            else:
+                return None
+
+            fields = []
+            if any(term in message for term in ("rezerv", "reserv", "rezerw", "booking")):
+                fields.append("reservation")
+            if any(term in message for term in ("ac", "acil", "open")):
+                fields.append("open_time")
+            if any(term in message for term in ("kapan", "close")):
+                fields.append("close_time")
+            if not fields and any(term in message for term in ("saat", "hours", "time")):
+                fields.extend(("open_time", "close_time"))
+            if fields:
+                columns = ", ".join(dict.fromkeys(("name", *fields)))
+                return (
+                    f"SELECT {columns} FROM restaurants "
+                    f"WHERE id = '{restaurant_id}' LIMIT 1;"
+                )
+
+        return None
+
+    @staticmethod
+    def _catalog_search_terms(user_message: str) -> tuple[str, ...]:
+        """Extract literal catalog terms while removing question boilerplate."""
+        normalized = unicodedata.normalize("NFKC", (user_message or "").casefold())
+        words = re.findall(r"[^\W_]+(?:&[^\W_]+)*", normalized, flags=re.UNICODE)
+        ignored = {
+            "acaba", "asagidaki", "bir", "bizde", "bu", "bunlardan", "da", "de",
+            "diye", "hangi", "hangisi", "iceren", "icinde", "ile", "mi", "mu",
+            "mevcut", "otel", "otelde", "olan", "olarak", "servisi", "servisinde",
+            "sizde", "sey", "urun", "urunu", "var", "ve", "veya", "yapilan",
+            "kullanilan", "barda", "bar", "pub", "restoran", "restoranda", "oda",
+            "spa", "aktivite", "etkinlik", "hizmet", "menu", "menude", "icecek",
+            "yemek", "do", "does", "you", "have", "has", "is", "are", "there",
+            "a", "an", "the", "with", "using", "used", "in", "on", "at", "of",
+            "and", "or", "available", "item", "product", "service", "drink", "food",
+            "activity", "treatment", "hotel", "room",
+            "ne", "neler", "nedir", "iceriyor", "icerigi", "hakkinda", "bilgi",
+            "detay", "what", "does", "contain", "contains", "ingredient",
+            "ingredients", "tell", "me", "about",
+        }
+        terms = []
+        for word in words:
+            decomposed = unicodedata.normalize("NFKD", word)
+            folded_word = "".join(
+                char for char in decomposed if not unicodedata.combining(char)
+            ).replace("\u0131", "i")
+            if folded_word in ignored or (len(word) < 2 and "&" not in word):
+                continue
+            if word not in terms:
+                terms.append(word)
+        return tuple(terms[:8])
+
+    @staticmethod
+    def _catalog_search_sql(terms: tuple[str, ...]) -> tuple[str, Dict[str, str]]:
+        """Build one fixed cross-domain query; only values are parameterized."""
+        clauses = []
+        params = {}
+        for index, term in enumerate(terms):
+            exact_key = f"catalog_term_{index}"
+            params[exact_key] = f"%{term}%"
+            if len(term) >= 7 and term.isalpha():
+                prefix_key = f"catalog_prefix_{index}"
+                suffix_key = f"catalog_suffix_{index}"
+                params[prefix_key] = f"%{term[:4]}%"
+                params[suffix_key] = f"%{term[-4:]}%"
+                clauses.append(
+                    f"(search_text ILIKE :{exact_key} OR "
+                    f"(search_text ILIKE :{prefix_key} AND "
+                    f"search_text ILIKE :{suffix_key}))"
+                )
+            else:
+                clauses.append(f"search_text ILIKE :{exact_key}")
+        where_clause = " AND ".join(clauses)
+        sql = f"""
+WITH catalog AS (
+    SELECT 'restaurant_menu' AS source_type, r.name AS venue, mi.name,
+           mi.description, mi.category,
+           CASE WHEN mi.price = 0 THEN 'Included' ELSE '$' || CAST(mi.price AS text) END AS price_text
+    FROM menu_items mi JOIN restaurants r ON r.id = mi.restaurant_id
+    UNION ALL
+    SELECT 'bar_menu', b.name, bmi.name, bmi.description, bmi.category,
+           NULLIF(bmi.price_text, '')
+    FROM bar_menu_items bmi JOIN bars b ON b.id = bmi.bar_id
+    UNION ALL
+    SELECT 'room_service', 'Room Service', rsi.name, rsi.description,
+           rsi.category, '$' || CAST(rsi.price AS text)
+    FROM room_service_items rsi
+    UNION ALL
+    SELECT 'spa', 'Spa', ss.name, ss.description, ss.tags, ss.price
+    FROM spa_services ss
+    UNION ALL
+    SELECT 'wellness', 'Wellness', ws.name, ws.description, 'wellness',
+           CASE WHEN ws.is_paid THEN 'Paid' ELSE 'Included' END
+    FROM wellness_services ws
+    UNION ALL
+    SELECT 'kids_service', 'Kids Services', ks.title, ks.description,
+           'kids', NULL
+    FROM kids_services ks
+    UNION ALL
+    SELECT 'kids_service_detail', ks.title,
+           ks.title || ' - ' || ksi.trigger, ksi.content, 'kids', NULL
+    FROM kids_service_items ksi JOIN kids_services ks ON ks.id = ksi.service_id
+    UNION ALL
+    SELECT 'kids_activity', ka.service_id, ka.event,
+           ka.day || ' ' || ka.time, 'kids activity', NULL
+    FROM kids_activities ka
+    UNION ALL
+    SELECT 'nearby', ngi.section, ngi.name, ngi.note, ngi.section, NULL
+    FROM nearby_guide_items ngi
+    UNION ALL
+    SELECT 'event', e.location, e.title, e.description, e.category, NULL
+    FROM events e
+    UNION ALL
+    SELECT 'hotel_info', 'Hotel', 'Wi-Fi',
+           concat_ws(' ', 'Wi-Fi', hi.wifi_name, hi.about_text),
+           'hotel information', NULL
+    FROM hotel_info hi
+    UNION ALL
+    SELECT 'beach_pool', 'Beach & Pools', 'Beach and pools',
+           concat_ws(' ', 'beach main pool indoor pool kids pool',
+                     bpi.beach_description, bpi.beach_notes,
+                     bpi.main_pool_description, bpi.indoor_pool_description,
+                     bpi.kids_pool_description, bpi.general_notes),
+           'facility', NULL
+    FROM beach_pools_info bpi
+    UNION ALL
+    SELECT 'restaurant', r.name, r.name, r.description, r.cuisine, NULL
+    FROM restaurants r
+    UNION ALL
+    SELECT 'bar', b.name, b.name, b.description, 'bar', NULL
+    FROM bars b
+), searchable AS (
+    SELECT source_type, venue, name, description, category, price_text,
+           concat_ws(' ', venue, name, description, category) AS search_text
+    FROM catalog
+)
+SELECT source_type, venue, name, description, category, price_text
+FROM searchable
+WHERE {where_clause}
+ORDER BY venue, name
+LIMIT 30;
+""".strip()
+        return sql, params
+
 
     # -----------------------------------------------------------------------
     # Schema discovery (cached)
@@ -547,6 +827,14 @@ class DatabaseAgent(BaseAgent):
     ) -> set[str]:
         """Select useful live tables locally, without another model call."""
         accessible = set(_SCHEMA_TABLES or ALLOWED_TABLES) - set(BLOCKED_TABLES)
+        if intent == "catalog_query":
+            selected = set(CATALOG_TABLES) & accessible
+            logger.info(
+                "Catalog query selected {}/{} content tables: {}",
+                len(selected), len(accessible), sorted(selected),
+            )
+            return selected
+
         known_candidates = self._get_needed_tables(user_message, intent) & accessible
         query_tokens = self._search_tokens(user_message)
         scored = []
@@ -654,6 +942,7 @@ KURALLAR:
 21. DISCOVERY/RECOMMENDATION: A missing venue or item name is an OUTPUT, not required input. Search all relevant records and return verified options. Apply only preferences the guest actually supplied; do not require party/time/interests.
 22. COCKTAIL RECOMMENDATIONS: Query bar_menu_items and JOIN bars on bar_id. Return cocktail name, description/category, price_text and bar name. Never query only bars and never recommend a cocktail that was not returned by bar_menu_items.
 23. FOOD VENUE DISCOVERY: Search menu_items and room_service_items as relevant, JOIN restaurants for venue facts, and return all concise matching venue options so the guest can choose.
+24. GENERIC CATALOG LOOKUP: Search every plausible name/title AND description/content/note field in the supplied catalog tables. The unfamiliar phrase may be a product name, brand, ingredient, service feature or activity description. Use UNION ALL when more than one table is plausible; return source/venue, name, description/category and price when available.
 
 🇹🇷 DİL VE EŞLEME KURALLARI:
 Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar menüleri çoğunlukla İNGİLİZCE; ana restoran (açık büfe) menü kayıtları çoğunlukla TÜRKÇE BÜYÜK HARF ("DANA BLANKET", "YAYLA ÇORBASI" gibi). Spesifik ürün ararken HEM Türkçe HEM İngilizce karşılığını OR ile ara (örn. çorba: `name ILIKE '%çorba%' OR name ILIKE '%soup%' OR category ILIKE '%corba%'`). Diğer eşlemeler:
@@ -934,7 +1223,9 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
     # -----------------------------------------------------------------------
     # SQL Execution
     # -----------------------------------------------------------------------
-    async def _execute_sql(self, sql: str) -> tuple[List[Dict], Optional[str]]:
+    async def _execute_sql(
+        self, sql: str, parameters: Optional[Dict[str, Any]] = None
+    ) -> tuple[List[Dict], Optional[str]]:
         """
         Executes the SQL and returns (rows_as_dicts, error_message_or_None).
         """
@@ -944,7 +1235,7 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
                 if bind and bind.dialect.name == "postgresql":
                     await db.execute(text("SET TRANSACTION READ ONLY"))
                     await db.execute(text("SET LOCAL statement_timeout = '3000ms'"))
-                result = await db.execute(text(sql))
+                result = await db.execute(text(sql), parameters or {})
                 columns = list(result.keys())
                 rows = result.fetchall()
 

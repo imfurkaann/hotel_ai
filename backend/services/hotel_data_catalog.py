@@ -33,6 +33,26 @@ GUEST_TABLES = frozenset({
     "allergens",
 })
 
+# Tables whose rows describe guest-visible products, venues, services or
+# activities. A generic product/feature lookup searches this catalog instead
+# of relying on the router to guess one domain from an unfamiliar proper name.
+CATALOG_TABLES = frozenset({
+    "restaurants",
+    "menu_items",
+    "bars",
+    "bar_menu_items",
+    "room_service_items",
+    "spa_services",
+    "wellness_services",
+    "kids_services",
+    "kids_service_items",
+    "kids_activities",
+    "nearby_guide_items",
+    "events",
+    "hotel_info",
+    "beach_pools_info",
+})
+
 
 # Operational/security tables are never exposed to a guest conversation.
 # Other live application tables are auto-discovered as read-only candidates.
@@ -67,6 +87,7 @@ PRIVATE_TABLES = frozenset({
 # Stable intent-to-domain routing.  The keyword matcher in DatabaseAgent only
 # augments this map; it is no longer the primary way to find the right tables.
 INTENT_TABLES = MappingProxyType({
+    "catalog_query": CATALOG_TABLES,
     "restaurant_query": frozenset({
         "restaurants", "menu_items", "menu_categories", "room_service_items"
     }),

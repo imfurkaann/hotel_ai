@@ -22,6 +22,7 @@ class RouterAgent(BaseAgent):
         # Database Queries (Structured Data)
         "restaurant_query": "Restoran bilgisi (isim, konum, saat, mutfak tipi)",
         "bar_query": "Bar bilgisi (isim, konum, saat, bar tipi)",
+        "catalog_query": "Cross-domain lookup by product/service name or description",
         "room_query": "Oda bilgisi (tip, fiyat, özellikler)",
         "facility_query": "Tesis bilgisi (havuz, spa, gym, konum, saat)",
         "kids_club_query": "Çocuk kulübü bilgisi (saat, aktiviteler, yaş grubu)",
@@ -92,6 +93,55 @@ class RouterAgent(BaseAgent):
         )
 
     @classmethod
+    def _is_catalog_lookup(cls, message: str) -> bool:
+        """Recognize generic existence lookups without knowing the entity name."""
+        folded = cls._fold(message)
+        if (
+            re.search(r"\b(?:bar|pub)(?:da|de|dan|den)?\b", folded)
+            or any(term in folded for term in cls._FAST_RESTAURANT_TERMS)
+        ):
+            return False
+        if any(term in folded for term in (
+            "rezerv", "reservation", "booking", "siparis", "order",
+            "satin al", "purchase",
+        )):
+            return False
+
+        lookup_markers = (
+            r"\bvar mi\b",
+            r"\bmevcut mu\b",
+            r"\bbulunuyor mu\b",
+            r"\bdo you have\b",
+            r"\bis there\b",
+            r"\bare there\b",
+            r"\bavailable\b",
+            r"\bne iceriyor\b",
+            r"\bicerigi ne\b",
+            r"\bicinde ne var\b",
+            r"\bhakkinda (?:bilgi|detay)\b",
+            r"\bwhat does .+ contain\b",
+            r"\b(?:ingredient|ingredients|tell me about)\b",
+        )
+        if not any(re.search(pattern, folded) for pattern in lookup_markers):
+            return False
+
+        ignored = {
+            "var", "mi", "mu", "mevcut", "bulunuyor", "do", "you", "have",
+            "is", "there", "are", "available", "otel", "otelde", "bizde",
+            "sizde", "bir", "urun", "urunu", "hizmet", "sey", "menu",
+            "menude", "bar", "barda", "pub", "restoran", "restoranda",
+            "oda", "servisi", "servisinde", "spa", "aktivite", "etkinlik",
+            "ne", "iceriyor", "icerigi", "icinde", "hakkinda", "bilgi",
+            "detay", "what", "does", "contain", "contains", "ingredient",
+            "ingredients", "tell", "me", "about",
+        }
+        candidates = [
+            word for word in re.findall(r"[a-z0-9&]+", folded)
+            if word not in ignored and (len(word) >= 2 or "&" in word)
+        ]
+        return bool(candidates)
+
+    @classmethod
     def _deterministic_route(cls, normalized_message: str) -> Dict[str, Any] | None:
         """Route only unmistakable domains; ambiguous text still uses the LLM."""
         folded = cls._fold(normalized_message)
@@ -103,6 +153,12 @@ class RouterAgent(BaseAgent):
         )
         if has_how and has_action:
             return cls._fast_result("general_question", ["grm"], "general how-to question")
+        if cls._contains_approx(folded, ("dart",)):
+            return cls._fast_result("facility_query", ["db"], "hotel activity lookup")
+        if cls._is_catalog_lookup(folded):
+            return cls._fast_result(
+                "catalog_query", ["db"], "generic hotel catalog lookup"
+            )
 
         # In discovery requests the item/venue is the answer, not required input.
         if cls._contains_approx(folded, ("kokteyl", "cocktail")):
@@ -111,9 +167,7 @@ class RouterAgent(BaseAgent):
             return cls._fast_result("restaurant_query", ["db"], "food venue discovery")
         if cls._contains_approx(folded, ("etkinlik", "aktivite", "event")):
             return cls._fast_result("event_query", ["db"], "event discovery")
-        if cls._contains_approx(folded, ("dart",)):
-            return cls._fast_result("facility_query", ["db"], "hotel activity lookup")
-        if re.search(r"\b(bar|pub)\b", folded):
+        if re.search(r"\b(?:bar|pub)(?:da|de|dan|den)?\b", folded):
             return cls._fast_result("bar_query", ["db"], "bar discovery")
 
         if any(term in normalized_message for term in cls._FAST_RESTAURANT_TERMS):
@@ -145,6 +199,7 @@ INTENTS:
 - bar_query: Bar (isim, saat, tip)
 - room_query: Oda (tip, fiyat, özellik)
 - facility_query: Tesis (havuz, spa, gym, hamam, sauna, plaj, havlu alma saatleri/konumları, saat/ücret bilgileri)
+- catalog_query: Cross-domain lookup for any hotel product, service, ingredient, feature, or description
 - kids_club_query: Çocuk kulübü (kids club, çocuk aquaparkı, oyun odası, spray action su oyunları saat ve kuralları)
 - event_query: Etkinlik (canlı müzik, show vb.)
 - recommendation_query: Misafire özel etkinlik/yeme-içme/wellness önerisi
@@ -304,6 +359,7 @@ KURALLAR:
                 # Database Queries - Only DB (GRM added by orchestrator if needed)
                 "restaurant_query": ["db"],
                 "bar_query": ["db"],
+                "catalog_query": ["db"],
                 # No guest-facing room inventory table exists in the live schema.
                 # Route to verified policy documents instead of encouraging SQL
                 # generation against a table that does not exist.
