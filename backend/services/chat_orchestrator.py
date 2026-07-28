@@ -387,6 +387,23 @@ class ChatOrchestrator:
         if standalone_query and standalone_query != message:
             return f'{message}\n[Bağlamdan çözümlenmiş soru: "{standalone_query}"]'
         return message
+
+    @staticmethod
+    def _requires_grm_synthesis(intent: str, standalone_query: str) -> bool:
+        """Keep compositional recommendations out of the row formatter."""
+        normalized = (standalone_query or "").casefold()
+        normalized = (
+            normalized.replace("ı", "i").replace("ş", "s").replace("ğ", "g")
+            .replace("ç", "c").replace("ö", "o").replace("ü", "u")
+        )
+        markers = (
+            "oner", "recommend", "suggest", "menu yap", "menu hazirla",
+            "kombinasyon", "butce", "kisilik", "kisiyiz",
+        )
+        return intent == "recommendation_query" or any(
+            marker in normalized for marker in markers
+        )
+
     @staticmethod
     def _empty_database_answer(
         intent: str, language: str, agent_responses: Dict[str, Any]
@@ -602,22 +619,24 @@ class ChatOrchestrator:
             # Small, single-source DB answers are rendered directly from verified
             # rows. This removes one model call and prevents synthesis drift.
             direct_db_response = None
+            requires_synthesis = self._requires_grm_synthesis(intent, standalone_query)
             if (
                 len(agent_responses) == 1
                 and "database" in agent_responses
-                and intent != "recommendation_query"
+                and not requires_synthesis
             ):
                 direct_db_response = EvidenceResponseFormatter.format_database(
                     agent_responses["database"], detected_language
                 )
+            if direct_db_response is None and not requires_synthesis:
+                direct_db_response = self._empty_database_answer(
+                    intent, detected_language, agent_responses
+                )
 
-            needs_grm = direct_db_response is None and (
-                len(agent_responses) > 1
-                or not agent_responses
-                or "web" in agent_responses
-                or "document" in agent_responses
-                or intent in ["complaint", "general_question"]
-            )
+            # If deterministic formatting cannot express the verified evidence,
+            # synthesize it naturally instead of exposing the DB agent's raw
+            # fallback summary. This also keeps JSON and streaming behavior equal.
+            needs_grm = direct_db_response is None
 
             if needs_grm:
                 logger.info(f"Generating response with GRM in {detected_language}...")
@@ -900,7 +919,14 @@ class ChatOrchestrator:
             agent_responses = prep["agent_responses"]
 
             direct_db_answer = None
-            if len(agent_responses) == 1 and "database" in agent_responses:
+            requires_synthesis = self._requires_grm_synthesis(
+                intent, prep["standalone_query"]
+            )
+            if (
+                len(agent_responses) == 1
+                and "database" in agent_responses
+                and not requires_synthesis
+            ):
                 db_response = agent_responses["database"]
                 if not db_response.get("error"):
                     direct_db_answer = EvidenceResponseFormatter.format_database(

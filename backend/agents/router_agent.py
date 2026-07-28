@@ -170,6 +170,11 @@ class RouterAgent(BaseAgent):
         if cls._contains_approx(folded, ("dart",)):
             return cls._fast_result("facility_query", ["db"], "hotel activity lookup")
 
+        if any(term in folded for term in (
+            "oda servisi", "odama", "odaya", "odana", "room service", "to my room",
+        )):
+            return cls._fast_result("service_query", ["db"], "room-service request")
+
         # In discovery requests the item/venue is the answer, not required input.
         # Known domains take precedence over the generic cross-domain catalog.
         if cls._contains_approx(folded, ("kokteyl", "cocktail")):

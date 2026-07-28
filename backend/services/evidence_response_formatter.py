@@ -96,6 +96,11 @@ class EvidenceResponseFormatter:
         "mains": "Ana Yemekler",
         "main courses": "Ana Yemekler",
         "main_courses": "Ana Yemekler",
+        "main-courses": "Ana Yemekler",
+        "soups-salads": "Çorbalar ve Salatalar",
+        "side-dishes": "Yan Lezzetler",
+        "kids-menu": "Çocuk Menüsü",
+        "hot-appetizers": "Sıcak Başlangıçlar",
         "desserts": "Tatlılar",
         "beverages": "İçecekler",
         "drinks": "İçecekler",
@@ -147,10 +152,20 @@ class EvidenceResponseFormatter:
         if all(isinstance(row, dict) and set(row) == cls._MENU_SUMMARY_FIELDS for row in rows):
             return cls._format_menu_summary(rows, language)
 
-        if response.get("query_mode") == "locations":
-            return cls._format_catalog_locations(rows, language)
+        if cls._is_event_schedule(rows):
+            return cls._format_event_schedule(rows, language)
 
-        row_limit = 30 if response.get("query_intent") == "catalog_lookup" else 12
+        if response.get("query_intent") == "catalog_lookup":
+            if response.get("query_mode") == "locations":
+                return cls._format_catalog_locations(rows, language)
+            return cls._format_catalog_results(rows, language)
+
+        if len(rows) == 1:
+            service_fact = cls._format_service_fact(rows[0], language)
+            if service_fact:
+                return service_fact
+
+        row_limit = 12
         if len(rows) > row_limit:
             return None
 
@@ -185,6 +200,174 @@ class EvidenceResponseFormatter:
         return f"{answer}. {cls._HELP[language]}"
 
     @classmethod
+    def _is_event_schedule(cls, rows: List[Dict[str, Any]]) -> bool:
+        return bool(rows) and all(
+            isinstance(row, dict)
+            and ("title" in row or "event" in row)
+            and ("start_time" in row or "time" in row)
+            for row in rows
+        )
+
+    @classmethod
+    def _format_event_schedule(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> Optional[str]:
+        first_date = str(rows[0].get("date") or "").strip()
+        if language == "tr":
+            header = f"**{cls._display_date(first_date)} etkinlik programı:**" if first_date else "**Etkinlik programı:**"
+        else:
+            header = f"**Events for {cls._display_date(first_date)}:**" if first_date else "**Event schedule:**"
+
+        lines = [header, ""]
+        for row in rows:
+            title = str(row.get("title") or row.get("event") or "").strip()
+            if not title:
+                continue
+            start = cls._value("start_time", row.get("start_time") or row.get("time"), language)
+            end = cls._value("end_time", row.get("end_time"), language)
+            time_range = f"{start}–{end}" if start and end else start
+            location = str(row.get("location") or "").strip()
+            suffix = f" · {location}" if location else ""
+            prefix = f"**{time_range}** — " if time_range else ""
+            lines.append(f"- {prefix}{title}{suffix}")
+        if len(lines) <= 2:
+            return None
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @staticmethod
+    def _display_date(value: str) -> str:
+        match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", value)
+        return f"{match.group(3)}.{match.group(2)}.{match.group(1)}" if match else value
+
+    @staticmethod
+    def _join_naturally(items: List[str], language: str) -> str:
+        cleaned = [item.strip() for item in items if item and item.strip()]
+        if len(cleaned) < 2:
+            return cleaned[0] if cleaned else ""
+        conjunction = "ve" if language == "tr" else "and"
+        return ", ".join(cleaned[:-1]) + f" {conjunction} " + cleaned[-1]
+
+    @classmethod
+    def _format_catalog_results(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> Optional[str]:
+        whisky_rows = [
+            row for row in rows
+            if str(row.get("name") or "").casefold() in {"whisky", "whiskey"}
+        ]
+        if whisky_rows and len(whisky_rows) == len(rows):
+            blocks = []
+            all_included = True
+            for row in whisky_rows:
+                venue = str(row.get("venue") or "").strip()
+                brands = [
+                    item.strip()
+                    for item in re.split(r"[,;]", str(row.get("description") or ""))
+                    if item.strip()
+                ]
+                if not venue or not brands:
+                    continue
+                brand_text = cls._join_naturally(brands, language)
+                if language == "tr":
+                    blocks.append(f"**{venue}** menüsündeki viski seçenekleri: {brand_text}.")
+                else:
+                    blocks.append(f"The whisky selection at **{venue}** is: {brand_text}.")
+                if str(row.get("price_text") or "").strip():
+                    all_included = False
+            if blocks:
+                if all_included:
+                    blocks.append(
+                        "Bu içecekler konaklamanıza dahil."
+                        if language == "tr" else "These drinks are included in your stay."
+                    )
+                blocks.append(cls._HELP[language])
+                return "\n".join(blocks)
+
+        rendered = []
+        for row in rows:
+            name = str(row.get("name") or "").strip()
+            venue = str(row.get("venue") or "").strip()
+            if not name:
+                continue
+            if language == "tr":
+                sentence = f"**{venue}** menüsünde **{name}** bulunuyor" if venue else f"**{name}** otelimizde mevcut"
+            else:
+                sentence = f"**{name}** is available at **{venue}**" if venue else f"**{name}** is available"
+            price = str(row.get("price_text") or "").strip()
+            if price:
+                sentence += f" ({cls._value('price_text', price, language)})"
+            description = str(row.get("description") or "").strip()
+            if description and description.casefold() != name.casefold():
+                sentence += f": {description}"
+            rendered.append(sentence + ".")
+        if not rendered:
+            return None
+        if len(rendered) == 1:
+            intro = "Evet, " if language == "tr" else "Yes, "
+            rendered[0] = intro + rendered[0][0].lower() + rendered[0][1:]
+        return "\n".join([*rendered, cls._HELP[language]])
+
+    @classmethod
+    def _format_service_fact(
+        cls, row: Dict[str, Any], language: str
+    ) -> Optional[str]:
+        if not isinstance(row, dict):
+            return None
+        name = str(row.get("name") or "").strip()
+        has_service_fields = name and any(
+            field in row for field in (
+                "open_time", "close_time", "requires_reservation", "is_paid", "is_free",
+            )
+        )
+        if not has_service_fields:
+            return None
+
+        open_time = cls._value("open_time", row.get("open_time"), language)
+        close_time = cls._value("close_time", row.get("close_time"), language)
+        time_text = f"{open_time}–{close_time}" if open_time and close_time else (open_time or close_time)
+        price = str(row.get("price") or "").strip()
+        requires_reservation = row.get("requires_reservation")
+        is_paid = row.get("is_paid")
+        is_free = row.get("is_free")
+
+        if language == "tr":
+            display_name = "Tuz Odası Terapisi" if "salt room" in name.casefold() else name
+            first = f"Evet, otelimizde **{display_name}** hizmeti var."
+            details = []
+            if time_text:
+                details.append(f"Her gün **{time_text}** saatleri arasında hizmet veriyor")
+            if price:
+                starting = re.fullmatch(r"starting from\s+(.+)", price, flags=re.IGNORECASE)
+                details.append(
+                    f"ücreti **{starting.group(1)}'dan** başlıyor"
+                    if starting else f"ücreti **{price}**"
+                )
+            elif is_paid is not None:
+                details.append("ücretli" if is_paid else "konaklamanıza dahil")
+            elif is_free is not None:
+                details.append("konaklamanıza dahil" if is_free else "ücretli")
+            if requires_reservation is not None:
+                details.append("rezervasyon gerekiyor" if requires_reservation else "rezervasyon gerekmiyor")
+            second = "; ".join(details) + "." if details else ""
+        else:
+            first = f"Yes, **{name}** is available at the hotel."
+            details = []
+            if time_text:
+                details.append(f"It is available daily from **{time_text}**")
+            if price:
+                details.append(f"the price is **{price}**")
+            elif is_paid is not None:
+                details.append("it is paid" if is_paid else "it is included in your stay")
+            elif is_free is not None:
+                details.append("it is included in your stay" if is_free else "it is paid")
+            if requires_reservation is not None:
+                details.append("a reservation is required" if requires_reservation else "no reservation is required")
+            second = "; ".join(details) + "." if details else ""
+
+        return " ".join(part for part in (first, second, cls._HELP[language]) if part)
+
+    @classmethod
     def _format_catalog_locations(
         cls, rows: List[Dict[str, Any]], language: str
     ) -> Optional[str]:
@@ -203,31 +386,39 @@ class EvidenceResponseFormatter:
 
     @classmethod
     def _format_menu_summary(cls, rows: List[Dict[str, Any]], language: str) -> Optional[str]:
-        venue = str(rows[0].get("venue_name") or "").strip()
-        if not venue:
+        grouped: Dict[str, List[Dict[str, Any]]] = {}
+        for row in rows:
+            venue = str(row.get("venue_name") or "").strip()
+            if venue:
+                grouped.setdefault(venue, []).append(row)
+        if not grouped:
             return None
 
-        lines = [cls._MENU_HEADER[language].format(venue=venue), ""]
-        for row in rows:
-            category = str(row.get("category") or "").strip()
-            if not category:
-                continue
-            if language == "tr":
-                label = cls._MENU_CATEGORIES_TR.get(category.casefold(), category.title())
-            else:
-                label = category.title()
+        lines: List[str] = []
+        for venue, venue_rows in grouped.items():
+            if lines:
+                lines.append("")
+            lines.extend((cls._MENU_HEADER[language].format(venue=venue), ""))
+            for row in venue_rows:
+                category = str(row.get("category") or "").strip()
+                if not category:
+                    continue
+                if language == "tr":
+                    label = cls._MENU_CATEGORIES_TR.get(category.casefold(), category.title())
+                else:
+                    label = category.title()
 
-            line = f"- **{label}**"
-            count = row.get("item_count")
-            if count is not None:
-                line += f" ({cls._MENU_ITEM_COUNT[language].format(count=count)})"
-            examples = cls._as_string_list(row.get("examples"))
-            if examples:
-                more = isinstance(count, int) and count > len(examples)
-                line += ": " + ", ".join(examples) + ("…" if more else "")
-            lines.append(line)
+                line = f"- **{label}**"
+                count = row.get("item_count")
+                if count is not None:
+                    line += f" ({cls._MENU_ITEM_COUNT[language].format(count=count)})"
+                examples = cls._as_string_list(row.get("examples"))
+                if examples:
+                    more = isinstance(count, int) and count > len(examples)
+                    line += ": " + ", ".join(examples) + ("…" if more else "")
+                lines.append(line)
 
-        if len(lines) <= 2:
+        if not any(line.startswith("- ") for line in lines):
             return None
         lines.extend(("", cls._HELP[language]))
         return "\n".join(lines)

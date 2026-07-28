@@ -10,7 +10,7 @@ Architecture:
   6. On SQL error: 1 retry with error feedback to LLM
 """
 from typing import Dict, Any, List, Optional
-from datetime import datetime
+from datetime import datetime, timedelta
 import asyncio
 import json
 import re
@@ -97,6 +97,18 @@ class DatabaseAgent(BaseAgent):
             # nothing, the normal multilingual NL-to-SQL path remains available.
             if intent == "catalog_query":
                 catalog_terms = self._catalog_search_terms(user_message)
+                if resolved_venue and catalog_terms:
+                    venue_text = " ".join((
+                        resolved_venue.get("id", ""), resolved_venue.get("name", "")
+                    ))
+                    venue_words = {
+                        word for word in re.findall(r"[a-z0-9]+", self._fold_catalog_text(venue_text))
+                        if word not in {"bar", "pub", "restaurant", "restoran"}
+                    }
+                    catalog_terms = tuple(
+                        term for term in catalog_terms
+                        if self._fold_catalog_text(term) not in venue_words
+                    )
                 if catalog_terms:
                     source_types = self._catalog_source_types(
                         user_message, resolved_venue
@@ -242,11 +254,28 @@ class DatabaseAgent(BaseAgent):
             venue_id = resolved_venue.get("id", "").replace("'", "''")
             venue_name = resolved_venue.get("name", "").replace("'", "''")
             venue_kind = resolved_venue.get("kind")
+            asks_operational_fact = any(term in message for term in (
+                "rezerv", "reserv", "booking", "saat", "hours", "time",
+                "aç", "acil", "open", "kapan", "close",
+            ))
             broad_menu = any(term in message for term in (
                 "ne var", "neler var", "what is on", "what's on", "show me",
                 "list", "liste", "was gibt", "was steht", "что есть",
-            ))
+            )) or (
+                any(term in message for term in ("menü", "menu"))
+                and not asks_operational_fact
+            )
             if broad_menu and venue_kind == "restaurant":
+                if venue_id == "a-la-carte":
+                    return (
+                        "SELECT r.name AS venue_name, mi.category AS category, "
+                        "COUNT(*) AS item_count, "
+                        "(ARRAY_AGG(mi.name ORDER BY mi.name))[1:4] AS examples "
+                        "FROM menu_items mi JOIN restaurants r ON r.id = mi.restaurant_id "
+                        "WHERE mi.restaurant_id LIKE 'a-la-carte%' "
+                        "GROUP BY r.name, mi.category "
+                        "ORDER BY r.name, mi.category LIMIT 100;"
+                    )
                 return (
                     f"SELECT '{venue_name}' AS venue_name, category, COUNT(*) AS item_count, "
                     f"(ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM menu_items "
@@ -301,6 +330,41 @@ class DatabaseAgent(BaseAgent):
         if venue_sql:
             return venue_sql
 
+        room_service_scope = any(term in message for term in (
+            "oda servisi", "odama", "odaya", "odana", "room service", "to my room",
+        ))
+        if intent in {"service_query", "recommendation_query"} and room_service_scope:
+            asks_alcohol = any(term in message for term in (
+                "alkollu", "alcohol", "viski", "whisk", "vodka", "votka",
+                "bira", "beer", "sarap", "wine", "kokteyl", "cocktail",
+            ))
+            asks_drinks = asks_alcohol or any(term in message for term in (
+                "icecek", "drink", "kahve", "coffee", "mesrubat", "juice",
+            ))
+            if asks_alcohol:
+                return (
+                    "SELECT name, description, price, category "
+                    "FROM room_service_items WHERE category IN ('alcohols', 'cocktails') "
+                    "ORDER BY category, name, price LIMIT 30;"
+                )
+            if asks_drinks:
+                return (
+                    "SELECT name, description, price, category "
+                    "FROM room_service_items WHERE category IN "
+                    "('beverages', 'alcohols', 'cocktails', 'coffee') "
+                    "ORDER BY category, name, price LIMIT 30;"
+                )
+            if any(term in message for term in (
+                "menu yap", "menü yap", "yemek", "dinner", "lunch", "aksam",
+                "bütçe", "butce", "dolar", "$",
+            )):
+                return (
+                    "SELECT name, description, price, category "
+                    "FROM room_service_items WHERE category NOT IN "
+                    "('beverages', 'alcohols', 'cocktails', 'coffee', 'other-services') "
+                    "ORDER BY category, price, name LIMIT 40;"
+                )
+
         if intent == "facility_query" and "dart" in message:
             return (
                 "SELECT name, description, open_time, close_time, is_paid, "
@@ -312,6 +376,12 @@ class DatabaseAgent(BaseAgent):
             now = hotel_now()
             today = now.strftime("%Y-%m-%d")
             current_time = now.strftime("%H:%M")
+            if any(term in message for term in ("yarin", "tomorrow")):
+                tomorrow = (now.date() + timedelta(days=1)).isoformat()
+                return (
+                    "SELECT title, description, location, date, start_time, end_time, category "
+                    f"FROM events WHERE date = '{tomorrow}' ORDER BY start_time LIMIT 30;"
+                )
             if any(term in message for term in ("su an", "simdi", "currently", "right now")):
                 return (
                     "SELECT title, description, location, date, start_time, end_time, category "
@@ -400,6 +470,13 @@ class DatabaseAgent(BaseAgent):
         return None
 
     @staticmethod
+    def _fold_catalog_text(value: str) -> str:
+        normalized = unicodedata.normalize("NFKD", (value or "").casefold())
+        return "".join(
+            char for char in normalized if not unicodedata.combining(char)
+        ).replace("\u0131", "i")
+
+    @staticmethod
     def _catalog_search_terms(user_message: str) -> tuple[str, ...]:
         """Extract literal catalog terms while removing question boilerplate."""
         normalized = unicodedata.normalize("NFKC", (user_message or "").casefold())
@@ -456,7 +533,10 @@ class DatabaseAgent(BaseAgent):
                 or (len(word) < 2 and "&" not in word)
             ):
                 continue
-            search_term = aliases.get(folded_word, word)
+            if folded_word.startswith("viski") or folded_word.startswith("whisk"):
+                search_term = "whisk"
+            else:
+                search_term = aliases.get(folded_word, word)
             if search_term not in terms:
                 terms.append(search_term)
         return tuple(terms[:8])
@@ -1131,8 +1211,8 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
   - Örneğin: "bebek yatağı ücretli mi" sorusu için: `SELECT name, price FROM room_service_items WHERE name ILIKE '%baby%' OR name ILIKE '%crib%' LIMIT 100;`
  
 • ODA SERVİSİ yemek/içecek:
-  - room_service_items tablosu: name, description, price, category, allergens
-  - ⚠️ ODA SERVİSİ YEMEK SORULARINDA: Oda servisi yiyecek veya içecekleri sorulduğunda HER ZAMAN `name, description, price, category, allergens` kolonlarının tamamını seçerek sorgulayın.
+  - room_service_items tablosu: name, description, price, category
+  - ⚠️ ODA SERVİSİ YEMEK SORULARINDA: Oda servisi yiyecek veya içecekleri sorulduğunda HER ZAMAN `name, description, price, category` kolonlarının tamamını seçerek sorgulayın.
   - ÖNEMLİ: room_service_items.category kolonu şu değerleri alabilir: 'food', 'beverages', 'other-services', 'cocktails', 'salads', 'coffee', 'desserts', 'alcohols'.""",
 
             "kids_activities": """• ÇOCUK KULÜBÜ / KİDS CLUB vs. ÇOCUK HAVUZU:

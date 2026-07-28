@@ -111,6 +111,71 @@ class PreprocessService:
             "Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele."
         )
 
+    @staticmethod
+    def _room_service_followup_query(
+        message: str,
+        context: List[Dict[str, str]],
+    ) -> str | None:
+        """Carry room-service scope through terse preference/count replies."""
+        if not context:
+            return None
+
+        user_turns = [
+            item.get("content", "").strip()
+            for item in context
+            if item.get("role") == "user" and item.get("content", "").strip()
+        ]
+        if not user_turns:
+            return None
+
+        def fold(value: str) -> str:
+            normalized = unicodedata.normalize("NFKD", value.casefold())
+            normalized = "".join(
+                char for char in normalized if not unicodedata.combining(char)
+            ).replace("\u0131", "i")
+            return re.sub(r"[^a-z0-9$]+", " ", normalized).strip()
+
+        anchor_index = None
+        for index in range(len(user_turns) - 1, -1, -1):
+            prior = fold(user_turns[index])
+            room_scope = any(term in prior for term in (
+                "oda servisi", "odama", "odaya", "odana",
+                "room service", "to my room",
+            ))
+            order_scope = any(term in prior for term in (
+                "siparis", "soyle", "menu", "yemek", "icecek", "drink", "order",
+            ))
+            if room_scope and order_scope:
+                anchor_index = index
+                break
+        if anchor_index is None:
+            return None
+
+        folded_message = fold(message)
+        words = folded_message.split()
+        word_set = set(words)
+        phrase_markers = (
+            "oner", "recommend", "suggest", "kisiyiz", "kisilik",
+        )
+        choice_words = {
+            "alkollu", "alkolsuz", "et", "vegan", "hafif", "aksam", "ogle",
+            "sabah", "dinner", "lunch", "breakfast", "person", "people",
+        }
+        is_constraint = (
+            bool(re.fullmatch(r"\d+", folded_message))
+            or bool(word_set & choice_words)
+            or any(marker in folded_message for marker in phrase_markers)
+        )
+        if not is_constraint:
+            return None
+
+        constraints = [*user_turns[anchor_index:], message.strip()]
+        return (
+            "Oda servisi kapsamında aşağıdaki isteği, önceki kapsamı ve tüm "
+            "sonraki tercihleri birlikte koruyarak yanıtla: "
+            + " / ".join(constraints)
+        )
+
     async def preprocess(
         self,
         message: str,
@@ -134,6 +199,20 @@ class PreprocessService:
             )
             return {
                 "standalone_query": enumeration_query,
+                "language": language,
+                "tokens_used": 0,
+                "cost": 0.0,
+            }
+
+        room_service_query = self._room_service_followup_query(message, context)
+        if room_service_query:
+            language = await self.language_detector.detect_language(message)
+            logger.info(
+                f"Preprocess preserved room-service follow-up: "
+                f"'{message[:60]}' -> '{room_service_query[:120]}'"
+            )
+            return {
+                "standalone_query": room_service_query,
                 "language": language,
                 "tokens_used": 0,
                 "cost": 0.0,
@@ -189,7 +268,8 @@ class PreprocessService:
 2. language: SON mesajın dili (ISO 639-1: tr, en, de, ru, fr, ...).
    - CRITICAL: If the assistant asked a choice and the guest replies with a short preference, convert it into a DECLARATIVE request. Never repeat or paraphrase the assistant's question.
    - Example: cocktail request -> assistant asks alcoholic? -> guest says "alkollu" => "Bana alkollu bir kokteyl oner" (not "Alkollu mu istersiniz?").
-   - Accumulate prior guest constraints such as fruity, alcoholic, garden, now, or any/no-preference. Do not discard them.
+   - Preserve the service/venue scope from the conversation. If the request started as room service, every recommendation or menu composition must stay within room service unless the guest explicitly changes it.
+   - Accumulate prior guest constraints such as budget, party size, meal, meat/vegan preference, fruity, alcoholic, garden, now, or any/no-preference. Do not discard them.
    - A venue/item the guest wants to discover is not missing input; preserve the discovery request.
 
 YALNIZCA şu JSON'u döndür: {"standalone_query": "...", "language": "xx"}"""
