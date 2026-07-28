@@ -54,6 +54,7 @@ class PreprocessService:
             term in folded for term in (
                 "restoran", "restaurant", "kahvalti", "breakfast", "ogle",
                 "lunch", "aksam", "dinner", "bar", "oda servisi", "room service",
+                "alakart", "alacarte", "a la carte",
             )
         ):
             return False
@@ -62,7 +63,10 @@ class PreprocessService:
             "dart", "hamburger", "burger", "kokteyl", "cocktail", "etkinlik",
             "aktivite", "event", "restoran", "restaurant", "kahvalti",
             "breakfast", "menu", "bar", "pub", "havuz", "pool", "spa",
-            "masaj", "massage", "sauna", "oda", "room",
+            "masaj", "massage", "sauna", "oda", "room", "alakart",
+            "alacarte", "a la carte", "vodka", "votka", "gin", "cin",
+            "rum", "rom", "viski", "whisk", "bira", "beer", "sarap",
+            "wine", "tekila", "tequila",
         )
         intent_markers = (
             "nerede", "where", "var mi", "varmi", "nasil", "how",

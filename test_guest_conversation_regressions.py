@@ -8,6 +8,7 @@ from backend.services.chat_orchestrator import ChatOrchestrator
 from backend.services.clarification_service import ClarificationService
 from backend.services.evidence_response_formatter import EvidenceResponseFormatter
 from backend.services.preprocess_service import PreprocessService
+from backend.services.venue_resolver_service import VenueResolverService
 
 
 def test_bare_menu_question_asks_which_menu():
@@ -104,6 +105,74 @@ def test_tomorrow_events_use_exact_next_date(monkeypatch):
 
     assert "date = '2026-07-29'" in sql
     assert "ORDER BY start_time" in sql
+
+
+def test_generic_restaurant_hours_use_verified_dynamic_plan():
+    sql = DatabaseAgent._deterministic_sql(
+        "restoran saatleri nedir", "restaurant_query"
+    )
+
+    assert "'restaurant' AS venue_type" in sql
+    assert "FROM restaurants" in sql
+    assert "description" not in sql
+    assert " id" not in sql
+
+
+def test_generic_bar_hours_use_verified_dynamic_plan():
+    sql = DatabaseAgent._deterministic_sql("bar saatleri nedir", "bar_query")
+
+    assert "'bar' AS venue_type" in sql
+    assert "FROM bars" in sql
+    assert "description" not in sql
+    assert "highlights" not in sql
+
+
+def test_venue_hours_are_rendered_as_a_guest_facing_schedule():
+    answer = EvidenceResponseFormatter.format_database(
+        {
+            "data": [
+                {
+                    "venue_type": "bar",
+                    "name": "Beach Bar",
+                    "open_time": "09:00:00",
+                    "close_time": "19:00:00",
+                },
+                {
+                    "venue_type": "bar",
+                    "name": "D Bar",
+                    "open_time": "10:00:00",
+                    "close_time": "23:30:00",
+                },
+            ]
+        },
+        "tr",
+    )
+
+    assert answer.startswith("Barlarımızın çalışma saatleri:")
+    assert "**Beach Bar** — 09:00–19:00" in answer
+    assert "venue_type" not in answer
+    assert "Açılış:" not in answer
+
+
+def test_drinking_verb_inflections_do_not_become_catalog_terms():
+    assert DatabaseAgent._catalog_search_terms(
+        "viski nerede içerim"
+    ) == ("whisk",)
+
+
+def test_compact_venue_with_turkish_location_suffix_is_normalized():
+    assert VenueResolverService.normalize(
+        "dbardaki viski çeşitleri nedir"
+    ) == "d bar viski cesitleri nedir"
+
+
+def test_variety_question_routes_to_dynamic_catalog_lookup():
+    result = RouterAgent._deterministic_route(
+        "dbardaki viski çeşitleri nedir"
+    )
+
+    assert result["intent"] == "catalog_query"
+    assert result["route_to"] == ["db"]
 
 
 def test_whisky_catalog_is_rendered_as_guest_relations_language():
@@ -248,3 +317,246 @@ def test_generic_alacarte_summary_keeps_fish_and_steak_menus_separate():
     assert "**Fish A-La-Carte**" in answer
     assert "**Steak A-La-Carte**" in answer
     assert answer.count("**Ana Yemekler**") == 2
+
+def test_bare_compact_dbar_name_resolves_from_live_catalog_shape():
+    from backend.services.venue_resolver_service import VenueMatch, VenueResolverService
+
+    match = VenueResolverService.resolve_from_catalog(
+        "dbar menüsü nedir",
+        [VenueMatch("d-bar", "D Bar", "bar")],
+    )
+
+    assert match is not None
+    assert match.id == "d-bar"
+
+
+def test_alacarte_count_fetches_dynamic_child_venues_not_parent_hours():
+    sql = DatabaseAgent._deterministic_sql(
+        "KAÇ ADET ALAKART VAR",
+        "restaurant_query",
+        {"id": "a-la-carte", "name": "A-La-Carte Restaurant", "kind": "restaurant"},
+    )
+
+    assert "record_type" in sql
+    assert "LIKE 'a-la-carte-%'" in sql
+    assert "WHERE id::text = 'a-la-carte'" not in sql
+
+
+def test_kac_word_does_not_false_match_opening_time_but_aciliyor_does():
+    venue = {"id": "a-la-carte", "name": "A-La-Carte Restaurant", "kind": "restaurant"}
+
+    count_sql = DatabaseAgent._deterministic_sql(
+        "kaç adet alakart var", "restaurant_query", venue
+    )
+    hours_sql = DatabaseAgent._deterministic_sql(
+        "alakart kaçta açılıyor", "restaurant_query", venue
+    )
+
+    assert "record_type" in count_sql
+    assert "open_time" in hours_sql
+    assert "WHERE id::text = 'a-la-carte'" in hours_sql
+
+
+def test_alacarte_collection_formatter_counts_current_database_rows():
+    answer = EvidenceResponseFormatter.format_database(
+        {"data": [
+            {
+                "record_type": "a_la_carte_venue",
+                "name": "Fish A-La-Carte",
+                "cuisine": "Seafood",
+                "reservation": True,
+                "open_time": "18:30:00",
+                "close_time": "21:30:00",
+            },
+            {
+                "record_type": "a_la_carte_venue",
+                "name": "Steak A-La-Carte",
+                "cuisine": "Steakhouse",
+                "reservation": True,
+                "open_time": "18:30:00",
+                "close_time": "21:30:00",
+            },
+        ]},
+        "tr",
+    )
+
+    assert "2 a-la-carte restoran" in answer
+    assert "Fish A-La-Carte" in answer
+    assert "Steak A-La-Carte" in answer
+    assert "Record Type" not in answer
+
+
+def test_included_drink_family_formatter_is_not_whisky_specific():
+    answer = EvidenceResponseFormatter.format_database(
+        {
+            "query_intent": "catalog_lookup",
+            "data": [{
+                "source_type": "bar_menu",
+                "venue": "D Bar",
+                "name": "Vodka",
+                "description": "Smirnoff, Gilbeys",
+                "category": "included-drinks",
+                "price_text": None,
+            }],
+        },
+        "tr",
+    )
+
+    assert "**Vodka** seçenekleri" in answer
+    assert "Smirnoff ve Gilbeys" in answer
+    assert "konaklamanıza dahil" in answer
+    assert "Menu Category" not in answer
+
+
+def test_catalog_location_formatter_groups_matching_drinks_by_bar():
+    answer = EvidenceResponseFormatter.format_database(
+        {
+            "query_intent": "catalog_lookup",
+            "query_mode": "locations",
+            "query_terms": ["vodka"],
+            "data": [
+                {"venue": "D Bar", "name": "Vodka"},
+                {"venue": "D Bar", "name": "Cosmopolitan"},
+                {"venue": "Beach Bar", "name": "Bloody Mary"},
+            ],
+        },
+        "tr",
+    )
+
+    assert "Aradığınız seçeneği şu yerlerde" in answer
+    assert "**D Bar** — Vodka, Cosmopolitan" in answer
+    assert "**Beach Bar** — Bloody Mary" in answer
+    assert "Cocktail Name" not in answer
+
+
+def test_nearby_formatter_hides_internal_ui_metadata():
+    answer = EvidenceResponseFormatter.format_database(
+        {"data": [{
+            "name": "Moonlight Park & Beach",
+            "distance": "3.2 km",
+            "eta": "10 min by taxi",
+            "note": "Sea view and promenade",
+            "section": "Tourist Attractions",
+            "map_query": "Moonlight Park and Beach Kemer",
+            "icon_key": "tree",
+            "order_index": 0,
+        }]},
+        "tr",
+    )
+
+    assert "Otelimizin yakınında" in answer
+    assert "taksiyle yaklaşık 10 dakika" in answer
+    assert "Map Query" not in answer
+    assert "Icon Key" not in answer
+    assert "Order Index" not in answer
+
+def test_complete_alacarte_and_drink_questions_do_not_absorb_old_context():
+    for message in (
+        "hangi alakartlar var",
+        "alakart menüsü nedir",
+        "nerede vodka içebilirim",
+        "nerede gin içebilirim",
+        "hangi romlar var",
+    ):
+        assert PreprocessService._is_standalone_query(message) is True
+
+def test_catalog_location_sql_aggregates_each_dynamic_venue_before_row_limit():
+    sql, _params = DatabaseAgent._catalog_search_sql(
+        ("vodka",), source_types=("bar_menu",), query_mode="locations"
+    )
+
+    assert "GROUP BY venue" in sql
+    assert "ARRAY_AGG(DISTINCT name ORDER BY name)" in sql
+    assert "matched_items" in sql
+
+
+def test_catalog_location_formatter_accepts_database_aggregated_items():
+    answer = EvidenceResponseFormatter.format_database(
+        {
+            "query_intent": "catalog_lookup",
+            "query_mode": "locations",
+            "query_terms": ["vodka"],
+            "data": [
+                {
+                    "source_type": "bar_menu",
+                    "venue": "The Whippet Inn",
+                    "matched_items": ["Absolut Elyx", "Cosmopolitan"],
+                    "match_count": 2,
+                }
+            ],
+        },
+        "tr",
+    )
+
+    assert "**The Whippet Inn**" in answer
+    assert "Absolut Elyx, Cosmopolitan" in answer
+    assert "matched_items" not in answer
+
+def test_dynamic_drink_plural_terms_are_normalized_without_whisky_special_case():
+    assert DatabaseAgent._catalog_search_terms("hangi vodkalar var") == ("vodka",)
+    assert DatabaseAgent._catalog_search_terms("hangi cinler var") == ("gin",)
+    assert DatabaseAgent._catalog_search_terms("hangi romlar var") == ("rum",)
+
+def test_explicit_restaurant_item_question_keeps_restaurant_scope():
+    result = RouterAgent._deterministic_route(
+        "ana restoran akşam yemeği menüsünde paçanga böreği var mı"
+    )
+
+    assert result["intent"] == "restaurant_query"
+    assert result["route_to"] == ["db"]
+
+
+def test_empty_menu_answers_preserve_dynamic_scope_and_requested_item():
+    empty = {"database": {"data": []}}
+
+    dinner = ChatOrchestrator._empty_database_answer(
+        "restaurant_query",
+        "tr",
+        empty,
+        "ana restoran akşam yemeği menüsünde paçanga böreği var mı",
+    )
+    room_service = ChatOrchestrator._empty_database_answer(
+        "service_query",
+        "tr",
+        empty,
+        "oda servisinde paçanga böreği var mı",
+    )
+
+    assert "ana restoran akşam yemeği menüsünde" in dinner
+    assert "**paçanga böreği** bulunmuyor" in dinner
+    assert "oda servisi menüsünde" in room_service
+    assert "**paçanga böreği** bulunmuyor" in room_service
+    assert "doğrulayamadım" not in room_service
+
+
+def test_empty_answers_use_the_question_entity_for_other_dynamic_domains():
+    empty = {"database": {"data": []}}
+
+    drink = ChatOrchestrator._empty_database_answer(
+        "bar_query", "tr", empty, "D barda mezcal var mı"
+    )
+    event = ChatOrchestrator._empty_database_answer(
+        "event_query", "tr", empty, "yarın yoga etkinliği var mı"
+    )
+    facility = ChatOrchestrator._empty_database_answer(
+        "facility_query", "tr", empty, "otelde buz pateni pisti var mı"
+    )
+    service = ChatOrchestrator._empty_database_answer(
+        "service_query", "tr", empty, "kuru temizleme hizmeti var mı"
+    )
+
+    assert "bar menülerinde **mezcal** bulunmuyor" in drink
+    assert "Yarının etkinlik programında **yoga etkinliği** bulunmuyor" in event
+    assert "tesis kayıtlarımızda **buz pateni pisti** bulunmuyor" in facility
+    assert "hizmet kayıtlarımızda **kuru temizleme hizmeti** bulunmuyor" in service
+
+
+def test_empty_broad_event_question_uses_event_noun_not_generic_information():
+    answer = ChatOrchestrator._empty_database_answer(
+        "event_query",
+        "tr",
+        {"database": {"data": []}},
+        "yarının etkinlikleri nedir",
+    )
+
+    assert answer == "Yarının etkinlik programında kayıtlı bir etkinlik bulunmuyor."

@@ -17,6 +17,8 @@ import time
 import json
 import random
 import asyncio
+import re
+import unicodedata
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.agents import (
     RouterAgent,
@@ -405,34 +407,191 @@ class ChatOrchestrator:
         )
 
     @staticmethod
+    def _fold_empty_query(value: str) -> str:
+        normalized = unicodedata.normalize("NFKD", (value or "").casefold())
+        normalized = "".join(
+            char for char in normalized if not unicodedata.combining(char)
+        ).replace("\u0131", "i")
+        return re.sub(r"[^a-z0-9]+", " ", normalized).strip()
+
+    @staticmethod
+    def _requested_subject(query: str, language: str) -> str:
+        """Keep the guest's requested entity without knowing catalog values."""
+        subject = re.sub(r"[?!.]+$", "", (query or "").strip()).strip()
+        if not subject:
+            return ""
+
+        if language == "tr":
+            existence = re.search(
+                r"\s+(?:var\s*m[ıi]|mevcut\s*mu|bulunuyor\s*mu|"
+                r"bulunur\s*mu|sunuluyor\s*mu)$",
+                subject,
+                flags=re.IGNORECASE,
+            )
+            if not existence:
+                return ""
+            subject = subject[:existence.start()].strip()
+            subject = re.sub(
+                r"^.*?(?:men[uü]s[uü]nde|servisinde|restoranda|"
+                r"bar(?:['’]?d[ae])|otelde|otelimizde|program[ıi]nda)\s+",
+                "",
+                subject,
+                flags=re.IGNORECASE,
+            )
+            subject = re.sub(
+                r"^(?:acaba|peki|bug[uü]n|yar[ıi]n)\s+", "", subject,
+                flags=re.IGNORECASE,
+            )
+        else:
+            has_prefix = re.match(
+                r"^(?:do you have|is there|are there|can i get)\s+",
+                subject,
+                flags=re.IGNORECASE,
+            )
+            has_suffix = re.search(
+                r"\s+(?:available|on the menu|offered)$",
+                subject,
+                flags=re.IGNORECASE,
+            )
+            if has_prefix:
+                subject = subject[has_prefix.end():].strip()
+            elif has_suffix:
+                subject = subject[:has_suffix.start()].strip()
+            else:
+                return ""
+            subject = re.sub(
+                r"^.*?(?:menu|room service|restaurant|bar|event schedule)\s+",
+                "",
+                subject,
+                flags=re.IGNORECASE,
+            )
+            subject = re.sub(r"^(?:today|tomorrow)\s+", "", subject, flags=re.IGNORECASE)
+        subject = re.sub(r"[*_`#\[\]]", "", subject).strip(" :-,;")
+        words = re.findall(r"\w+", subject, flags=re.UNICODE)
+        generic = {
+            "ne", "neler", "hangi", "hangileri", "nedir", "menu", "menü",
+            "what", "which", "anything", "something",
+        }
+        if not words or len(words) > 8 or all(word.casefold() in generic for word in words):
+            return ""
+        return subject
+
+    @classmethod
+    def _empty_answer_scope(
+        cls, intent: str, language: str, standalone_query: str
+    ) -> tuple[str, str]:
+        folded = cls._fold_empty_query(standalone_query)
+        is_tr = language == "tr"
+
+        if intent == "event_query":
+            if "yarin" in folded or "tomorrow" in folded:
+                return "event", "Yarının etkinlik programında" if is_tr else "In tomorrow's event schedule"
+            if "bugun" in folded or "today" in folded:
+                return "event", "Bugünün etkinlik programında" if is_tr else "In today's event schedule"
+            return "event", "Güncel etkinlik programında" if is_tr else "In the current event schedule"
+
+        room_service = any(term in folded for term in (
+            "oda servisi", "oda servisinde", "odama", "odaya", "room service",
+        ))
+        if room_service:
+            return "menu", "Güncel oda servisi menüsünde" if is_tr else "In the current room-service menu"
+
+        main_restaurant = any(term in folded for term in (
+            "ana restoran", "ana restourant", "main restaurant",
+        ))
+        if main_restaurant:
+            if "aksam" in folded or "dinner" in folded:
+                scope = "ana restoran akşam yemeği menüsünde" if is_tr else "main-restaurant dinner menu"
+            elif "ogle" in folded or "lunch" in folded:
+                scope = "ana restoran öğle yemeği menüsünde" if is_tr else "main-restaurant lunch menu"
+            elif "kahvalti" in folded or "breakfast" in folded:
+                scope = "ana restoran kahvaltı menüsünde" if is_tr else "main-restaurant breakfast menu"
+            else:
+                scope = "ana restoran menüsünde" if is_tr else "main-restaurant menu"
+            return "menu", f"Güncel {scope}" if is_tr else f"In the current {scope}"
+
+        if any(term in folded for term in ("a la carte", "alacarte", "alakart")):
+            return "menu", "Güncel a-la-carte menüsünde" if is_tr else "In the current à-la-carte menu"
+        if re.search(r"\b(?:bar|pub)(?:da|de)?\b", folded) or intent == "bar_query":
+            return "drink", "Güncel bar menülerinde" if is_tr else "In the current bar menus"
+        if "restoran" in folded or "restaurant" in folded or intent == "restaurant_query":
+            return "menu", "Güncel restoran menüsünde" if is_tr else "In the current restaurant menu"
+        if intent == "kids_club_query":
+            return "event", "Güncel çocuk etkinlikleri programında" if is_tr else "In the current kids' activity schedule"
+        if intent == "facility_query":
+            return "facility", "Güncel tesis kayıtlarımızda" if is_tr else "In the current facility records"
+        if intent == "service_query":
+            return "service", "Güncel hizmet kayıtlarımızda" if is_tr else "In the current service records"
+        if intent == "reservation_query":
+            return "reservation", "Mevcut rezervasyon kayıtlarımızda" if is_tr else "In the current reservation records"
+        return "catalog", "Güncel otel kayıtlarımızda" if is_tr else "In the current hotel records"
+
+    @classmethod
     def _empty_database_answer(
-        intent: str, language: str, agent_responses: Dict[str, Any]
+        cls,
+        intent: str,
+        language: str,
+        agent_responses: Dict[str, Any],
+        standalone_query: str = "",
     ) -> Optional[str]:
-        """Deterministically stop empty DB evidence becoming unrelated advice."""
+        """Answer empty DB evidence in the vocabulary and scope of the question."""
         if len(agent_responses) != 1 or "database" not in agent_responses:
             return None
         response = agent_responses["database"]
-        if response.get("error"):
+        if response.get("error") or response.get("data"):
             return None
-        if response.get("data"):
+        # Other languages are synthesized by the multilingual GRM so the empty
+        # response never falls back to an unrelated English template.
+        if language not in {"tr", "en"}:
             return None
 
-        tr = {
-            "catalog_query": "\u0130ste\u011finize uyan do\u011frulanm\u0131\u015f bir \u00fcr\u00fcn, hizmet veya \u00f6zellik kayd\u0131 bulunamad\u0131.",
-            "event_query": "\u015eu an devam eden do\u011frulanm\u0131\u015f bir etkinlik kayd\u0131 bulunmuyor.",
-            "bar_query": "\u0130ste\u011finize uyan do\u011frulanm\u0131\u015f bir bar veya i\u00e7ecek kayd\u0131 bulunamad\u0131.",
-            "restaurant_query": "\u0130ste\u011finize uyan do\u011frulanm\u0131\u015f bir restoran veya men\u00fc kayd\u0131 bulunamad\u0131.",
-        }
-        en = {
-            "catalog_query": "I couldn't find a verified matching product, service, or feature.",
-            "event_query": "I couldn't find a verified event currently in progress.",
-            "bar_query": "I couldn't find a verified matching bar or drink record.",
-            "restaurant_query": "I couldn't find a verified matching restaurant or menu record.",
-        }
+        kind, scope = cls._empty_answer_scope(intent, language, standalone_query)
+        subject = cls._requested_subject(standalone_query, language)
+        highlighted = f"**{subject}**" if subject else ""
+
         if language == "tr":
-            return tr.get(intent, "Bu bilgiyi mevcut otel verilerinde do\u011frulayamad\u0131m.")
-        return en.get(intent, "I couldn't verify this in the available hotel data.")
+            if kind == "reservation":
+                return "Bu bilgilerle eşleşen bir rezervasyon kaydı bulunmuyor."
+            if kind == "event":
+                target = highlighted or "kayıtlı bir etkinlik"
+                return f"{scope} {target} bulunmuyor."
+            if kind in {"menu", "drink"}:
+                fallback = "listelenmiş bir içecek" if kind == "drink" else "listelenmiş bir ürün"
+                target = highlighted or fallback
+                answer = f"{scope} {target} bulunmuyor."
+                if subject:
+                    answer += (
+                        " Menü içeriği değişebildiği için isterseniz mevcut "
+                        "seçenekleri listeleyebilirim."
+                    )
+                return answer
+            labels = {
+                "facility": "aradığınız tesis veya olanak",
+                "service": "aradığınız hizmet",
+                "catalog": "aradığınız ürün, hizmet veya özellik",
+            }
+            target = highlighted or labels.get(kind, "aradığınız kayıt")
+            return f"{scope} {target} bulunmuyor."
 
+        if kind == "reservation":
+            return "I couldn't find a reservation matching those details."
+        if kind == "event":
+            target = highlighted or "the event you asked about"
+            return f"{scope}, I couldn't find {target}."
+        if kind in {"menu", "drink"}:
+            fallback = "a listed drink" if kind == "drink" else "a listed item"
+            target = highlighted or fallback
+            answer = f"{scope}, I couldn't find {target}."
+            if subject:
+                answer += " Menus can change; I can list the current options if you like."
+            return answer
+        labels = {
+            "facility": "the requested facility or amenity",
+            "service": "the requested service",
+            "catalog": "the requested product, service, or feature",
+        }
+        target = highlighted or labels.get(kind, "the requested record")
+        return f"{scope}, I couldn't find {target}."
 
     def _should_cache(self, intent: str, agent_responses: Dict[str, Any]) -> bool:
         """
@@ -630,7 +789,7 @@ class ChatOrchestrator:
                 )
             if direct_db_response is None and not requires_synthesis:
                 direct_db_response = self._empty_database_answer(
-                    intent, detected_language, agent_responses
+                    intent, detected_language, agent_responses, standalone_query
                 )
 
             # If deterministic formatting cannot express the verified evidence,
@@ -975,7 +1134,7 @@ class ChatOrchestrator:
                 return
 
             empty_answer = self._empty_database_answer(
-                intent, detected_language, agent_responses
+                intent, detected_language, agent_responses, prep["standalone_query"]
             )
             if empty_answer is not None:
                 # Never let temporal restaurant/bar windows replace an empty

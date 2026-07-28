@@ -119,6 +119,7 @@ class RouterAgent(BaseAgent):
             r"\b(?:ingredient|ingredients|tell me about)\b",
             r"\b(?:hangi|hangileri|neler)\b",
             r"\b(?:listele|say|isimleri|adlari)\b",
+            r"\b(?:cesit|cesitler|cesitleri)\b",
             r"\bnerede\b",
             r"\bwhere (?:can|could|do|is|are|to)\b",
         )
@@ -144,7 +145,10 @@ class RouterAgent(BaseAgent):
             word for word in re.findall(r"[a-z0-9&]+", folded)
             if (
                 word not in ignored
-                and not re.fullmatch(r"[a-z0-9]+bar(?:da|de|dan|den)", word)
+                and not re.fullmatch(
+                    r"[a-z0-9]+bar(?:daki|deki|taki|teki|da|de|dan|den)",
+                    word,
+                )
                 and (len(word) >= 2 or "&" in word)
             )
         ]
@@ -175,6 +179,13 @@ class RouterAgent(BaseAgent):
         )):
             return cls._fast_result("service_query", ["db"], "room-service request")
 
+        # An explicitly named restaurant/meal is the requested scope. Keep it
+        # ahead of the generic product-existence route so empty results can be
+        # explained in the correct menu context.
+        if any(term in folded for term in cls._FAST_RESTAURANT_TERMS):
+            return cls._fast_result(
+                "restaurant_query", ["db"], "explicit restaurant scope"
+            )
         # In discovery requests the item/venue is the answer, not required input.
         # Known domains take precedence over the generic cross-domain catalog.
         if cls._contains_approx(folded, ("kokteyl", "cocktail")):
@@ -183,6 +194,7 @@ class RouterAgent(BaseAgent):
             return cls._fast_result("restaurant_query", ["db"], "food venue discovery")
         if cls._contains_approx(folded, ("etkinlik", "aktivite", "event")):
             return cls._fast_result("event_query", ["db"], "event discovery")
+
         if cls._is_catalog_lookup(folded):
             return cls._fast_result(
                 "catalog_query", ["db"], "generic hotel catalog lookup"

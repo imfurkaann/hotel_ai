@@ -35950,3 +35950,1478 @@ LIMIT 100;
 2026-07-28 12:23:39 | INFO     | backend.api.main:lifespan:44 - Shutting down application
 2026-07-28 12:23:39 | INFO     | backend.models.database:close_db:71 - Database connections closed
 2026-07-28 12:23:39 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:29:26 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:29:28 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:29:28 | INFO     | backend.agents.db_agent:_get_schema_string:831 - Refreshing live database schema...
+2026-07-28 12:29:29 | INFO     | backend.agents.db_agent:_get_schema_string:924 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:29:29 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:29:30 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:29:30 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:29:47 | INFO     | backend.services.session_service:create_session:45 - Created session: b103f88c-9c70-41ba-8f32-3c6c39831caf (chat)
+2026-07-28 12:29:52 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=b103f88c-9c70-41ba-8f32-3c6c39831caf, message_len=20
+2026-07-28 12:29:53 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 12:29:53 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 12:29:53 | INFO     | backend.services.venue_resolver_service:_load_catalog:113 - Dining venue catalog loaded: 15 venues
+2026-07-28 12:29:53 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: A-La-Carte Restaurant (a-la-carte)
+2026-07-28 12:29:53 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-28 12:29:53 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 12:29:53 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 12:29:53 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: KAÇ ADET ALAKART VAR | Intent: restaurant_query
+2026-07-28 12:29:53 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 12:29:53 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT name, open_time FROM restaurants WHERE id::text = 'a-la-carte' LIMIT 1;
+2026-07-28 12:29:54 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 1.04s | rows=1 tokens=0
+2026-07-28 12:30:00 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=b103f88c-9c70-41ba-8f32-3c6c39831caf, message_len=20
+2026-07-28 12:30:03 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=507, cost=$0.000132
+2026-07-28 12:30:03 | INFO     | backend.services.preprocess_service:_condense_with_llm:320 - Preprocess condensed query: 'hangi alakartlar var' -> 'KAÇ ADET ALAKART VAR / hangi alakartlar var'
+2026-07-28 12:30:03 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 12:30:03 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: A-La-Carte Restaurant (a-la-carte)
+2026-07-28 12:30:03 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-28 12:30:03 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 12:30:03 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 12:30:03 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: KAÇ ADET ALAKART VAR / hangi alakartlar var | Intent: restaurant_query
+2026-07-28 12:30:03 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 12:30:03 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT name, open_time FROM restaurants WHERE id::text = 'a-la-carte' LIMIT 1;
+2026-07-28 12:30:03 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 0.63s | rows=1 tokens=0
+2026-07-28 12:30:08 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=b103f88c-9c70-41ba-8f32-3c6c39831caf, message_len=20
+2026-07-28 12:30:10 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=561, cost=$0.000143
+2026-07-28 12:30:10 | INFO     | backend.services.preprocess_service:_condense_with_llm:320 - Preprocess condensed query: 'alakart menüsü nedir' -> 'KAÇ ADET ALAKART VAR / hangi alakartlar var / alakart menüsü nedir'
+2026-07-28 12:30:10 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 12:30:10 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: A-La-Carte Restaurant (a-la-carte)
+2026-07-28 12:30:10 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-28 12:30:10 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 12:30:10 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 12:30:10 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: KAÇ ADET ALAKART VAR / hangi alakartlar var / alakart menüsü nedir | Intent: restaurant_query
+2026-07-28 12:30:10 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 12:30:10 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT name, open_time FROM restaurants WHERE id::text = 'a-la-carte' LIMIT 1;
+2026-07-28 12:30:10 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 0.51s | rows=1 tokens=0
+2026-07-28 12:30:17 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=b103f88c-9c70-41ba-8f32-3c6c39831caf, message_len=35
+2026-07-28 12:30:17 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 12:30:17 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 12:30:18 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 12:30:18 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2ms, tokens=0, cost=$0.000000
+2026-07-28 12:30:18 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 12:30:18 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 12:30:18 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 12:30:18 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dbar menüsünde hangi içcecekler var | Intent: catalog_query
+2026-07-28 12:30:18 | INFO     | backend.agents.db_agent:_select_relevant_tables:1034 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:30:18 | INFO     | backend.agents.db_agent:_select_relevant_tables:1034 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:30:18 | INFO     | backend.agents.db_agent:execute:161 - Filtered DB schema tables: {'wellness_services', 'room_service_items', 'kids_service_items', 'beach_pools_info', 'bar_menu_items', 'bars', 'menu_items', 'nearby_guide_items', 'spa_services', 'kids_services', 'hotel_info', 'events', 'restaurants', 'kids_activities'}
+2026-07-28 12:30:19 | INFO     | backend.utils.temporal_context:_load_hours:99 - Temporal context: 15 service windows cached
+2026-07-28 12:30:20 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6061, cost=$0.001265
+2026-07-28 12:30:20 | INFO     | backend.agents.db_agent:execute:166 - Generated SQL: SELECT
+  bmi.name,
+  bmi.description,
+  bmi.category,
+  bmi.price_text
+FROM bar_menu_items bmi
+WHERE bmi.bar_id = 'd-bar'
+ORDER BY bmi.category, bmi.order_index
+LIMIT 100;
+2026-07-28 12:30:20 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 2.80s | rows=30 tokens=6061
+2026-07-28 12:30:20 | INFO     | backend.services.chat_orchestrator:process_message_stream:1020 - Starting GRM streaming...
+2026-07-28 12:30:25 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=2086
+2026-07-28 12:30:46 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=b103f88c-9c70-41ba-8f32-3c6c39831caf, message_len=23
+2026-07-28 12:30:48 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=754, cost=$0.000176
+2026-07-28 12:30:48 | INFO     | backend.services.preprocess_service:_condense_with_llm:320 - Preprocess condensed query: 'nerede vodka içebilirim' -> 'alakart menüsü nedir / dbar menüsünde hangi içcecekler var / nerede vodka içebil'
+2026-07-28 12:30:48 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 12:30:48 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: A-La-Carte Restaurant (a-la-carte)
+2026-07-28 12:30:48 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-28 12:30:48 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 12:30:48 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 12:30:48 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: alakart menüsü nedir / dbar menüsünde hangi içcecekler var / nerede vodka içebilirim | Intent: restaurant_query
+2026-07-28 12:30:48 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Schema selector chose 9/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 12:30:48 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT r.name AS venue_name, mi.category AS category, COUNT(*) AS item_count, (ARRAY_AGG(mi.name ORDER BY mi.name))[1:4] AS examples FROM menu_items mi JOIN restaurants r ON r.id = mi.restaurant_id WHERE mi.restaurant_id LIKE 'a-la-carte%' GROUP BY r.name, mi.category ORDER BY r.name, mi.category LIMIT 100;
+2026-07-28 12:30:48 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 0.52s | rows=10 tokens=0
+2026-07-28 12:30:59 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=b103f88c-9c70-41ba-8f32-3c6c39831caf, message_len=23
+2026-07-28 12:31:01 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=888, cost=$0.000207
+2026-07-28 12:31:01 | INFO     | backend.services.preprocess_service:_condense_with_llm:320 - Preprocess condensed query: 'nerede vodka içebilirim' -> 'dbar menüsünde hangi içcecekler var / nerede vodka içebilirim / nerede vodka içe'
+2026-07-28 12:31:01 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 12:31:01 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 12:31:01 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=5ms, tokens=0, cost=$0.000000
+2026-07-28 12:31:01 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 12:31:01 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 12:31:01 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 12:31:01 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dbar menüsünde hangi içcecekler var / nerede vodka içebilirim / nerede vodka içebilirim | Intent: catalog_query
+2026-07-28 12:31:01 | INFO     | backend.agents.db_agent:_select_relevant_tables:1034 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:31:01 | INFO     | backend.agents.db_agent:_select_relevant_tables:1034 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:31:01 | INFO     | backend.agents.db_agent:execute:161 - Filtered DB schema tables: {'wellness_services', 'room_service_items', 'kids_service_items', 'beach_pools_info', 'bar_menu_items', 'bars', 'menu_items', 'nearby_guide_items', 'spa_services', 'kids_services', 'hotel_info', 'events', 'restaurants', 'kids_activities'}
+2026-07-28 12:31:01 | INFO     | backend.agents.db_agent:_get_schema_string:831 - Refreshing live database schema...
+2026-07-28 12:31:02 | INFO     | backend.agents.db_agent:_get_schema_string:924 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:31:03 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6130, cost=$0.001336
+2026-07-28 12:31:03 | INFO     | backend.agents.db_agent:execute:166 - Generated SQL: SELECT
+  bmi.name AS cocktail_name,
+  bmi.description AS cocktail_description,
+  bmi.category AS menu_category,
+  bmi.price_text AS price_text,
+  b.name AS bar_name
+FROM bar_menu_items bmi
+JOIN bars b ON b.id = bmi.bar_id
+WHERE bmi.bar_id = 'd-bar'
+  AND (
+    bmi.name ILIKE '%vodka%'
+    OR bmi.description ILIKE '%vodka%'
+    OR bmi.category ILIKE '%vodka%'
+  )
+LIMIT 100;
+2026-07-28 12:31:03 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 2.47s | rows=7 tokens=6130
+2026-07-28 12:31:13 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=b103f88c-9c70-41ba-8f32-3c6c39831caf, message_len=21
+2026-07-28 12:31:15 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=994, cost=$0.000226
+2026-07-28 12:31:15 | INFO     | backend.services.preprocess_service:_condense_with_llm:320 - Preprocess condensed query: 'nerede gin içebilirim' -> 'nerede vodka içebilirim / nerede vodka içebilirim / nerede gin içebilirim'
+2026-07-28 12:31:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 12:31:15 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 12:31:15 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=5ms, tokens=0, cost=$0.000000
+2026-07-28 12:31:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 12:31:15 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 12:31:15 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 12:31:15 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: nerede vodka içebilirim / nerede vodka içebilirim / nerede gin içebilirim | Intent: catalog_query
+2026-07-28 12:31:15 | INFO     | backend.agents.db_agent:_select_relevant_tables:1034 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:31:15 | INFO     | backend.agents.db_agent:_select_relevant_tables:1034 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:31:15 | INFO     | backend.agents.db_agent:execute:161 - Filtered DB schema tables: {'wellness_services', 'room_service_items', 'kids_service_items', 'beach_pools_info', 'bar_menu_items', 'bars', 'menu_items', 'nearby_guide_items', 'spa_services', 'kids_services', 'hotel_info', 'events', 'restaurants', 'kids_activities'}
+2026-07-28 12:31:21 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6177, cost=$0.001400
+2026-07-28 12:31:21 | INFO     | backend.agents.db_agent:execute:166 - Generated SQL: SELECT
+  b.id AS bar_id,
+  b.name AS bar_name,
+  bmi.name AS drink_name,
+  bmi.category AS drink_category,
+  bmi.price_text AS price_text,
+  bmi.description AS drink_description
+FROM bar_menu_items bmi
+JOIN bars b ON b.id = bmi.bar_id
+WHERE
+  (
+    bmi.name ILIKE '%vodka%' OR
+    bmi.description ILIKE '%vodka%' OR
+    bmi.category ILIKE '%vodka%'
+  )
+  OR
+  (
+    bmi.name ILIKE '%gin%' OR
+    bmi.description ILIKE '%gin%' OR
+    bmi.category ILIKE '%gin%'
+  )
+ORDER BY b.order_index, bmi.order_index NULLS LAST, bmi.name
+LIMIT 100;
+2026-07-28 12:31:21 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 6.55s | rows=30 tokens=6177
+2026-07-28 12:31:21 | INFO     | backend.services.chat_orchestrator:process_message_stream:1020 - Starting GRM streaming...
+2026-07-28 12:31:23 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=763
+2026-07-28 12:35:27 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:35:28 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:35:28 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:35:30 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:35:32 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:35:32 | INFO     | backend.agents.db_agent:_get_schema_string:831 - Refreshing live database schema...
+2026-07-28 12:35:33 | INFO     | backend.agents.db_agent:_get_schema_string:924 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:35:33 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:35:34 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:35:34 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:35:51 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:35:52 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:35:52 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:35:54 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:35:56 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:35:56 | INFO     | backend.agents.db_agent:_get_schema_string:862 - Refreshing live database schema...
+2026-07-28 12:35:56 | INFO     | backend.agents.db_agent:_get_schema_string:955 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:35:56 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:35:57 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:35:57 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:36:23 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:36:23 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:36:23 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:36:26 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:36:28 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:36:28 | INFO     | backend.agents.db_agent:_get_schema_string:862 - Refreshing live database schema...
+2026-07-28 12:36:29 | INFO     | backend.agents.db_agent:_get_schema_string:955 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:36:29 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:36:30 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:36:30 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:36:58 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:36:58 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:36:58 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:37:01 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:37:02 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:37:02 | INFO     | backend.agents.db_agent:_get_schema_string:866 - Refreshing live database schema...
+2026-07-28 12:37:03 | INFO     | backend.agents.db_agent:_get_schema_string:959 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:37:03 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:37:04 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:37:04 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:37:21 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:37:21 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:37:21 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:37:24 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:37:26 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:37:26 | INFO     | backend.agents.db_agent:_get_schema_string:866 - Refreshing live database schema...
+2026-07-28 12:37:26 | INFO     | backend.agents.db_agent:_get_schema_string:959 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:37:26 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:37:27 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:37:27 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:37:45 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:37:45 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:37:45 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:37:47 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:37:49 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:37:49 | INFO     | backend.agents.db_agent:_get_schema_string:866 - Refreshing live database schema...
+2026-07-28 12:37:50 | INFO     | backend.agents.db_agent:_get_schema_string:959 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:37:50 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:37:51 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:37:51 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:38:18 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:38:18 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:38:18 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:38:21 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:38:22 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:38:22 | INFO     | backend.agents.db_agent:_get_schema_string:866 - Refreshing live database schema...
+2026-07-28 12:38:23 | INFO     | backend.agents.db_agent:_get_schema_string:959 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:38:23 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:38:24 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:38:24 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:39:18 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:39:19 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:39:19 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:39:21 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:39:23 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:39:23 | INFO     | backend.agents.db_agent:_get_schema_string:866 - Refreshing live database schema...
+2026-07-28 12:39:24 | INFO     | backend.agents.db_agent:_get_schema_string:959 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:39:24 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:39:25 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:39:25 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:39:42 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:39:42 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:39:42 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:39:45 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:execute:128 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 12:39:46 | INFO     | backend.services.preprocess_service:_condense_with_llm:323 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:execute:128 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:_select_relevant_tables:1069 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:39:46 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 12:39:46 | INFO     | backend.services.preprocess_service:preprocess:199 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 12:39:46 | INFO     | backend.services.preprocess_service:_condense_with_llm:323 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 12:39:46 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:_select_relevant_tables:1121 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 12:39:46 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 12:39:47 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:39:47 | INFO     | backend.agents.db_agent:_get_schema_string:866 - Refreshing live database schema...
+2026-07-28 12:39:48 | INFO     | backend.agents.db_agent:_get_schema_string:959 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:39:48 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:39:49 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:39:49 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:40:02 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:40:02 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:40:02 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:40:05 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:40:05 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 12:40:05 | INFO     | backend.agents.db_agent:execute:128 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 12:40:05 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 12:40:05 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 12:40:05 | INFO     | backend.agents.db_agent:execute:128 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 12:40:05 | INFO     | backend.agents.db_agent:_select_relevant_tables:1069 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:40:05 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 12:40:05 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 12:40:06 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 12:40:06 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 12:40:06 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 12:40:06 | INFO     | backend.agents.db_agent:_select_relevant_tables:1121 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 12:40:06 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 12:40:06 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 0.00s | rows=1 tokens=0
+2026-07-28 12:40:07 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:40:07 | INFO     | backend.agents.db_agent:_get_schema_string:866 - Refreshing live database schema...
+2026-07-28 12:40:07 | INFO     | backend.agents.db_agent:_get_schema_string:959 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:40:07 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:40:08 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:40:08 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:41:30 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:41:30 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:41:30 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:41:33 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:41:34 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:41:34 | INFO     | backend.agents.db_agent:_get_schema_string:866 - Refreshing live database schema...
+2026-07-28 12:41:35 | INFO     | backend.agents.db_agent:_get_schema_string:959 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:41:35 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:41:36 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:41:36 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:41:36 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 12:41:36 | INFO     | backend.agents.db_agent:execute:128 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 12:41:36 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 12:41:36 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 12:41:36 | INFO     | backend.agents.db_agent:execute:128 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 12:41:36 | INFO     | backend.agents.db_agent:_select_relevant_tables:1069 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:41:36 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 12:41:36 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 12:41:36 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 12:41:36 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 12:41:36 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 12:41:36 | INFO     | backend.agents.db_agent:_select_relevant_tables:1121 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 12:41:36 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 12:41:37 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 0.02s | rows=1 tokens=0
+2026-07-28 12:42:42 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Ka? adet alakart var? | Intent: restaurant_query
+2026-07-28 12:42:42 | INFO     | backend.agents.db_agent:_select_relevant_tables:1121 - Schema selector chose 4/19 tables: ['menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 12:42:42 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT 'a_la_carte_venue' AS record_type, name, cuisine, reservation, open_time, close_time FROM restaurants WHERE id::text LIKE 'a-la-carte-%' ORDER BY name LIMIT 100;
+2026-07-28 12:42:43 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 1.34s | rows=2 tokens=0
+2026-07-28 12:42:58 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Kac adet alakart var? | Intent: restaurant_query
+2026-07-28 12:42:58 | INFO     | backend.agents.db_agent:_select_relevant_tables:1121 - Schema selector chose 4/19 tables: ['menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 12:42:58 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT 'a_la_carte_venue' AS record_type, name, cuisine, reservation, open_time, close_time FROM restaurants WHERE id::text LIKE 'a-la-carte-%' ORDER BY name LIMIT 100;
+2026-07-28 12:42:59 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 1.45s | rows=2 tokens=0
+2026-07-28 12:42:59 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Alakart menusu nedir? | Intent: restaurant_query
+2026-07-28 12:42:59 | INFO     | backend.agents.db_agent:_select_relevant_tables:1121 - Schema selector chose 4/19 tables: ['menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 12:42:59 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT r.name AS venue_name, mi.category AS category, COUNT(*) AS item_count, (ARRAY_AGG(mi.name ORDER BY mi.name))[1:4] AS examples FROM menu_items mi JOIN restaurants r ON r.id = mi.restaurant_id WHERE mi.restaurant_id LIKE 'a-la-carte%' GROUP BY r.name, mi.category ORDER BY r.name, mi.category LIMIT 100;
+2026-07-28 12:43:00 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 0.58s | rows=10 tokens=0
+2026-07-28 12:43:00 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Nerede vodka icebilirim? | Intent: catalog_query
+2026-07-28 12:43:00 | INFO     | backend.agents.db_agent:execute:128 - Catalog lookup completed in 0.54s | rows=30 terms=('vodka',)
+2026-07-28 12:43:00 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Dbar menusu nedir? | Intent: bar_query
+2026-07-28 12:43:00 | INFO     | backend.agents.db_agent:_select_relevant_tables:1121 - Schema selector chose 7/19 tables: ['bar_menu_categories', 'bar_menu_items', 'bars', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 12:43:00 | INFO     | backend.agents.db_agent:execute:153 - Using deterministic SQL plan: SELECT 'D Bar' AS venue_name, category, COUNT(*) AS item_count, (ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM bar_menu_items WHERE bar_id::text = 'd-bar' GROUP BY category ORDER BY category LIMIT 100;
+2026-07-28 12:43:01 | INFO     | backend.agents.db_agent:execute:217 - DatabaseAgent completed in 0.72s | rows=2 tokens=0
+2026-07-28 12:44:24 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:44:24 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:44:24 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:44:27 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:44:28 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:44:28 | INFO     | backend.agents.db_agent:_get_schema_string:867 - Refreshing live database schema...
+2026-07-28 12:44:29 | INFO     | backend.agents.db_agent:_get_schema_string:960 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:44:29 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:44:30 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:44:30 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:44:44 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:44:44 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:44:44 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:44:47 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:44:49 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:44:49 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 12:44:49 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:44:49 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:44:50 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:44:50 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:44:56 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:44:56 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:44:56 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:44:58 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:45:00 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:45:00 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 12:45:00 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:45:00 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:45:01 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:45:01 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:45:22 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:45:22 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:45:22 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:45:25 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:45:27 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:45:27 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 12:45:28 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:45:28 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 12:45:29 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:45:29 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 12:45:29 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 12:45:29 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 12:45:29 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 12:45:29 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 12:45:29 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:45:29 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:45:38 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Nerede vodka icebilirim? | Intent: catalog_query
+2026-07-28 12:45:40 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 1.46s | rows=5 terms=('vodka',)
+2026-07-28 12:46:03 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 1/2 tables: ['parking_services']
+2026-07-28 12:46:03 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected fr (Word overlap score: 2)
+2026-07-28 12:46:03 | INFO     | backend.services.language_detector:detect_language:50 - Heuristics detected Arabic (Arabic script match)
+2026-07-28 12:46:03 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected en (Word overlap score: 7)
+2026-07-28 12:46:03 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected de (Word overlap score: 6)
+2026-07-28 12:46:03 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected fr (Word overlap score: 5)
+2026-07-28 12:46:11 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:46:11 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:46:11 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:46:14 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:46:16 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:46:16 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 12:46:16 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:46:16 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:46:17 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:46:17 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 12:46:18 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:46:18 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 12:46:18 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 12:46:18 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 12:46:18 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 12:46:18 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 12:47:15 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 12:47:15 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 12:47:15 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 12:47:17 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 12:47:19 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 12:47:19 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 12:47:20 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 12:47:20 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 12:47:21 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 12:47:21 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 12:47:22 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 12:47:22 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 12:47:22 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 12:47:22 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 12:47:22 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 12:47:22 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.00s | rows=1 tokens=0
+2026-07-28 13:07:08 | INFO     | backend.services.session_service:create_session:45 - Created session: 330d58c4-1405-4205-9b41-22133d62703b (chat)
+2026-07-28 13:07:09 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 13:07:09 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 13:07:09 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 13:07:14 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 13:07:15 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 13:07:15 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:07:16 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:07:16 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 13:07:17 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 13:07:17 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 13:07:18 | INFO     | backend.services.session_service:create_session:45 - Created session: a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd (chat)
+2026-07-28 13:07:49 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd, message_len=23
+2026-07-28 13:07:49 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 13:07:49 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 13:07:50 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 13:07:50 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=4ms, tokens=0, cost=$0.000000
+2026-07-28 13:07:50 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 13:07:50 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 13:07:50 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 13:07:50 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: nerede şarap içebilirim | Intent: catalog_query
+2026-07-28 13:07:50 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 13:07:50 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 13:07:50 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'bars', 'wellness_services', 'kids_service_items', 'menu_items', 'bar_menu_items', 'beach_pools_info', 'events', 'hotel_info', 'restaurants', 'room_service_items', 'nearby_guide_items', 'kids_activities', 'kids_services', 'spa_services'}
+2026-07-28 13:07:51 | INFO     | backend.utils.temporal_context:_load_hours:99 - Temporal context: 15 service windows cached
+2026-07-28 13:07:54 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6192, cost=$0.001433
+2026-07-28 13:07:54 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT b.id AS bar_id,
+       b.name AS bar_name,
+       b.open_time,
+       b.close_time,
+       b.description,
+       b.highlights
+FROM bars b
+WHERE b.name ILIKE '%bar%'
+   OR b.description ILIKE '%bar%'
+   OR EXISTS (
+     SELECT 1
+     FROM bar_menu_items bmi
+     WHERE bmi.bar_id = b.id
+       AND (bmi.category ILIKE '%cocktail%' OR bmi.category ILIKE '%soft%' OR bmi.category ILIKE '%traditional%' OR bmi.category ILIKE '%herbal%' OR bmi.category ILIKE '%black-coffee%' OR bmi.category ILIKE '%speciality-coffee%' OR bmi.category ILIKE '%iced-coffee%' OR bmi.category ILIKE '%included%')
+       AND (bmi.name ILIKE '%wine%' OR bmi.description ILIKE '%wine%')
+   )
+LIMIT 100;
+2026-07-28 13:07:55 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 5.09s | rows=6 tokens=6192
+2026-07-28 13:08:06 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd, message_len=20
+2026-07-28 13:08:07 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 13:08:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 13:08:07 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 13:08:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: A-La-Carte Restaurant (a-la-carte)
+2026-07-28 13:08:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-28 13:08:07 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 13:08:07 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 13:08:07 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: kaç adet alakart var | Intent: restaurant_query
+2026-07-28 13:08:07 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 13:08:07 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'a_la_carte_venue' AS record_type, name, cuisine, reservation, open_time, close_time FROM restaurants WHERE id::text LIKE 'a-la-carte-%' ORDER BY name LIMIT 100;
+2026-07-28 13:08:08 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.89s | rows=2 tokens=0
+2026-07-28 13:08:13 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd, message_len=25
+2026-07-28 13:08:14 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 13:08:14 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 13:08:14 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: Fish A-La-Carte (a-la-carte-fish-a-la-carte)
+2026-07-28 13:08:14 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-28 13:08:14 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 13:08:14 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 13:08:14 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: fish alakart menüsü nedir | Intent: restaurant_query
+2026-07-28 13:08:14 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 13:08:14 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'Fish A-La-Carte' AS venue_name, category, COUNT(*) AS item_count, (ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM menu_items WHERE restaurant_id = 'a-la-carte-fish-a-la-carte' GROUP BY category ORDER BY category LIMIT 100;
+2026-07-28 13:08:14 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.51s | rows=5 tokens=0
+2026-07-28 13:08:24 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd, message_len=18
+2026-07-28 13:08:24 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 13:08:24 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 13:08:24 | INFO     | backend.services.chat_orchestrator:_prepare_turn:184 - Resolved dining venue: D Bar (d-bar)
+2026-07-28 13:08:24 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: bar_query, confidence: 1.00, route_to: ['db']
+2026-07-28 13:08:24 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 13:08:24 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 13:08:24 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: d bar menüsü nedir | Intent: bar_query
+2026-07-28 13:08:24 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 9/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 13:08:24 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'D Bar' AS venue_name, category, COUNT(*) AS item_count, (ARRAY_AGG(name ORDER BY name))[1:4] AS examples FROM bar_menu_items WHERE bar_id::text = 'd-bar' GROUP BY category ORDER BY category LIMIT 100;
+2026-07-28 13:08:25 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.52s | rows=2 tokens=0
+2026-07-28 13:21:42 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd, message_len=21
+2026-07-28 13:21:43 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 13:21:43 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 13:21:43 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 13:21:43 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2ms, tokens=0, cost=$0.000000
+2026-07-28 13:21:43 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 13:21:43 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 13:21:43 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 13:21:43 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: gin nerede içebilirim | Intent: catalog_query
+2026-07-28 13:21:44 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.97s | rows=5 terms=('gin',)
+2026-07-28 13:22:03 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd, message_len=10
+2026-07-28 13:22:03 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 13:22:03 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 13:22:03 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 13:22:03 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 13:22:03 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 13:22:03 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 13:22:03 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 13:22:03 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: rom var mı | Intent: catalog_query
+2026-07-28 13:22:04 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.67s | rows=30 terms=('rum',)
+2026-07-28 13:23:02 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd, message_len=57
+2026-07-28 13:23:03 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 13:23:03 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 13:23:03 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 13:23:03 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 13:23:03 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=4ms, tokens=0, cost=$0.000000
+2026-07-28 13:23:03 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 13:23:03 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 13:23:03 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 13:23:03 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: ana restoran akşam yemeği menüsünde paçanga böreği var mı | Intent: catalog_query
+2026-07-28 13:23:04 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 13:23:04 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 13:23:04 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'bars', 'wellness_services', 'kids_service_items', 'menu_items', 'bar_menu_items', 'beach_pools_info', 'events', 'hotel_info', 'restaurants', 'room_service_items', 'nearby_guide_items', 'kids_activities', 'kids_services', 'spa_services'}
+2026-07-28 13:23:04 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:23:05 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:23:06 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6156, cost=$0.001376
+2026-07-28 13:23:06 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  menu_items.name,
+  menu_items.description,
+  menu_items.price,
+  menu_items.category,
+  menu_items.allergens,
+  restaurants.name AS restaurant_name,
+  restaurants.open_time,
+  restaurants.close_time,
+  restaurants.reservation,
+  restaurants.cuisine
+FROM menu_items
+JOIN restaurants ON menu_items.restaurant_id = restaurants.id
+WHERE menu_items.restaurant_id = 'main-restaurant-dinner'
+  AND (
+    menu_items.name ILIKE '%paçanga%' OR menu_items.name ILIKE '%pacanga%'
+    OR menu_items.description ILIKE '%paçanga%' OR menu_items.description ILIKE '%pacanga%'
+  )
+LIMIT 100;
+2026-07-28 13:23:07 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 3.66s | rows=0 tokens=6156
+2026-07-28 13:23:54 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a66010f4-fe0e-4b37-93f1-2f4a61ac5bdd, message_len=36
+2026-07-28 13:23:54 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 13:23:54 | INFO     | backend.services.chat_orchestrator:_prepare_turn:136 - Detected language: tr
+2026-07-28 13:23:54 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 13:23:54 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 13:23:54 | INFO     | backend.services.chat_orchestrator:_prepare_turn:282 - Intent: service_query, confidence: 0.99, route_to: ['db']
+2026-07-28 13:23:54 | INFO     | backend.services.chat_orchestrator:_run_agents:321 - Preparing Database Agent...
+2026-07-28 13:23:54 | INFO     | backend.services.chat_orchestrator:_run_agents:356 - Executing 1 agents in parallel...
+2026-07-28 13:23:54 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: oda servisinde paçanga böreği var mı | Intent: service_query
+2026-07-28 13:23:54 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 4/21 tables: ['admin_notifications', 'documents', 'room_service_categories', 'room_service_items']
+2026-07-28 13:23:54 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 4/21 tables: ['admin_notifications', 'documents', 'room_service_categories', 'room_service_items']
+2026-07-28 13:23:54 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'room_service_categories', 'documents', 'admin_notifications', 'room_service_items'}
+2026-07-28 13:23:56 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2739, cost=$0.000652
+2026-07-28 13:23:56 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  name,
+  description,
+  price,
+  category
+FROM room_service_items
+WHERE
+  (name ILIKE '%paçanga%' OR name ILIKE '%pacanga%' OR name ILIKE '%spring roll%' OR name ILIKE '%springroll%')
+  OR (description ILIKE '%paçanga%' OR description ILIKE '%pacanga%' OR description ILIKE '%spring roll%' OR description ILIKE '%springroll%')
+LIMIT 100;
+2026-07-28 13:23:56 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 2.22s | rows=0 tokens=2739
+2026-07-28 13:35:02 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 13:35:02 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 13:35:02 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 13:35:05 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 13:35:07 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 13:35:07 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:35:08 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:35:08 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 13:35:09 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 13:35:09 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 13:35:12 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 13:35:12 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 13:35:12 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 13:35:14 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 13:35:16 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 13:35:16 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:35:17 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:35:17 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 13:35:18 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 13:35:18 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 13:35:35 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 13:35:35 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 13:35:35 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 13:35:50 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 13:35:52 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 13:35:52 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:35:52 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:35:52 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 13:35:53 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 13:35:53 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 13:37:05 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 13:37:05 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 13:37:05 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 13:37:08 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 13:37:09 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 13:37:09 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:37:10 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:37:10 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 13:37:11 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 13:37:11 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 13:37:24 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 13:37:24 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 13:37:24 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 13:37:27 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 13:37:29 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 13:37:29 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:37:29 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:37:29 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 13:37:30 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 13:37:30 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 13:37:32 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 13:37:32 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.00s | rows=1 tokens=0
+2026-07-28 13:37:32 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 13:37:32 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 13:37:32 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 13:37:32 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 13:37:52 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 13:37:52 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 13:37:52 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 13:37:52 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 13:37:52 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 13:37:52 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 13:38:10 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 13:38:10 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 13:38:10 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 13:38:13 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 13:38:14 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 13:38:14 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:38:15 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:38:15 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 13:38:16 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 13:38:16 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 13:38:47 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 13:38:47 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 13:38:47 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 13:38:47 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 13:38:47 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 13:38:47 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 13:39:10 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 13:39:10 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 13:39:10 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 13:39:13 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 13:39:15 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 13:39:15 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 13:39:16 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 13:39:16 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 13:39:17 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 13:39:17 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 13:39:18 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 13:39:18 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 13:39:18 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 13:39:18 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 13:39:18 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 13:39:18 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 13:40:51 | INFO     | backend.services.session_service:create_session:45 - Created session: c51779d8-5660-4455-8bd6-ff935827b05f (chat)
+2026-07-28 15:41:10 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=c51779d8-5660-4455-8bd6-ff935827b05f, message_len=16
+2026-07-28 15:41:11 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:41:11 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:41:12 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:41:12 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:41:12 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:41:12 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:41:12 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:41:12 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: su böreği var mı | Intent: catalog_query
+2026-07-28 15:41:13 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.88s | rows=2 terms=('su', 'boregi')
+2026-07-28 15:41:39 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=c51779d8-5660-4455-8bd6-ff935827b05f, message_len=34
+2026-07-28 15:41:39 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:41:39 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:41:40 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:41:40 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2ms, tokens=0, cost=$0.000000
+2026-07-28 15:41:40 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:41:40 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:41:40 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:41:40 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: viski içebilir miyim nerede içerim | Intent: catalog_query
+2026-07-28 15:41:40 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:41:40 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:41:40 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'menu_items', 'kids_services', 'spa_services', 'bars', 'kids_activities', 'bar_menu_items', 'wellness_services', 'events', 'restaurants', 'beach_pools_info', 'nearby_guide_items', 'hotel_info', 'room_service_items', 'kids_service_items'}
+2026-07-28 15:41:40 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 15:41:40 | INFO     | backend.utils.temporal_context:_load_hours:99 - Temporal context: 15 service windows cached
+2026-07-28 15:41:41 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:41:44 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6269, cost=$0.001528
+2026-07-28 15:41:44 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT b.id AS bar_id,
+       b.name AS bar_name,
+       b.open_time,
+       b.close_time,
+       b.highlights,
+       bmi.name AS drink_name,
+       bmi.description,
+       bmi.category,
+       bmi.price_text
+FROM bars b
+JOIN bar_menu_items bmi
+  ON bmi.bar_id = b.id
+WHERE (bmi.name ILIKE '%whisky%' OR bmi.name ILIKE '%whiskey%' OR bmi.name ILIKE '%scotch%' OR bmi.description ILIKE '%whisky%' OR bmi.description ILIKE '%whiskey%' OR bmi.description ILIKE '%scotch%' OR bmi.category ILIKE '%whisky%' OR bmi.category ILIKE '%whiskey%')
+  AND (
+    (b.open_time <= b.close_time AND (b.open_time <= (TIME '15:41') AND (TIME '15:41') <= b.close_time))
+    OR
+    (b.open_time > b.close_time AND ( (b.open_time <= (TIME '15:41') AND (TIME '15:41') <= TIME '23:59') OR ((TIME '00:00') <= (TIME '15:41') AND (TIME '15:41') <= b.close_time) ))
+  )
+LIMIT 100;
+2026-07-28 15:41:45 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 5.01s | rows=3 tokens=6269
+2026-07-28 15:42:35 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=c51779d8-5660-4455-8bd6-ff935827b05f, message_len=38
+2026-07-28 15:42:36 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:42:36 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:42:36 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 15:42:36 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:42:36 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:42:36 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: restaurant_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:42:36 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:42:36 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:42:36 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Restoran saatlerini öğrenebilir miyim? | Intent: restaurant_query
+2026-07-28 15:42:36 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:42:36 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:42:36 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'menu_items', 'documents', 'admin_notifications', 'menu_categories', 'room_service_items', 'restaurants'}
+2026-07-28 15:42:37 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3451, cost=$0.000737
+2026-07-28 15:42:37 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  id,
+  name,
+  cuisine,
+  open_time,
+  close_time,
+  reservation,
+  description
+FROM restaurants
+ORDER BY order_index NULLS LAST, name
+LIMIT 100;
+2026-07-28 15:42:38 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 1.89s | rows=8 tokens=3451
+2026-07-28 15:42:52 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=c51779d8-5660-4455-8bd6-ff935827b05f, message_len=18
+2026-07-28 15:42:52 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:42:52 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:42:52 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:42:52 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:42:52 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: bar_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:42:52 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:42:52 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:42:52 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: bar saatleri nedir | Intent: bar_query
+2026-07-28 15:42:52 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:42:52 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:42:52 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'bars', 'bar_menu_items', 'bar_menu_categories', 'documents', 'admin_notifications'}
+2026-07-28 15:42:52 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 15:42:53 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:42:54 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2798, cost=$0.000618
+2026-07-28 15:42:54 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  id,
+  name,
+  open_time,
+  close_time,
+  highlights
+FROM bars
+WHERE
+  open_time IS NOT NULL
+  AND close_time IS NOT NULL
+ORDER BY open_time, close_time, name
+LIMIT 100;
+2026-07-28 15:42:54 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 2.16s | rows=7 tokens=2798
+2026-07-28 15:43:00 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:43:00 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:43:00 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:43:05 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:43:06 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:43:06 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 15:43:07 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:43:07 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:43:08 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:43:08 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:43:14 | INFO     | backend.services.session_service:create_session:45 - Created session: a2d800bd-890f-45af-b9c3-cdd0760031af (chat)
+2026-07-28 15:43:19 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=23
+2026-07-28 15:43:20 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 3)
+2026-07-28 15:43:20 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:43:20 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 15:43:20 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:43:20 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:43:20 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: restaurant_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:43:20 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:43:20 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:43:20 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: restoran saatleri nedir | Intent: restaurant_query
+2026-07-28 15:43:20 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:43:20 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:43:20 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'room_service_items', 'documents', 'admin_notifications', 'menu_items', 'restaurants', 'menu_categories'}
+2026-07-28 15:43:21 | INFO     | backend.utils.temporal_context:_load_hours:99 - Temporal context: 15 service windows cached
+2026-07-28 15:43:23 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3455, cost=$0.000745
+2026-07-28 15:43:23 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  id AS restaurant_id,
+  name AS restaurant_name,
+  cuisine,
+  open_time,
+  close_time,
+  reservation,
+  description
+FROM restaurants
+ORDER BY order_index NULLS LAST, name
+LIMIT 100;
+2026-07-28 15:43:23 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 2.93s | rows=8 tokens=3455
+2026-07-28 15:43:29 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=18
+2026-07-28 15:43:30 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:43:30 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:43:30 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:43:30 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2ms, tokens=0, cost=$0.000000
+2026-07-28 15:43:30 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: bar_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:43:30 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:43:30 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:43:30 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: bar saatleri nedir | Intent: bar_query
+2026-07-28 15:43:30 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:43:30 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:43:30 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'bar_menu_categories', 'documents', 'admin_notifications', 'bar_menu_items', 'bars'}
+2026-07-28 15:43:32 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2788, cost=$0.000606
+2026-07-28 15:43:32 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  b.id,
+  b.name,
+  b.open_time,
+  b.close_time,
+  b.description,
+  b.highlights
+FROM bars b
+ORDER BY b.order_index
+LIMIT 100;
+2026-07-28 15:43:32 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 1.75s | rows=7 tokens=2788
+2026-07-28 15:43:35 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=19
+2026-07-28 15:43:36 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:43:36 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:43:36 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:43:36 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:43:36 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: catalog_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:43:36 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:43:36 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:43:36 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: viski nerede içerim | Intent: catalog_query
+2026-07-28 15:43:36 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:43:36 | INFO     | backend.agents.db_agent:_select_relevant_tables:1086 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:43:36 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'beach_pools_info', 'room_service_items', 'hotel_info', 'events', 'wellness_services', 'kids_service_items', 'bars', 'bar_menu_items', 'menu_items', 'nearby_guide_items', 'spa_services', 'restaurants', 'kids_services', 'kids_activities'}
+2026-07-28 15:43:38 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6221, cost=$0.001472
+2026-07-28 15:43:38 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  b.name AS bar_name,
+  bmi.name AS cocktail_name,
+  bmi.description,
+  bmi.category,
+  bmi.price_text
+FROM bar_menu_items bmi
+JOIN bars b ON b.id = bmi.bar_id
+WHERE (
+  bmi.name ILIKE '%whisky%' OR bmi.description ILIKE '%whisky%' OR bmi.category ILIKE '%whisky%'
+  OR bmi.name ILIKE '%whiskey%' OR bmi.description ILIKE '%whiskey%' OR bmi.category ILIKE '%whiskey%'
+  OR bmi.name ILIKE '%viski%' OR bmi.description ILIKE '%viski%' OR bmi.category ILIKE '%viski%'
+  OR bmi.name ILIKE '%scotch%' OR bmi.description ILIKE '%scotch%' OR bmi.category ILIKE '%scotch%'
+  OR bmi.name ILIKE '%bourbon%' OR bmi.description ILIKE '%bourbon%' OR bmi.category ILIKE '%bourbon%'
+)
+AND b.open_time <= TIME '15:43'
+AND b.close_time >= TIME '15:43'
+LIMIT 100;
+2026-07-28 15:43:39 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 3.07s | rows=3 tokens=6221
+2026-07-28 15:43:45 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=30
+2026-07-28 15:43:45 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:43:45 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:43:45 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:43:49 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=1208, cost=$0.000349
+2026-07-28 15:43:49 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=3758ms, tokens=1208, cost=$0.000349
+2026-07-28 15:43:49 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: bar_query, confidence: 0.74, route_to: ['db']
+2026-07-28 15:43:49 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:43:49 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:43:49 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dbardaki viski çeşitleri nedir | Intent: bar_query
+2026-07-28 15:43:49 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:43:49 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:43:49 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'bar_menu_categories', 'documents', 'admin_notifications', 'bar_menu_items', 'bars'}
+2026-07-28 15:43:51 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2885, cost=$0.000723
+2026-07-28 15:43:51 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  bmi.name AS whiskey_name,
+  bmi.category,
+  bmi.price_text,
+  b.name AS bar_name,
+  bmi.description
+FROM bar_menu_items bmi
+JOIN bars b
+  ON b.id = bmi.bar_id
+WHERE b.id ILIKE '%d-bar%'
+  AND (
+    bmi.name ILIKE '%whisky%' OR bmi.name ILIKE '%whiskey%' OR
+    bmi.description ILIKE '%whisky%' OR bmi.description ILIKE '%whiskey%' OR
+    bmi.category ILIKE '%whisky%' OR bmi.category ILIKE '%whiskey%'
+  )
+ORDER BY bmi.order_index NULLS LAST, bmi.name
+LIMIT 100;
+2026-07-28 15:43:51 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 2.04s | rows=1 tokens=2885
+2026-07-28 15:44:06 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=48
+2026-07-28 15:44:07 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:44:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:44:07 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:44:07 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:44:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: restaurant_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:44:07 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:44:07 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:44:07 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: ana restoran kahvaltı mensüündeki çorbalar nedir | Intent: restaurant_query
+2026-07-28 15:44:07 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:44:07 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, category, price, is_vegetarian, allergens FROM menu_items WHERE restaurant_id = 'main-restaurant-breakfast' ORDER BY category, name LIMIT 30;
+2026-07-28 15:44:07 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.53s | rows=30 tokens=0
+2026-07-28 15:44:07 | INFO     | backend.services.chat_orchestrator:process_message_stream:1179 - Starting GRM streaming...
+2026-07-28 15:44:09 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=368
+2026-07-28 15:45:43 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=29
+2026-07-28 15:45:44 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:45:44 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:45:44 | INFO     | backend.services.chat_orchestrator:_prepare_turn:186 - Resolved dining venue: Irish Pub (irish-pub)
+2026-07-28 15:45:44 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: bar_query, confidence: 1.00, route_to: ['db']
+2026-07-28 15:45:44 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:45:44 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:45:44 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: irish bardaki viski çeşitleri | Intent: bar_query
+2026-07-28 15:45:44 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:45:44 | INFO     | backend.agents.db_agent:_select_relevant_tables:1138 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:45:44 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'bar_menu_categories', 'documents', 'admin_notifications', 'bar_menu_items', 'bars'}
+2026-07-28 15:45:44 | INFO     | backend.agents.db_agent:_get_schema_string:883 - Refreshing live database schema...
+2026-07-28 15:45:44 | INFO     | backend.agents.db_agent:_get_schema_string:976 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:45:46 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=2936, cost=$0.000789
+2026-07-28 15:45:46 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  b.name AS bar_name,
+  bmi.name AS cocktail_or_whisky_name,
+  bmi.category AS item_category,
+  bmi.description AS item_description,
+  bmi.price_text AS price_text
+FROM bar_menu_items bmi
+JOIN bars b ON b.id = bmi.bar_id
+WHERE b.id = 'irish-pub'
+  AND (
+    bmi.name ILIKE '%whisky%' OR bmi.name ILIKE '%whiskey%'
+    OR bmi.name ILIKE '%scotch%'
+    OR bmi.name ILIKE '%bourbon%'
+    OR bmi.name ILIKE '%rye%'
+    OR bmi.name ILIKE '%irish%'
+    OR bmi.description ILIKE '%whisky%' OR bmi.description ILIKE '%whiskey%'
+    OR bmi.description ILIKE '%scotch%' OR bmi.description ILIKE '%bourbon%'
+    OR bmi.description ILIKE '%rye%' OR bmi.description ILIKE '%irish%'
+  )
+LIMIT 100;
+2026-07-28 15:45:47 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 3.06s | rows=14 tokens=2936
+2026-07-28 15:45:47 | INFO     | backend.services.chat_orchestrator:process_message_stream:1179 - Starting GRM streaming...
+2026-07-28 15:45:50 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=961
+2026-07-28 15:46:45 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:46:45 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:46:45 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:46:48 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:46:50 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:46:50 | INFO     | backend.agents.db_agent:_get_schema_string:897 - Refreshing live database schema...
+2026-07-28 15:46:50 | INFO     | backend.agents.db_agent:_get_schema_string:990 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:46:50 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:46:51 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:46:51 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:47:23 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=36
+2026-07-28 15:47:25 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=906, cost=$0.000211
+2026-07-28 15:47:25 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'şu an hangi etkinliğe katırlabilriim' -> 'Şu an hangi etkinliğe katılabilirim?'
+2026-07-28 15:47:25 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:47:25 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:47:25 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:47:25 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: event_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:47:25 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:47:25 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:47:25 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Şu an hangi etkinliğe katılabilirim? | Intent: event_query
+2026-07-28 15:47:25 | INFO     | backend.agents.db_agent:_select_relevant_tables:1152 - Schema selector chose 3/21 tables: ['admin_notifications', 'documents', 'events']
+2026-07-28 15:47:25 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT title, description, location, date, start_time, end_time, category FROM events WHERE date = '2026-07-28' AND start_time <= '15:47' AND end_time > '15:47' ORDER BY start_time LIMIT 12;
+2026-07-28 15:47:26 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.63s | rows=0 tokens=0
+2026-07-28 15:47:32 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=26
+2026-07-28 15:47:33 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:47:33 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:47:33 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:47:33 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:47:33 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: event_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:47:33 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:47:33 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:47:33 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: bugünün etkinlikleri nedir | Intent: event_query
+2026-07-28 15:47:33 | INFO     | backend.agents.db_agent:_select_relevant_tables:1152 - Schema selector chose 4/21 tables: ['admin_notifications', 'documents', 'events', 'wellness_services']
+2026-07-28 15:47:33 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT title, description, location, date, start_time, end_time, category FROM events WHERE date = '2026-07-28' AND end_time > '15:47' ORDER BY start_time LIMIT 12;
+2026-07-28 15:47:33 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.52s | rows=4 tokens=0
+2026-07-28 15:47:40 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=35
+2026-07-28 15:47:41 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=903, cost=$0.000210
+2026-07-28 15:47:41 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'şu an hangi etkinliğe katılabilirim' -> 'Şu an hangi etkinliğe katılabilirim?'
+2026-07-28 15:47:41 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:47:41 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:47:41 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:47:41 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: event_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:47:42 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:47:42 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:47:42 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Şu an hangi etkinliğe katılabilirim? | Intent: event_query
+2026-07-28 15:47:42 | INFO     | backend.agents.db_agent:_select_relevant_tables:1152 - Schema selector chose 3/21 tables: ['admin_notifications', 'documents', 'events']
+2026-07-28 15:47:42 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT title, description, location, date, start_time, end_time, category FROM events WHERE date = '2026-07-28' AND start_time <= '15:47' AND end_time > '15:47' ORDER BY start_time LIMIT 12;
+2026-07-28 15:47:42 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.47s | rows=0 tokens=0
+2026-07-28 15:48:57 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=24
+2026-07-28 15:48:57 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:48:57 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:48:58 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:48:58 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:48:58 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: event_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:48:58 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:48:58 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:48:58 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: şu an hangi etkinlik var | Intent: event_query
+2026-07-28 15:48:58 | INFO     | backend.agents.db_agent:_select_relevant_tables:1152 - Schema selector chose 4/21 tables: ['admin_notifications', 'documents', 'events', 'wellness_services']
+2026-07-28 15:48:58 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT title, description, location, date, start_time, end_time, category FROM events WHERE date = '2026-07-28' AND start_time <= '15:48' AND end_time > '15:48' ORDER BY start_time LIMIT 12;
+2026-07-28 15:48:58 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.54s | rows=0 tokens=0
+2026-07-28 15:49:06 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=24
+2026-07-28 15:49:07 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=659, cost=$0.000157
+2026-07-28 15:49:07 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'çocuk etkiblikleri neler' -> 'şu an hangi etkinliğe katılabilirim / şu an hangi etkinlik var / çocuk etkiblikl'
+2026-07-28 15:49:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:49:07 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:49:07 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=5ms, tokens=0, cost=$0.000000
+2026-07-28 15:49:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: event_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:49:07 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:49:07 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:49:07 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: şu an hangi etkinliğe katılabilirim / şu an hangi etkinlik var / çocuk etkiblikleri neler | Intent: event_query
+2026-07-28 15:49:07 | INFO     | backend.agents.db_agent:_select_relevant_tables:1152 - Schema selector chose 7/21 tables: ['admin_notifications', 'documents', 'events', 'kids_activities', 'kids_service_items', 'kids_services', 'wellness_services']
+2026-07-28 15:49:07 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT title, description, location, date, start_time, end_time, category FROM events WHERE date = '2026-07-28' AND start_time <= '15:49' AND end_time > '15:49' ORDER BY start_time LIMIT 12;
+2026-07-28 15:49:08 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.54s | rows=0 tokens=0
+2026-07-28 15:49:15 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=28
+2026-07-28 15:49:15 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:49:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:49:15 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:49:15 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:49:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: event_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:49:15 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:49:15 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:49:15 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: çocuk etkinliklerini listele | Intent: event_query
+2026-07-28 15:49:15 | INFO     | backend.agents.db_agent:_select_relevant_tables:1152 - Schema selector chose 7/21 tables: ['admin_notifications', 'documents', 'events', 'kids_activities', 'kids_service_items', 'kids_services', 'wellness_services']
+2026-07-28 15:49:15 | INFO     | backend.agents.db_agent:_select_relevant_tables:1152 - Schema selector chose 7/21 tables: ['admin_notifications', 'documents', 'events', 'kids_activities', 'kids_service_items', 'kids_services', 'wellness_services']
+2026-07-28 15:49:15 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'kids_service_items', 'documents', 'events', 'kids_services', 'wellness_services', 'kids_activities', 'admin_notifications'}
+2026-07-28 15:49:15 | INFO     | backend.agents.db_agent:_get_schema_string:897 - Refreshing live database schema...
+2026-07-28 15:49:16 | INFO     | backend.utils.temporal_context:_load_hours:99 - Temporal context: 15 service windows cached
+2026-07-28 15:49:16 | INFO     | backend.agents.db_agent:_get_schema_string:990 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:49:19 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3553, cost=$0.000765
+2026-07-28 15:49:19 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  ka.day,
+  ka.time,
+  ka.event,
+  ka.order_index
+FROM kids_activities ka
+WHERE ka.day = 'Tuesday'
+ORDER BY ka.time::text ASC, ka.order_index ASC
+LIMIT 100;
+2026-07-28 15:49:19 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 4.14s | rows=14 tokens=3553
+2026-07-28 15:49:51 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:49:51 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:49:51 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:49:54 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:49:55 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:49:55 | INFO     | backend.agents.db_agent:_get_schema_string:904 - Refreshing live database schema...
+2026-07-28 15:49:56 | INFO     | backend.agents.db_agent:_get_schema_string:997 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:49:56 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:49:57 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:49:57 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:50:56 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:50:56 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:50:56 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:50:59 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:51:00 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:51:00 | INFO     | backend.agents.db_agent:_get_schema_string:904 - Refreshing live database schema...
+2026-07-28 15:51:01 | INFO     | backend.agents.db_agent:_get_schema_string:997 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:51:01 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:51:02 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:51:02 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:51:38 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:51:38 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:51:38 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:51:41 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:51:42 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:51:42 | INFO     | backend.agents.db_agent:_get_schema_string:901 - Refreshing live database schema...
+2026-07-28 15:51:43 | INFO     | backend.agents.db_agent:_get_schema_string:994 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:51:43 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:51:44 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:51:44 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:51:48 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 15:51:48 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 15:52:02 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 15:52:02 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 15:52:02 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 15:52:02 | INFO     | backend.agents.db_agent:_select_relevant_tables:1104 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:52:03 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 15:52:03 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 15:52:03 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 15:52:03 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:52:03 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 15:52:03 | INFO     | backend.agents.db_agent:_select_relevant_tables:1156 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 15:52:03 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 15:52:03 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 15:52:39 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:52:39 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:52:39 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:52:41 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:52:43 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:52:43 | INFO     | backend.agents.db_agent:_get_schema_string:911 - Refreshing live database schema...
+2026-07-28 15:52:44 | INFO     | backend.agents.db_agent:_get_schema_string:1004 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:52:44 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:52:45 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:52:45 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 15:52:54 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:_select_relevant_tables:1114 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:52:54 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 15:52:54 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 15:52:54 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 15:52:54 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:_select_relevant_tables:1166 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 15:52:54 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 15:52:57 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=29
+2026-07-28 15:52:57 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:52:57 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:52:58 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 15:52:58 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:52:58 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=0ms, tokens=0, cost=$0.000000
+2026-07-28 15:52:58 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: restaurant_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:52:58 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:52:58 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:52:58 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: ana restoran çalışma saatleri | Intent: restaurant_query
+2026-07-28 15:52:58 | INFO     | backend.agents.db_agent:_select_relevant_tables:1166 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:52:58 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, open_time, close_time FROM restaurants WHERE id::text = 'main-restaurant' LIMIT 1;
+2026-07-28 15:52:59 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.88s | rows=1 tokens=0
+2026-07-28 15:53:04 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=24
+2026-07-28 15:53:04 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:53:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:53:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:186 - Resolved dining venue: A-La-Carte Restaurant (a-la-carte)
+2026-07-28 15:53:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-28 15:53:04 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:53:04 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:53:04 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: alakart çalışma saatleri | Intent: restaurant_query
+2026-07-28 15:53:04 | INFO     | backend.agents.db_agent:_select_relevant_tables:1166 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:53:04 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, open_time, close_time FROM restaurants WHERE id::text = 'a-la-carte' LIMIT 1;
+2026-07-28 15:53:05 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.71s | rows=1 tokens=0
+2026-07-28 15:53:06 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:53:06 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:53:06 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:53:08 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:53:10 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:53:10 | INFO     | backend.agents.db_agent:_get_schema_string:913 - Refreshing live database schema...
+2026-07-28 15:53:11 | INFO     | backend.agents.db_agent:_get_schema_string:1006 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:53:11 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 15:53:12 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:53:12 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:53:12 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:53:12 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 15:53:12 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 15:53:12 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 15:53:12 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 15:53:12 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 15:53:13 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=21
+2026-07-28 15:53:13 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:53:13 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:53:14 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 15:53:14 | INFO     | backend.services.chat_orchestrator:_prepare_turn:186 - Resolved dining venue: A-La-Carte Restaurant (a-la-carte)
+2026-07-28 15:53:14 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: restaurant_query, confidence: 1.00, route_to: ['db']
+2026-07-28 15:53:14 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:53:14 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:53:14 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: kaç çeşit alakart var | Intent: restaurant_query
+2026-07-28 15:53:14 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:53:14 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'a_la_carte_venue' AS record_type, name, cuisine, reservation, open_time, close_time FROM restaurants WHERE id::text LIKE 'a-la-carte-%' ORDER BY name LIMIT 100;
+2026-07-28 15:53:15 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.86s | rows=2 tokens=0
+2026-07-28 15:53:40 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 15:53:40 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: restoran saatleri nedir | Intent: restaurant_query
+2026-07-28 15:53:40 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 4/19 tables: ['menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:53:40 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'restaurant' AS venue_type, name, open_time, close_time, reservation FROM restaurants WHERE open_time IS NOT NULL OR close_time IS NOT NULL ORDER BY order_index NULLS LAST, name LIMIT 100;
+2026-07-28 15:53:41 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.88s | rows=8 tokens=0
+2026-07-28 15:53:54 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 15:53:54 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: restoran saatleri nedir | Intent: restaurant_query
+2026-07-28 15:53:54 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 4/19 tables: ['menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:53:54 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'restaurant' AS venue_type, name, open_time, close_time, reservation FROM restaurants WHERE open_time IS NOT NULL OR close_time IS NOT NULL ORDER BY order_index NULLS LAST, name LIMIT 100;
+2026-07-28 15:53:55 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.90s | rows=8 tokens=0
+2026-07-28 15:53:55 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: bar saatleri nedir | Intent: bar_query
+2026-07-28 15:53:55 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 3/19 tables: ['bar_menu_categories', 'bar_menu_items', 'bars']
+2026-07-28 15:53:55 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'bar' AS venue_type, name, open_time, close_time FROM bars WHERE open_time IS NOT NULL OR close_time IS NOT NULL ORDER BY order_index NULLS LAST, name LIMIT 100;
+2026-07-28 15:53:55 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.61s | rows=7 tokens=0
+2026-07-28 15:53:55 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: viski nerede i?erim | Intent: catalog_query
+2026-07-28 15:53:56 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:53:56 | INFO     | backend.agents.db_agent:_get_schema_string:913 - Refreshing live database schema...
+2026-07-28 15:53:57 | INFO     | backend.agents.db_agent:_get_schema_string:1006 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:53:57 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:53:57 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'kids_services', 'spa_services', 'bars', 'kids_activities', 'restaurants', 'kids_service_items', 'nearby_guide_items', 'hotel_info', 'beach_pools_info', 'menu_items', 'events', 'room_service_items', 'bar_menu_items', 'wellness_services'}
+2026-07-28 15:53:57 | INFO     | backend.utils.temporal_context:_load_hours:99 - Temporal context: 15 service windows cached
+2026-07-28 15:53:57 | ERROR    | backend.agents.db_agent:execute:238 - DatabaseAgent unexpected error: 'NoneType' object has no attribute 'chat_completion'
+2026-07-28 15:53:57 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dbardaki viski ?e?itleri nedir | Intent: catalog_query
+2026-07-28 15:53:58 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:53:58 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:53:58 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'kids_services', 'spa_services', 'bars', 'kids_activities', 'restaurants', 'kids_service_items', 'nearby_guide_items', 'hotel_info', 'beach_pools_info', 'menu_items', 'events', 'room_service_items', 'bar_menu_items', 'wellness_services'}
+2026-07-28 15:53:58 | ERROR    | backend.agents.db_agent:execute:238 - DatabaseAgent unexpected error: 'NoneType' object has no attribute 'chat_completion'
+2026-07-28 15:54:10 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: viski nerede içerim | Intent: catalog_query
+2026-07-28 15:54:11 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 1.60s | rows=5 terms=('whisk',)
+2026-07-28 15:54:12 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 15:54:12 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dbardaki viski çeşitleri nedir | Intent: catalog_query
+2026-07-28 15:54:13 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.90s | rows=1 terms=('whisk',)
+2026-07-28 15:55:06 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=a2d800bd-890f-45af-b9c3-cdd0760031af, message_len=25
+2026-07-28 15:55:07 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:55:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:55:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:186 - Resolved dining venue: D Bar (d-bar)
+2026-07-28 15:55:07 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: catalog_query, confidence: 1.00, route_to: ['db']
+2026-07-28 15:55:07 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:55:07 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:55:07 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: d bar menüsünde neler var | Intent: catalog_query
+2026-07-28 15:55:08 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:55:08 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:55:08 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'hotel_info', 'bars', 'nearby_guide_items', 'spa_services', 'kids_services', 'room_service_items', 'kids_activities', 'events', 'menu_items', 'kids_service_items', 'bar_menu_items', 'restaurants', 'beach_pools_info', 'wellness_services'}
+2026-07-28 15:55:08 | INFO     | backend.agents.db_agent:_get_schema_string:913 - Refreshing live database schema...
+2026-07-28 15:55:08 | INFO     | backend.utils.temporal_context:_load_hours:99 - Temporal context: 15 service windows cached
+2026-07-28 15:55:08 | INFO     | backend.agents.db_agent:_get_schema_string:1006 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:55:10 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6085, cost=$0.001300
+2026-07-28 15:55:10 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT
+  bmi.category,
+  COUNT(*) AS item_count,
+  (ARRAY_AGG(bmi.name ORDER BY bmi.order_index))[1:4] AS examples
+FROM bar_menu_items bmi
+JOIN bars b ON b.id = bmi.bar_id
+WHERE LOWER(b.id) = LOWER('d-bar')
+GROUP BY bmi.category
+ORDER BY bmi.category
+LIMIT 100;
+2026-07-28 15:55:10 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 3.65s | rows=2 tokens=6085
+2026-07-28 15:55:18 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:55:18 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:55:18 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:55:21 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:55:22 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:55:22 | INFO     | backend.agents.db_agent:_get_schema_string:913 - Refreshing live database schema...
+2026-07-28 15:55:23 | INFO     | backend.agents.db_agent:_get_schema_string:1006 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:55:23 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:55:24 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:55:24 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:55:38 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:55:38 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:55:38 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:55:41 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:55:42 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:55:42 | INFO     | backend.agents.db_agent:_get_schema_string:913 - Refreshing live database schema...
+2026-07-28 15:55:43 | INFO     | backend.agents.db_agent:_get_schema_string:1006 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:55:43 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:55:44 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:55:44 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: beach barda hangi viskilerden var | Intent: catalog_query
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('whisk',)
+2026-07-28 15:55:46 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'JW Red Label var mı?' -> 'D Bar'da JW Red Label whisky var mı?'
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: JW Red Label var mı? | Intent: catalog_query
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:execute:129 - Catalog lookup completed in 0.00s | rows=1 terms=('jw', 'red', 'label')
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/19 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:55:46 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 1)
+2026-07-28 15:55:46 | INFO     | backend.services.preprocess_service:preprocess:200 - Preprocess resolved enumeration follow-up: 'bu 5 cesit viski nedir' -> 'dbarda hangi viski markalari var. Bu kapsamdaki seçeneklerin tüm adlarını eksiksiz listele.'
+2026-07-28 15:55:46 | INFO     | backend.services.preprocess_service:_condense_with_llm:324 - Preprocess condensed query: 'alkollü' -> 'bana kokteyl öner / meyveli / alkollü'
+2026-07-28 15:55:46 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dart var mı | Intent: facility_query
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 5/19 tables: ['beach_pools_info', 'hotel_info', 'nearby_guide_items', 'spa_services', 'wellness_services']
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, open_time, close_time, is_paid, requires_reservation FROM wellness_services WHERE name ILIKE '%dart%' ORDER BY order_index LIMIT 12;
+2026-07-28 15:55:46 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.01s | rows=1 tokens=0
+2026-07-28 15:56:28 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:56:28 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:56:28 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete
+2026-07-28 15:56:32 | INFO     | backend.api.main:lifespan:16 - Starting Hotel AI Assistant v1.0.0
+2026-07-28 15:56:34 | INFO     | backend.models.database:init_db:65 - Database initialized successfully
+2026-07-28 15:56:34 | INFO     | backend.agents.db_agent:_get_schema_string:913 - Refreshing live database schema...
+2026-07-28 15:56:35 | INFO     | backend.agents.db_agent:_get_schema_string:1006 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:56:35 | INFO     | backend.api.main:lifespan:26 - Guest-facing database schema catalog warmed
+2026-07-28 15:56:36 | WARNING  | backend.api.main:lifespan:33 - Redis not available (cache disabled): Timeout connecting to server
+2026-07-28 15:56:36 | INFO     | backend.api.main:lifespan:35 - Application startup complete
+2026-07-28 15:56:36 | INFO     | backend.services.session_service:create_session:45 - Created session: 532cd76a-7506-42b7-b973-46e82deaa17c (chat)
+2026-07-28 15:56:41 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=532cd76a-7506-42b7-b973-46e82deaa17c, message_len=26
+2026-07-28 15:56:42 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:56:42 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:56:42 | INFO     | backend.services.venue_resolver_service:_load_catalog:116 - Dining venue catalog loaded: 15 venues
+2026-07-28 15:56:42 | INFO     | backend.services.chat_orchestrator:_prepare_turn:186 - Resolved dining venue: D Bar (d-bar)
+2026-07-28 15:56:42 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: catalog_query, confidence: 1.00, route_to: ['db']
+2026-07-28 15:56:42 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:56:42 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:56:42 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: dbarda hangi içecekler var | Intent: catalog_query
+2026-07-28 15:56:42 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:56:42 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:56:42 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'restaurants', 'kids_services', 'bars', 'room_service_items', 'bar_menu_items', 'kids_service_items', 'hotel_info', 'beach_pools_info', 'wellness_services', 'events', 'spa_services', 'kids_activities', 'menu_items', 'nearby_guide_items'}
+2026-07-28 15:56:43 | INFO     | backend.utils.temporal_context:_load_hours:99 - Temporal context: 15 service windows cached
+2026-07-28 15:56:45 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6189, cost=$0.001430
+2026-07-28 15:56:45 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT bmi.name,
+       bmi.description,
+       bmi.category,
+       bmi.price_text,
+       b.name AS bar_name
+FROM bar_menu_items bmi
+JOIN bars b ON b.id = bmi.bar_id
+WHERE b.id = 'd-bar'
+ORDER BY
+  CASE bmi.category
+    WHEN 'cocktails' THEN 1
+    WHEN 'mocktails' THEN 2
+    WHEN 'traditional' THEN 3
+    WHEN 'soft-drinks' THEN 4
+    WHEN 'herbal-teas' THEN 5
+    WHEN 'black-coffee' THEN 6
+    WHEN 'speciality-coffee' THEN 7
+    WHEN 'iced-coffee' THEN 8
+    WHEN 'included-drinks' THEN 9
+    WHEN 'paid-menu' THEN 10
+    ELSE 99
+  END,
+  bmi.name
+LIMIT 100;
+2026-07-28 15:56:46 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 3.80s | rows=30 tokens=6189
+2026-07-28 15:56:46 | INFO     | backend.services.chat_orchestrator:process_message_stream:1179 - Starting GRM streaming...
+2026-07-28 15:56:51 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=2097
+2026-07-28 15:57:03 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=532cd76a-7506-42b7-b973-46e82deaa17c, message_len=31
+2026-07-28 15:57:04 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:57:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:57:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:186 - Resolved dining venue: Irish Pub (irish-pub)
+2026-07-28 15:57:04 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: catalog_query, confidence: 1.00, route_to: ['db']
+2026-07-28 15:57:04 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:57:04 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:57:04 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: irish barda hangi içecekler var | Intent: catalog_query
+2026-07-28 15:57:04 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:57:04 | INFO     | backend.agents.db_agent:_select_relevant_tables:1116 - Catalog query selected 14/21 content tables: ['bar_menu_items', 'bars', 'beach_pools_info', 'events', 'hotel_info', 'kids_activities', 'kids_service_items', 'kids_services', 'menu_items', 'nearby_guide_items', 'restaurants', 'room_service_items', 'spa_services', 'wellness_services']
+2026-07-28 15:57:04 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'restaurants', 'kids_services', 'bars', 'room_service_items', 'bar_menu_items', 'kids_service_items', 'hotel_info', 'beach_pools_info', 'wellness_services', 'events', 'spa_services', 'kids_activities', 'menu_items', 'nearby_guide_items'}
+2026-07-28 15:57:05 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=6072, cost=$0.001283
+2026-07-28 15:57:05 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT bmi.name,
+       bmi.description,
+       bmi.category,
+       bmi.price_text,
+       b.name AS bar_name
+FROM bar_menu_items bmi
+JOIN bars b ON bmi.bar_id = b.id
+WHERE b.id = 'irish-pub'
+ORDER BY bmi.category, bmi.name
+LIMIT 100;
+2026-07-28 15:57:05 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 1.79s | rows=30 tokens=6072
+2026-07-28 15:57:05 | INFO     | backend.services.chat_orchestrator:process_message_stream:1179 - Starting GRM streaming...
+2026-07-28 15:57:09 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=1956
+2026-07-28 15:57:14 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=532cd76a-7506-42b7-b973-46e82deaa17c, message_len=23
+2026-07-28 15:57:15 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 3)
+2026-07-28 15:57:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:57:15 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:57:15 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=1ms, tokens=0, cost=$0.000000
+2026-07-28 15:57:15 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: restaurant_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:57:15 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:57:15 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:57:15 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: restoran saatleri nedir | Intent: restaurant_query
+2026-07-28 15:57:15 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 6/21 tables: ['admin_notifications', 'documents', 'menu_categories', 'menu_items', 'restaurants', 'room_service_items']
+2026-07-28 15:57:15 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'restaurant' AS venue_type, name, open_time, close_time, reservation FROM restaurants WHERE open_time IS NOT NULL OR close_time IS NOT NULL ORDER BY order_index NULLS LAST, name LIMIT 100;
+2026-07-28 15:57:15 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.49s | rows=8 tokens=0
+2026-07-28 15:57:33 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=532cd76a-7506-42b7-b973-46e82deaa17c, message_len=18
+2026-07-28 15:57:33 | INFO     | backend.services.language_detector:detect_language:134 - Heuristics detected tr (Word overlap score: 2)
+2026-07-28 15:57:33 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:57:33 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:57:33 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=3ms, tokens=0, cost=$0.000000
+2026-07-28 15:57:33 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: bar_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:57:33 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:57:33 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:57:33 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: bar saatleri nedir | Intent: bar_query
+2026-07-28 15:57:33 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:57:33 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT 'bar' AS venue_type, name, open_time, close_time FROM bars WHERE open_time IS NOT NULL OR close_time IS NOT NULL ORDER BY order_index NULLS LAST, name LIMIT 100;
+2026-07-28 15:57:34 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.64s | rows=7 tokens=0
+2026-07-28 15:58:29 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=532cd76a-7506-42b7-b973-46e82deaa17c, message_len=36
+2026-07-28 15:58:30 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:58:30 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:58:30 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:58:30 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=0ms, tokens=0, cost=$0.000000
+2026-07-28 15:58:30 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: bar_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:58:30 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:58:30 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:58:30 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: Alkolsüz kokteyl seçenekleri var mı? | Intent: bar_query
+2026-07-28 15:58:30 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:58:30 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 5/21 tables: ['admin_notifications', 'bar_menu_categories', 'bar_menu_items', 'bars', 'documents']
+2026-07-28 15:58:30 | INFO     | backend.agents.db_agent:execute:162 - Filtered DB schema tables: {'documents', 'admin_notifications', 'bar_menu_categories', 'bars', 'bar_menu_items'}
+2026-07-28 15:58:30 | INFO     | backend.agents.db_agent:_get_schema_string:913 - Refreshing live database schema...
+2026-07-28 15:58:30 | INFO     | backend.agents.db_agent:_get_schema_string:1006 - Live schema cached: 21 business tables (24 protected excluded).
+2026-07-28 15:58:33 | INFO     | backend.services.openai_service:chat_completion:112 - Chat completion: model=gpt-5.4-nano, tokens=3012, cost=$0.000880
+2026-07-28 15:58:33 | INFO     | backend.agents.db_agent:execute:167 - Generated SQL: SELECT bmi.name AS cocktail_name,
+       bmi.description AS description,
+       bmi.category AS category,
+       bmi.price_text AS price_text,
+       b.name AS bar_name
+FROM bar_menu_items bmi
+JOIN bars b ON b.id = bmi.bar_id
+WHERE b.id IN ('coffee-house', 'beach-bar', 'marin-bar', 'flamingo-bar', 'd-bar', 'irish-pub', 'whippet-inn')
+  AND (bmi.category ILIKE '%mocktail%'
+       OR bmi.category ILIKE '%soft-drinks%'
+       OR bmi.category ILIKE '%lemonade%'
+       OR bmi.category ILIKE '%milkshake%'
+       OR bmi.category ILIKE '%smoothie%'
+       OR bmi.category ILIKE '%frozen%'
+       OR bmi.category ILIKE '%herbal-tea%'
+       OR bmi.name ILIKE '%mocktail%'
+       OR bmi.description ILIKE '%mocktail%'
+       OR bmi.name ILIKE '%alcohol%free%'
+       OR bmi.description ILIKE '%alcohol%free%'
+       OR bmi.name ILIKE '%non%alcohol%'
+       OR bmi.description ILIKE '%non%alcohol%'
+       OR bmi.name ILIKE '%soft%drink%'
+       OR bmi.description ILIKE '%soft%drink%')
+LIMIT 100;
+2026-07-28 15:58:33 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 3.49s | rows=30 tokens=3012
+2026-07-28 15:58:33 | INFO     | backend.services.chat_orchestrator:process_message_stream:1179 - Starting GRM streaming...
+2026-07-28 15:58:37 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=928
+2026-07-28 15:59:22 | INFO     | backend.api.routes.chat:send_message_stream:79 - Chat stream request: session=532cd76a-7506-42b7-b973-46e82deaa17c, message_len=44
+2026-07-28 15:59:23 | INFO     | backend.services.language_detector:detect_language:59 - Heuristics detected Turkish (Turkish character match)
+2026-07-28 15:59:23 | INFO     | backend.services.chat_orchestrator:_prepare_turn:138 - Detected language: tr
+2026-07-28 15:59:23 | INFO     | backend.agents.base_agent:run:85 - Agent RouterAgent started
+2026-07-28 15:59:23 | INFO     | backend.agents.base_agent:run:91 - Agent RouterAgent completed: time=2ms, tokens=0, cost=$0.000000
+2026-07-28 15:59:23 | INFO     | backend.services.chat_orchestrator:_prepare_turn:284 - Intent: service_query, confidence: 0.99, route_to: ['db']
+2026-07-28 15:59:23 | INFO     | backend.services.chat_orchestrator:_run_agents:323 - Preparing Database Agent...
+2026-07-28 15:59:23 | INFO     | backend.services.chat_orchestrator:_run_agents:358 - Executing 1 agents in parallel...
+2026-07-28 15:59:23 | INFO     | backend.agents.db_agent:execute:89 - DatabaseAgent executing query: bana 100 dolarlık oda servisi öenüsü hazırla | Intent: service_query
+2026-07-28 15:59:23 | INFO     | backend.agents.db_agent:_select_relevant_tables:1168 - Schema selector chose 4/21 tables: ['admin_notifications', 'documents', 'room_service_categories', 'room_service_items']
+2026-07-28 15:59:23 | INFO     | backend.agents.db_agent:execute:154 - Using deterministic SQL plan: SELECT name, description, price, category FROM room_service_items WHERE category NOT IN ('beverages', 'alcohols', 'cocktails', 'coffee', 'other-services') ORDER BY category, price, name LIMIT 40;
+2026-07-28 15:59:23 | INFO     | backend.agents.db_agent:execute:218 - DatabaseAgent completed in 0.53s | rows=27 tokens=0
+2026-07-28 15:59:23 | INFO     | backend.services.chat_orchestrator:process_message_stream:1179 - Starting GRM streaming...
+2026-07-28 15:59:26 | INFO     | backend.services.openai_service:_stream_completion:154 - Stream completion: model=gpt-5.4-nano, length=728
+2026-07-28 15:59:39 | INFO     | backend.api.main:lifespan:44 - Shutting down application
+2026-07-28 15:59:39 | INFO     | backend.models.database:close_db:71 - Database connections closed
+2026-07-28 15:59:39 | INFO     | backend.api.main:lifespan:56 - Application shutdown complete

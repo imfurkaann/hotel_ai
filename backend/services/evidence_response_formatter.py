@@ -147,6 +147,18 @@ class EvidenceResponseFormatter:
         if not rows:
             return None
 
+        if cls._is_venue_hours(rows):
+            return cls._format_venue_hours(rows, language)
+
+        if all(
+            isinstance(row, dict) and row.get("record_type") == "a_la_carte_venue"
+            for row in rows
+        ):
+            return cls._format_alacarte_collection(rows, language)
+
+        if cls._is_nearby_guide(rows):
+            return cls._format_nearby_guide(rows, language)
+
         # Broad menu summaries render with a dedicated markdown template so the
         # guest never sees raw column labels (still no model call involved).
         if all(isinstance(row, dict) and set(row) == cls._MENU_SUMMARY_FIELDS for row in rows):
@@ -157,7 +169,9 @@ class EvidenceResponseFormatter:
 
         if response.get("query_intent") == "catalog_lookup":
             if response.get("query_mode") == "locations":
-                return cls._format_catalog_locations(rows, language)
+                return cls._format_catalog_locations(
+                    rows, language, response.get("query_terms") or []
+                )
             return cls._format_catalog_results(rows, language)
 
         if len(rows) == 1:
@@ -198,6 +212,151 @@ class EvidenceResponseFormatter:
             }[language]
             return f"{intro}\n{answer}\n{cls._HELP[language]}"
         return f"{answer}. {cls._HELP[language]}"
+
+    @classmethod
+    def _is_venue_hours(cls, rows: List[Dict[str, Any]]) -> bool:
+        if not rows or not all(isinstance(row, dict) for row in rows):
+            return False
+        venue_types = {
+            str(row.get("venue_type") or "").strip().casefold() for row in rows
+        }
+        return (
+            venue_types <= {"restaurant", "bar"}
+            and bool(venue_types - {""})
+            and all(
+                row.get("name")
+                and ("open_time" in row or "close_time" in row)
+                for row in rows
+            )
+        )
+
+    @classmethod
+    def _format_venue_hours(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> Optional[str]:
+        venue_type = str(rows[0].get("venue_type") or "").strip().casefold()
+        if language == "tr":
+            header = (
+                "Restoran ve öğün hizmet saatlerimiz:"
+                if venue_type == "restaurant"
+                else "Barlarımızın çalışma saatleri:"
+            )
+        else:
+            header = (
+                "Restaurant and meal service hours:"
+                if venue_type == "restaurant"
+                else "Bar opening hours:"
+            )
+        lines = [header, ""]
+        for row in rows:
+            name = str(row.get("name") or "").strip()
+            if not name:
+                continue
+            open_time = cls._value("open_time", row.get("open_time"), language)
+            close_time = cls._value("close_time", row.get("close_time"), language)
+            if open_time and close_time:
+                hours = f"{open_time}–{close_time}"
+            elif open_time:
+                hours = (
+                    f"{open_time}'da açılıyor"
+                    if language == "tr"
+                    else f"opens at {open_time}"
+                )
+            elif close_time:
+                hours = (
+                    f"{close_time}'da kapanıyor"
+                    if language == "tr"
+                    else f"closes at {close_time}"
+                )
+            else:
+                continue
+            lines.append(f"- **{name}** — {hours}")
+        if len(lines) <= 2:
+            return None
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @classmethod
+    def _format_alacarte_collection(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> Optional[str]:
+        venues = [row for row in rows if str(row.get("name") or "").strip()]
+        if not venues:
+            return None
+        if language == "tr":
+            lines = [f"Otelimizde **{len(venues)} a-la-carte restoran** bulunuyor:", ""]
+        else:
+            lines = [f"The hotel has **{len(venues)} à-la-carte restaurants**:", ""]
+        for row in venues:
+            name = str(row.get("name") or "").strip()
+            cuisine = str(row.get("cuisine") or "").strip()
+            open_time = cls._value("open_time", row.get("open_time"), language)
+            close_time = cls._value("close_time", row.get("close_time"), language)
+            details = []
+            if cuisine:
+                details.append(cuisine)
+            if open_time and close_time:
+                details.append(f"{open_time}–{close_time}")
+            elif open_time:
+                details.append(f"{open_time}'da açılıyor" if language == "tr" else f"opens at {open_time}")
+            reservation = row.get("reservation")
+            if reservation is not None:
+                details.append(
+                    "rezervasyon gerekli" if language == "tr" and reservation
+                    else "rezervasyon gerekmiyor" if language == "tr"
+                    else "reservation required" if reservation
+                    else "no reservation required"
+                )
+            suffix = " — " + "; ".join(details) if details else ""
+            lines.append(f"- **{name}**{suffix}")
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @classmethod
+    def _is_nearby_guide(cls, rows: List[Dict[str, Any]]) -> bool:
+        return bool(rows) and all(
+            isinstance(row, dict)
+            and "name" in row
+            and "distance" in row
+            and "eta" in row
+            for row in rows
+        )
+
+    @classmethod
+    def _format_nearby_guide(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> Optional[str]:
+        header = (
+            "Otelimizin yakınında gezebileceğiniz yerler:"
+            if language == "tr" else
+            "Places you can visit near the hotel:"
+        )
+        lines = [header, ""]
+        for row in rows:
+            name = str(row.get("name") or "").strip()
+            if not name:
+                continue
+            distance = str(row.get("distance") or "").strip()
+            eta = cls._natural_eta(str(row.get("eta") or "").strip(), language)
+            details = ", ".join(part for part in (distance, eta) if part)
+            suffix = f" — {details}" if details else ""
+            lines.append(f"- **{name}**{suffix}")
+        if len(lines) <= 2:
+            return None
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @staticmethod
+    def _natural_eta(value: str, language: str) -> str:
+        if language != "tr":
+            return value
+        taxi = re.fullmatch(r"(\d+)\s*min(?:ute)?s?\s+by\s+taxi", value, re.IGNORECASE)
+        if taxi:
+            return f"taksiyle yaklaşık {taxi.group(1)} dakika"
+        walk = re.fullmatch(r"(\d+)\s*min(?:ute)?s?\s+walk", value, re.IGNORECASE)
+        if walk:
+            return f"yürüyerek yaklaşık {walk.group(1)} dakika"
+        return value
 
     @classmethod
     def _is_event_schedule(cls, rows: List[Dict[str, Any]]) -> bool:
@@ -252,43 +411,43 @@ class EvidenceResponseFormatter:
     def _format_catalog_results(
         cls, rows: List[Dict[str, Any]], language: str
     ) -> Optional[str]:
-        whisky_rows = [
-            row for row in rows
-            if str(row.get("name") or "").casefold() in {"whisky", "whiskey"}
-        ]
-        if whisky_rows and len(whisky_rows) == len(rows):
-            blocks = []
-            all_included = True
-            for row in whisky_rows:
-                venue = str(row.get("venue") or "").strip()
-                brands = [
-                    item.strip()
-                    for item in re.split(r"[,;]", str(row.get("description") or ""))
+        rendered = []
+        for row in rows:
+            category = str(row.get("category") or "").strip().casefold()
+            description = str(row.get("description") or "").strip()
+            name = str(row.get("name") or "").strip()
+            venue = str(row.get("venue") or "").strip()
+            # Included-drinks rows are data-driven drink-family containers:
+            # name = family, description = current brands. This works for any
+            # family added to the DB (vodka, whisky, gin, rum, etc.).
+            if category == "included-drinks" and name and venue and description:
+                options = [
+                    item.strip() for item in re.split(r"[,;]", description)
                     if item.strip()
                 ]
-                if not venue or not brands:
-                    continue
-                brand_text = cls._join_naturally(brands, language)
-                if language == "tr":
-                    blocks.append(f"**{venue}** menüsündeki viski seçenekleri: {brand_text}.")
-                else:
-                    blocks.append(f"The whisky selection at **{venue}** is: {brand_text}.")
-                if str(row.get("price_text") or "").strip():
-                    all_included = False
-            if blocks:
-                if all_included:
-                    blocks.append(
-                        "Bu içecekler konaklamanıza dahil."
-                        if language == "tr" else "These drinks are included in your stay."
-                    )
-                blocks.append(cls._HELP[language])
-                return "\n".join(blocks)
+                if options:
+                    option_text = cls._join_naturally(options, language)
+                    if language == "tr":
+                        rendered.append(
+                            f"**{venue}** menüsündeki **{name}** seçenekleri: "
+                            f"{option_text}. Bu seçenekler konaklamanıza dahil."
+                        )
+                    else:
+                        rendered.append(
+                            f"The **{name}** options at **{venue}** are: "
+                            f"{option_text}. These options are included in your stay."
+                        )
 
-        rendered = []
+        rendered_keys = {
+            (str(row.get("venue") or ""), str(row.get("name") or ""))
+            for row in rows
+            if str(row.get("category") or "").strip().casefold() == "included-drinks"
+            and str(row.get("description") or "").strip()
+        }
         for row in rows:
             name = str(row.get("name") or "").strip()
             venue = str(row.get("venue") or "").strip()
-            if not name:
+            if not name or (venue, name) in rendered_keys:
                 continue
             if language == "tr":
                 sentence = f"**{venue}** menüsünde **{name}** bulunuyor" if venue else f"**{name}** otelimizde mevcut"
@@ -369,20 +528,65 @@ class EvidenceResponseFormatter:
 
     @classmethod
     def _format_catalog_locations(
-        cls, rows: List[Dict[str, Any]], language: str
+        cls,
+        rows: List[Dict[str, Any]],
+        language: str,
+        query_terms: List[str],
     ) -> Optional[str]:
-        venues = []
+        grouped: Dict[str, List[str]] = {}
         for row in rows:
             venue = str(row.get("venue") or "").strip()
-            if venue and venue not in venues:
-                venues.append(venue)
-        if not venues:
+            matched_items = row.get("matched_items")
+            if isinstance(matched_items, (list, tuple)):
+                names = [str(item).strip() for item in matched_items if str(item).strip()]
+            elif matched_items:
+                names = [part.strip() for part in str(matched_items).split(",") if part.strip()]
+            else:
+                name = str(row.get("name") or "").strip()
+                names = [name] if name else []
+            if venue:
+                items = grouped.setdefault(venue, [])
+                for name in names:
+                    if name not in items:
+                        items.append(name)
+        if not grouped:
             return None
-        header = {
-            "tr": "Aradığınız ürünün bulunduğu doğrulanmış yerler:",
-            "en": "Verified locations where the requested item is available:",
-        }[language]
-        return "\n".join((header, *(f"- {venue}" for venue in venues)))
+        if not query_terms:
+            header = {
+                "tr": "Aradığınız ürünün bulunduğu doğrulanmış yerler:",
+                "en": "Verified locations where the requested item is available:",
+            }[language]
+            return "\n".join((header, *(f"- {venue}" for venue in grouped)))
+        source_types = {
+            str(row.get("source_type") or "").strip().casefold()
+            for row in rows
+            if str(row.get("source_type") or "").strip()
+        }
+        if language == "tr":
+            if source_types and source_types <= {"bar_menu"}:
+                header = (
+                    "Aradığınız içeceği veya bu içeceği içeren seçenekleri "
+                    "şu barlarda bulabilirsiniz:"
+                )
+            elif source_types and source_types <= {"restaurant_menu", "room_service"}:
+                header = "Aradığınız yiyecek veya içecek seçeneklerini şu menülerde bulabilirsiniz:"
+            else:
+                header = "Aradığınız seçeneği şu yerlerde bulabilirsiniz:"
+        else:
+            if source_types and source_types <= {"bar_menu"}:
+                header = "You can find the requested drink or drinks containing it at these bars:"
+            elif source_types and source_types <= {"restaurant_menu", "room_service"}:
+                header = "You can find the requested food or drink options on these menus:"
+            else:
+                header = "You can find the requested option at:"
+        lines = [header, ""]
+        for venue, items in grouped.items():
+            examples = ", ".join(items[:8])
+            more = "…" if len(items) > 8 else ""
+            detail = f" — {examples}{more}" if examples else ""
+            lines.append(f"- **{venue}**{detail}")
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
 
     @classmethod
     def _format_menu_summary(cls, rows: List[Dict[str, Any]], language: str) -> Optional[str]:

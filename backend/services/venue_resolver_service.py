@@ -43,16 +43,19 @@ class VenueResolverService:
         value = "".join(ch for ch in value if not unicodedata.combining(ch))
         value = re.sub(r"\ba\s*[- ]?\s*la\s*[- ]?\s*carte\b", " alacarte ", value)
         value = re.sub(r"\b(?:ala\s*carte|alacart(?:e)?|alakart)\b", " alacarte ", value)
+        # Compact venue spellings such as "dbar" must resolve to the same live
+        # catalog entry as "D Bar". The actual venue still comes from the DB.
+        value = re.sub(r"\b([a-z0-9]+?)bar\b", r"\1 bar", value)
         # Turkish case suffixes are frequently attached to the venue type:
         # "D barda", "D Bar'da" and the common typo "dbarda" must all retain
         # the canonical "d bar" tokens used by the live venue catalog.
         value = re.sub(
-            r"\b([a-z0-9]+?)\s*bar(?:['’]?\s*(?:da|de|dan|den))\b",
+            r"\b([a-z0-9]+?)\s*bar(?:['’]?\s*(?:daki|deki|taki|teki|da|de|dan|den))\b",
             r"\1 bar",
             value,
         )
         value = re.sub(
-            r"\bbar(?:['’]?\s*(?:da|de|dan|den))\b",
+            r"\bbar(?:['’]?\s*(?:daki|deki|taki|teki|da|de|dan|den))\b",
             "bar",
             value,
         )

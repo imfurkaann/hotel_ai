@@ -113,8 +113,9 @@ class DatabaseAgent(BaseAgent):
                     source_types = self._catalog_source_types(
                         user_message, resolved_venue
                     )
+                    query_mode = self._catalog_query_mode(user_message)
                     catalog_sql, catalog_params = self._catalog_search_sql(
-                        catalog_terms, resolved_venue, source_types
+                        catalog_terms, resolved_venue, source_types, query_mode
                     )
                     catalog_data, catalog_error = await self._execute_sql(
                         catalog_sql, catalog_params
@@ -133,7 +134,7 @@ class DatabaseAgent(BaseAgent):
                             "agent": self.agent_name,
                             "query_intent": "catalog_lookup",
                             "intent": "catalog_lookup",
-                            "query_mode": self._catalog_query_mode(user_message),
+                            "query_mode": query_mode,
                             "sql": catalog_sql,
                             "query_terms": list(catalog_terms),
                             "data": data,
@@ -246,18 +247,72 @@ class DatabaseAgent(BaseAgent):
         """Return a verified query plan when the requested venue is unmistakable."""
         if intent not in {"restaurant_query", "bar_query"}:
             return None
-        if resolved_venue is None and intent != "restaurant_query":
-            return None
-
         message = re.sub(r"\s+", " ", (user_message or "").casefold())
+        normalized_message = unicodedata.normalize("NFKD", message)
+        normalized_message = "".join(
+            char for char in normalized_message
+            if not unicodedata.combining(char)
+        ).replace("\u0131", "i")
+        asks_reservation = bool(re.search(
+            r"\b(?:rezerv\w*|reserv\w*|rezerw\w*|booking)\b", normalized_message
+        ))
+        asks_open = bool(re.search(
+            r"\b(?:acil\w*|acilis\w*|open\w*)\b", normalized_message
+        ))
+        asks_close = bool(re.search(
+            r"\b(?:kapan\w*|close\w*)\b", normalized_message
+        ))
+        asks_hours = bool(re.search(
+            r"\b(?:saat\w*|hours?|time)\b", normalized_message
+        ))
+        named_restaurant = any(term in normalized_message for term in (
+            "a la carte", "a-la-carte", "alacarte", "alakart", "snack", "snak",
+            "ana restoran", "ana restourant", "main restaurant",
+        ))
+        mentions_restaurant = bool(re.search(
+            r"\b(?:restoran\w*|restaurant\w*)\b", normalized_message
+        ))
+        mentions_bar = bool(re.search(
+            r"\b(?:bar\w*|pub\w*)\b", normalized_message
+        ))
+        if resolved_venue is None and asks_hours:
+            if intent == "restaurant_query" and mentions_restaurant and not named_restaurant:
+                return (
+                    "SELECT 'restaurant' AS venue_type, name, open_time, close_time, "
+                    "reservation FROM restaurants "
+                    "WHERE open_time IS NOT NULL OR close_time IS NOT NULL "
+                    "ORDER BY order_index NULLS LAST, name LIMIT 100;"
+                )
+            if intent == "bar_query" and mentions_bar and not mentions_restaurant:
+                return (
+                    "SELECT 'bar' AS venue_type, name, open_time, close_time "
+                    "FROM bars WHERE open_time IS NOT NULL OR close_time IS NOT NULL "
+                    "ORDER BY order_index NULLS LAST, name LIMIT 100;"
+                )
+        if resolved_venue is None and intent == "bar_query":
+            return None
         if resolved_venue:
             venue_id = resolved_venue.get("id", "").replace("'", "''")
             venue_name = resolved_venue.get("name", "").replace("'", "''")
             venue_kind = resolved_venue.get("kind")
-            asks_operational_fact = any(term in message for term in (
-                "rezerv", "reserv", "booking", "saat", "hours", "time",
-                "aç", "acil", "open", "kapan", "close",
-            ))
+            asks_operational_fact = (
+                asks_reservation or asks_open or asks_close or asks_hours
+            )
+            asks_alacarte_collection = (
+                venue_kind == "restaurant"
+                and venue_id == "a-la-carte"
+                and bool(re.search(
+                    r"\b(?:kac|adet|tane|hangi|hangileri|which|how many)\b",
+                    normalized_message,
+                ))
+                and not any(term in normalized_message for term in ("menu", "menü"))
+            )
+            if asks_alacarte_collection:
+                return (
+                    "SELECT 'a_la_carte_venue' AS record_type, name, cuisine, "
+                    "reservation, open_time, close_time FROM restaurants "
+                    "WHERE id::text LIKE 'a-la-carte-%' ORDER BY name LIMIT 100;"
+                )
             broad_menu = any(term in message for term in (
                 "ne var", "neler var", "what is on", "what's on", "show me",
                 "list", "liste", "was gibt", "was steht", "что есть",
@@ -298,13 +353,13 @@ class DatabaseAgent(BaseAgent):
             return None
 
         fields = []
-        if any(term in message for term in ("rezerv", "reserv", "rezerw", "booking")):
+        if asks_reservation:
             fields.append("reservation")
-        if any(term in message for term in ("aç", "acil", "open")):
+        if asks_open:
             fields.append("open_time")
-        if any(term in message for term in ("kapan", "close")):
+        if asks_close:
             fields.append("close_time")
-        if not fields and any(term in message for term in ("saat", "hours", "time")):
+        if not fields and asks_hours:
             fields.extend(("open_time", "close_time"))
         if not fields:
             return None
@@ -518,11 +573,22 @@ class DatabaseAgent(BaseAgent):
             folded_word = "".join(
                 char for char in decomposed if not unicodedata.combining(char)
             ).replace("\u0131", "i")
+            for suffix in ("lerden", "lardan", "lerini", "larini", "leri", "lari", "ler", "lar"):
+                if folded_word.endswith(suffix) and len(folded_word) - len(suffix) >= 3:
+                    folded_word = folded_word[:-len(suffix)]
+                    break
             if (
                 folded_word in ignored
-                or re.fullmatch(r"[a-z0-9]+bar(?:da|de|dan|den)", folded_word)
                 or re.fullmatch(
-                    r"(?:bar|pub)(?:lar|ler|larda|lerde|lardan|lerden|da|de|dan|den)?",
+                    r"[a-z0-9]+bar(?:daki|deki|taki|teki|da|de|dan|den)",
+                    folded_word,
+                )
+                or re.fullmatch(
+                    r"(?:bar|pub)(?:lar|ler|larda|lerde|lardan|lerden|daki|deki|taki|teki|da|de|dan|den)?",
+                    folded_word,
+                )
+                or re.fullmatch(
+                    r"ic(?:er|iyor|elim|sin|sem|sek|ebil|ilir|mek|meye|ece)[a-z]*",
                     folded_word,
                 )
                 or re.fullmatch(
@@ -536,7 +602,7 @@ class DatabaseAgent(BaseAgent):
             if folded_word.startswith("viski") or folded_word.startswith("whisk"):
                 search_term = "whisk"
             else:
-                search_term = aliases.get(folded_word, word)
+                search_term = aliases.get(folded_word, folded_word)
             if search_term not in terms:
                 terms.append(search_term)
         return tuple(terms[:8])
@@ -597,6 +663,7 @@ class DatabaseAgent(BaseAgent):
         terms: tuple[str, ...],
         resolved_venue: Optional[Dict[str, str]] = None,
         source_types: tuple[str, ...] = (),
+        query_mode: str = "lookup",
     ) -> tuple[str, Dict[str, str]]:
         """Build one fixed cross-domain query; only values are parameterized."""
         clauses = []
@@ -641,6 +708,25 @@ class DatabaseAgent(BaseAgent):
                 params[key] = source_type
                 source_conditions.append(f"source_type = :{key}")
             source_clause = "\n  AND (" + " OR ".join(source_conditions) + ")"
+        if query_mode == "locations":
+            result_query = f"""
+SELECT MIN(source_type) AS source_type, venue,
+       (ARRAY_AGG(DISTINCT name ORDER BY name))[1:8] AS matched_items,
+       COUNT(DISTINCT name) AS match_count
+FROM searchable
+WHERE {where_clause}{venue_clause}{source_clause}
+GROUP BY venue
+ORDER BY venue
+LIMIT 100;
+""".strip()
+        else:
+            result_query = f"""
+SELECT source_type, venue, name, description, category, price_text
+FROM searchable
+WHERE {where_clause}{venue_clause}{source_clause}
+ORDER BY venue, name
+LIMIT 30;
+""".strip()
         sql = f"""
 WITH catalog AS (
     SELECT 'restaurant_menu' AS source_type, r.name AS venue, mi.name,
@@ -711,11 +797,7 @@ WITH catalog AS (
            ) AS compact_search_text
     FROM catalog
 )
-SELECT source_type, venue, name, description, category, price_text
-FROM searchable
-WHERE {where_clause}{venue_clause}{source_clause}
-ORDER BY venue, name
-LIMIT 30;
+{result_query}
 """.strip()
         return sql, params
 
