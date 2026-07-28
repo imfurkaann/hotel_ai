@@ -174,6 +174,10 @@ class EvidenceResponseFormatter:
                 )
             return cls._format_catalog_results(rows, language)
 
+        service_result = cls._format_descriptive_services(response, rows, language)
+        if service_result:
+            return service_result
+
         if len(rows) == 1:
             service_fact = cls._format_service_fact(rows[0], language)
             if service_fact:
@@ -212,6 +216,125 @@ class EvidenceResponseFormatter:
             }[language]
             return f"{intro}\n{answer}\n{cls._HELP[language]}"
         return f"{answer}. {cls._HELP[language]}"
+
+    @classmethod
+    def _format_descriptive_services(
+        cls,
+        response: Dict[str, Any],
+        rows: List[Dict[str, Any]],
+        language: str,
+    ) -> Optional[str]:
+        """Render descriptive service records without exposing database labels."""
+        if response.get("request_intent") not in {"service_query", "catalog_query"}:
+            return None
+
+        services = []
+        for row in rows:
+            if not isinstance(row, dict):
+                return None
+            category = str(row.get("category") or "").casefold()
+            name = str(row.get("name") or "").strip()
+            operational = any(
+                field in row for field in (
+                    "open_time", "close_time", "requires_reservation", "is_paid", "is_free",
+                )
+            )
+            if operational or not name:
+                return None
+            is_service = (
+                response.get("request_intent") == "service_query"
+                or any(
+                    marker in category or marker in name.casefold()
+                    for marker in ("service", "hizmet", "dienst", "услуг")
+                )
+            )
+            services.append((row, is_service))
+        if not services:
+            return None
+
+        requested_label = cls._requested_service_label(
+            str(response.get("request_text") or ""), language
+        )
+        if len(services) == 1:
+            row, is_service = services[0]
+            name = requested_label or str(row.get("name") or "").strip()
+            price = cls._service_price(row.get("price_text", row.get("price")), language)
+            if language == "tr":
+                label = (
+                    name
+                    if not is_service or re.search(r"hizmet(?:i)?$", name, re.IGNORECASE)
+                    else f"{name} hizmeti"
+                )
+                verb = "sunuluyor" if is_service else "bulunuyor"
+                answer = f"Evet, otelimizde **{label}** {verb}."
+                if price:
+                    answer += f" Ücreti **{price}**."
+            else:
+                answer = f"Yes, **{name}** is available at the hotel."
+                if price:
+                    answer += f" The price is **{price}**."
+            return f"{answer} {cls._HELP[language]}"
+
+        all_services = all(is_service for _row, is_service in services)
+        if language == "tr":
+            header = (
+                "Otelimizde şu hizmetler sunuluyor:"
+                if all_services else "Aramanızla eşleşen seçenekler:"
+            )
+        else:
+            header = (
+                "The following services are available at the hotel:"
+                if all_services else "Options matching your request:"
+            )
+        lines = [header, ""]
+        for row, _is_service in services:
+            name = str(row.get("name") or "").strip()
+            price = cls._service_price(row.get("price_text", row.get("price")), language)
+            suffix = f" — {price}" if price else ""
+            lines.append(f"- **{name}**{suffix}")
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @staticmethod
+    def _requested_service_label(request_text: str, language: str) -> str:
+        label = re.sub(r"[?!.]+$", "", (request_text or "").strip()).strip()
+        if not label:
+            return ""
+        if language == "tr":
+            existence = re.search(
+                r"\s+(?:var\s*m[ıi]|mevcut\s*mu|bulunuyor\s*mu)$",
+                label,
+                flags=re.IGNORECASE,
+            )
+            if not existence:
+                return ""
+            label = label[:existence.start()].strip()
+            label = re.sub(
+                r"^(?:otelde|otelimizde|sizde)\s+", "", label, flags=re.IGNORECASE
+            )
+            label = re.sub(
+                r"hizmet(?:iniz|imiz|leri|i)?$", "hizmeti", label, flags=re.IGNORECASE
+            )
+        else:
+            label = re.sub(
+                r"^(?:do you have|is there|are there)\s+", "", label, flags=re.IGNORECASE
+            ).strip()
+            label = re.sub(r"\s+available$", "", label, flags=re.IGNORECASE).strip()
+        return label
+
+    @classmethod
+    def _service_price(cls, value: Any, language: str) -> str:
+        if value is None or value == "":
+            return ""
+        if isinstance(value, (int, float)):
+            if float(value) == 0:
+                return cls._INCLUDED[language]
+            amount = f"{float(value):g}"
+            return f"${amount}"
+        text = str(value).strip()
+        if re.fullmatch(r"\d+(?:\.\d+)?", text):
+            return f"${float(text):g}"
+        return cls._value("price_text", text, language)
 
     @classmethod
     def _is_venue_hours(cls, rows: List[Dict[str, Any]]) -> bool:

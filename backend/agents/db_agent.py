@@ -224,6 +224,8 @@ class DatabaseAgent(BaseAgent):
                 "agent": self.agent_name,
                 "query_intent": "dynamic_sql",   # kept for test suite compat
                 "intent": "dynamic_sql",
+                "request_intent": intent,
+                "request_text": user_message,
                 "sql": sql,                       # useful for debugging
                 "data": data,
                 "records_found": len(data),

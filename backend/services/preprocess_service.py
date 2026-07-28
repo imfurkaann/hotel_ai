@@ -78,6 +78,50 @@ class PreprocessService:
         )
 
     @staticmethod
+    def _is_new_existence_topic(
+        message: str, context: List[Dict[str, str]]
+    ) -> bool:
+        """Detect a complete new lookup without discarding a related follow-up."""
+        def fold(value: str) -> str:
+            normalized = unicodedata.normalize("NFKD", (value or "").casefold())
+            normalized = "".join(
+                char for char in normalized if not unicodedata.combining(char)
+            ).replace("\u0131", "i")
+            return re.sub(r"[^a-z0-9]+", " ", normalized).strip()
+
+        folded = fold(message)
+        if not re.search(
+            r"\b(?:var mi|varmi|mevcut mu|bulunuyor mu|do you have|"
+            r"is there|are there|available)\b",
+            folded,
+        ):
+            return False
+        if re.search(
+            r"\b(?:bu|bunu|bunlar|bunlardan|onu|onlar|orada|oradaki|peki|ayni)\b",
+            folded,
+        ):
+            return False
+
+        ignored = {
+            "var", "mi", "varmi", "mevcut", "mu", "bulunuyor", "do", "you",
+            "have", "is", "there", "are", "available", "otel", "otelde",
+            "otelimizde", "bir", "hizmet", "hizmeti", "service", "the", "a", "an",
+        }
+        subjects = [
+            word for word in folded.split()
+            if word not in ignored and len(word) >= 2
+        ]
+        if not subjects:
+            return False
+
+        recent_context = fold(" ".join(
+            str(item.get("content") or "") for item in context[-6:]
+        ))
+        padded_context = f" {recent_context} "
+        is_related = any(f" {word} " in padded_context for word in subjects)
+        return not is_related
+
+    @staticmethod
     def _enumeration_followup_query(
         message: str,
         context: List[Dict[str, str]],
@@ -224,7 +268,11 @@ class PreprocessService:
 
         # Fast path: first message of the session — nothing to condense,
         # heuristic language detection (LLM only as last-resort fallback).
-        if not context or self._is_standalone_query(message):
+        if (
+            not context
+            or self._is_standalone_query(message)
+            or self._is_new_existence_topic(message, context)
+        ):
             language = await self.language_detector.detect_language(message)
             return {
                 "standalone_query": message,

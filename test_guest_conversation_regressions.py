@@ -560,3 +560,68 @@ def test_empty_broad_event_question_uses_event_noun_not_generic_information():
     )
 
     assert answer == "Yarının etkinlik programında kayıtlı bir etkinlik bulunmuyor."
+
+def test_complete_service_existence_question_does_not_absorb_old_context():
+    unrelated_history = [
+        {"role": "user", "content": "Bu akşam hangi etkinlikler var?"},
+        {"role": "assistant", "content": "Canlı müzik ve yoga etkinlikleri var."},
+    ]
+
+    assert PreprocessService._is_new_existence_topic(
+        "çamaşırhane var mı", unrelated_history
+    ) is True
+    assert PreprocessService._is_new_existence_topic(
+        "kuru temizleme mevcut mu", unrelated_history
+    ) is True
+
+
+def test_unknown_service_name_uses_dynamic_catalog_route():
+    result = RouterAgent._deterministic_route("çamaşırhane var mı")
+
+    assert result["intent"] == "catalog_query"
+    assert result["route_to"] == ["db"]
+
+
+def test_descriptive_service_rows_are_synthesized_instead_of_exposing_columns():
+    answer = EvidenceResponseFormatter.format_database(
+        {
+            "query_intent": "dynamic_sql",
+            "request_intent": "catalog_query",
+            "request_text": "çamaşırhane var mı",
+            "data": [{
+                "name": "Laundry Service",
+                "price": 25.0,
+                "category": "other-services",
+                "description": "Same-day laundry service.",
+            }],
+        },
+        "tr",
+    )
+
+    assert "otelimizde **çamaşırhane hizmeti** sunuluyor" in answer
+    assert "Ücreti **$25**" in answer
+    assert "Kategori:" not in answer
+    assert "Açıklama:" not in answer
+
+
+def test_room_problem_routes_without_repeated_clarification():
+    for message in (
+        "odamda ses var ne yapmam lazım",
+        "yan odadan gürültü geliyor",
+        "klima çalışmıyor",
+        "banyoda su sızıyor",
+    ):
+        result = RouterAgent._deterministic_route(message)
+        assert result["intent"] == "complaint"
+        assert result["needs_clarification"] is False
+
+
+def test_noise_guidance_is_honest_and_reception_focused():
+    answer = ChatOrchestrator._support_guidance(
+        "Yan odadan yüksek ses geliyor ve şu an oluyor.", "tr"
+    )
+
+    assert "resepsiyonu arayın" in answer
+    assert "doğrudan bildirim oluşturamıyorum" in answer
+    assert "bilgilendiriyorum" not in answer
+    assert "hangi saat" not in answer

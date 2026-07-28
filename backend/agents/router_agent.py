@@ -164,6 +164,17 @@ class RouterAgent(BaseAgent):
         """Route only unmistakable domains; ambiguous text still uses the LLM."""
         folded = cls._fold(normalized_message)
 
+        issue_markers = (
+            "sikayet", "sorun", "problem", "ariza", "bozuk", "calismiyor",
+            "rahatsiz", "gurultu", "yuksek ses", "ses geliyor", "ses var",
+            "siziyor", "akiyor", "koku", "kirli", "complaint", "broken",
+            "not working", "noise", "too loud", "leaking", "dirty",
+        )
+        if any(marker in folded for marker in issue_markers):
+            return cls._fast_result(
+                "complaint", [], "guest problem requiring reception guidance"
+            )
+
         # Explainable everyday questions are complete even with typos.
         has_how = cls._contains_approx(folded, ("nasil", "how"))
         has_action = cls._contains_approx(

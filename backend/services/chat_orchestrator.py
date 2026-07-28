@@ -98,6 +98,90 @@ class ChatOrchestrator:
         self.venue_resolver = VenueResolverService()
         self.safety_guard = SafetyGuardService()
 
+    @classmethod
+    def _support_guidance(cls, message: str, language: str) -> Optional[str]:
+        """Give honest, actionable guidance without claiming an external action."""
+        if language not in {"tr", "en"}:
+            return None
+        normalized = unicodedata.normalize("NFKD", (message or "").casefold())
+        folded = "".join(
+            char for char in normalized if not unicodedata.combining(char)
+        ).replace("\u0131", "i")
+
+        urgent = any(term in folded for term in (
+            "yangin", "duman", "gaz kokusu", "tehdit", "saldiri", "acil tehlike",
+            "fire", "smoke", "gas smell", "threat", "attack", "immediate danger",
+        ))
+        noise = any(term in folded for term in (
+            "gurultu", "yuksek ses", "ses geliyor", "ses var", "noise", "too loud",
+        ))
+        technical = any(term in folded for term in (
+            "ariza", "bozuk", "calismiyor", "siziyor", "akiyor", "broken",
+            "not working", "leaking",
+        ))
+        housekeeping = any(term in folded for term in (
+            "kirli", "temizlik", "koku", "dirty", "cleaning", "smell",
+        ))
+
+        if language == "tr":
+            if urgent:
+                return (
+                    "Önce güvenli bir alana geçin ve derhal resepsiyonla iletişime geçin. "
+                    "Yakın ve ciddi bir tehlike varsa yerel acil yardım hizmetlerine başvurun. "
+                    "Ben buradan doğrudan ekip gönderemiyorum."
+                )
+            if noise:
+                return (
+                    "Yaşadığınız rahatsızlık için üzgünüm. Yan odadan veya çevreden gelen "
+                    "yüksek ses için lütfen resepsiyonu arayın; resepsiyon ilgili odayla ya da "
+                    "güvenlik ekibiyle iletişime geçerek durumu değerlendirebilir. "
+                    "Ben buradan doğrudan bildirim oluşturamıyorum."
+                )
+            if technical:
+                return (
+                    "Yaşadığınız sorun için üzgünüm. Lütfen resepsiyonla iletişime geçin; "
+                    "resepsiyon teknik servisi odanıza yönlendirebilir. Ben buradan doğrudan "
+                    "arıza kaydı oluşturamıyorum."
+                )
+            if housekeeping:
+                return (
+                    "Yaşadığınız durum için üzgünüm. Lütfen resepsiyonla iletişime geçin; "
+                    "resepsiyon kat hizmetleri ekibini yönlendirebilir. Ben buradan doğrudan "
+                    "hizmet talebi oluşturamıyorum."
+                )
+            return (
+                "Yaşadığınız sorun için üzgünüm. En hızlı çözüm için lütfen resepsiyonla "
+                "iletişime geçin; resepsiyon konuyu ilgili ekibe yönlendirebilir. "
+                "Ben buradan doğrudan bildirim oluşturamıyorum."
+            )
+
+        if urgent:
+            return (
+                "Please move to a safe area and contact reception immediately. If there is "
+                "an immediate and serious danger, contact local emergency services. I cannot "
+                "dispatch a team directly from this chat."
+            )
+        if noise:
+            return (
+                "I'm sorry for the disturbance. Please call reception about the noise; they "
+                "can contact the relevant room or security team. I cannot file the report "
+                "directly from this chat."
+            )
+        if technical:
+            return (
+                "I'm sorry about the problem. Please contact reception so they can direct the "
+                "technical team to your room. I cannot create a maintenance ticket directly."
+            )
+        if housekeeping:
+            return (
+                "I'm sorry about this. Please contact reception so they can direct the "
+                "housekeeping team. I cannot create a service request directly."
+            )
+        return (
+            "I'm sorry about the problem. Please contact reception for the quickest solution; "
+            "they can direct the appropriate team. I cannot file a report directly from this chat."
+        )
+
     # ------------------------------------------------------------------
     # Shared pipeline helpers
     # ------------------------------------------------------------------
@@ -147,6 +231,7 @@ class ChatOrchestrator:
             "greeting_response": None,
             "clarification": None,
             "safety_response": None,
+            "support_response": None,
             "intent": None,
             "route_to": [],
             "confidence": 0.0,
@@ -239,6 +324,13 @@ class ChatOrchestrator:
         prep["tokens"] += router_result["metadata"]["tokens_used"]
         prep["cost"] += router_result["metadata"]["cost"]
 
+        if prep["intent"] == "complaint":
+            support_response = self._support_guidance(standalone_query, language)
+            if support_response:
+                prep["support_response"] = support_response
+                prep["route_to"] = []
+                route_data["needs_clarification"] = False
+
         if route_data.get("needs_clarification"):
             prep["clarification"] = {
                 "question": route_data["clarification_question"],
@@ -260,6 +352,9 @@ class ChatOrchestrator:
 
         if prep["clarification"]:
             logger.info("Router requested clarification; specialized agents skipped")
+            return prep
+        if prep["support_response"]:
+            logger.info("Complaint guidance fast path; specialized agents skipped")
             return prep
         # Cache lookup happens only after intent classification. Dynamic hotel
         # data never pays for a pointless embedding lookup and can never hit a
@@ -681,9 +776,9 @@ class ChatOrchestrator:
             intent = prep["intent"]
             route_to = prep["route_to"]
 
-            # --- Safety fast path (no router / agent / GRM) ---
-            if prep["safety_response"]:
-                response_text = prep["safety_response"]
+            # --- Deterministic safety/support fast path (no specialized agent / GRM) ---
+            if prep["safety_response"] or prep["support_response"]:
+                response_text = prep["safety_response"] or prep["support_response"]
                 latency_ms = int((time.time() - start_time) * 1000)
                 assistant_msg = await SessionService.add_message(
                     db=db,
@@ -691,7 +786,7 @@ class ChatOrchestrator:
                     role="assistant",
                     content=response_text,
                     tokens_used=0,
-                    model_used="safety-gate",
+                    model_used="safety-gate" if prep["safety_response"] else "reception-guidance",
                     latency_ms=latency_ms,
                     cost_usd=0.0,
                     metadata={"fast_path": True, "intent": intent, "language": detected_language}
@@ -957,6 +1052,52 @@ class ChatOrchestrator:
                 db, session_id, message, has_image, image_url, image_base64
             )
             detected_language = prep["language"]
+
+            # --- Deterministic safety/support fast path ---
+            fast_response = prep["safety_response"] or prep["support_response"]
+            if fast_response:
+                intent = prep["intent"]
+                latency_ms = int((time.time() - start_time) * 1000)
+                assistant_msg = await SessionService.add_message(
+                    db=db,
+                    session_id=session_id,
+                    role="assistant",
+                    content=fast_response,
+                    tokens_used=prep["tokens"],
+                    model_used=(
+                        "safety-gate" if prep["safety_response"]
+                        else "reception-guidance"
+                    ),
+                    latency_ms=latency_ms,
+                    cost_usd=prep["cost"],
+                    metadata={
+                        "fast_path": True,
+                        "intent": intent,
+                        "language": detected_language,
+                    },
+                )
+                yield json.dumps({
+                    "type": "metadata",
+                    "intent": intent,
+                    "language": detected_language,
+                    "needs_clarification": False,
+                }, ensure_ascii=False) + "\n"
+                yield json.dumps(
+                    {"type": "token", "content": fast_response},
+                    ensure_ascii=False,
+                ) + "\n"
+                yield json.dumps({
+                    "type": "final",
+                    "session_id": str(session_id),
+                    "message_id": str(assistant_msg.id),
+                    "tokens_used": prep["tokens"],
+                    "cost_usd": round(prep["cost"], 6),
+                    "latency_ms": latency_ms,
+                    "fast_path": True,
+                    "needs_clarification": False,
+                    "suggestions": [],
+                }, ensure_ascii=False) + "\n"
+                return
 
             # --- Cache hit ---
             if prep["cached"]:
