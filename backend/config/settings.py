@@ -16,12 +16,13 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        # Old deployments still set keys of the removed agent system.
+        extra="ignore",
     )
     
     # Application
     APP_NAME: str = "Hotel AI Assistant"
     APP_VERSION: str = "1.0.0"
-    ENVIRONMENT: str = "development"
     DEBUG: bool = True
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
@@ -30,12 +31,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     DATABASE_POOL_SIZE: int = 20
     DATABASE_MAX_OVERFLOW: int = 10
-    DB_SCHEMA_CACHE_TTL_SECONDS: int = 60
-    DB_SCHEMA_MAX_TABLES_PER_QUERY: int = 12
     
     # External API Keys & Secrets
-    JWT_SECRET: str = ""
-    BLOB_READ_WRITE_TOKEN: str = ""
 
     @field_validator("DATABASE_URL", mode="before")
     @classmethod
@@ -83,39 +80,18 @@ class Settings(BaseSettings):
     # Sent to gpt-5* models: none | minimal | low | medium | high | xhigh
     OPENAI_REASONING_EFFORT: str = "none"
     
-    # Tavily (Web Search)
-    TAVILY_API_KEY: str = ""
-    
     # The guest assistant
     ASSISTANT_MODEL: str = "gpt-6-luna"
-
-    # Agent Configuration
-    ROUTER_AGENT_MODEL: str = "gpt-5.4-nano"
-    DB_AGENT_MODEL: str = "gpt-5.4-nano"
-    WEB_AGENT_MODEL: str = "gpt-5.4-nano"
-    DOCUMENT_AGENT_MODEL: str = "gpt-5.4-nano"
-    VISION_AGENT_MODEL: str = "gpt-4o"
-    GRM_AGENT_MODEL: str = "gpt-5.4-nano"
     
     # Cache Settings
     CACHE_TTL_SECONDS: int = 300
-    SEMANTIC_CACHE_SIMILARITY_THRESHOLD: float = 0.95
-    ENABLE_SEMANTIC_CACHE: bool = True
-    
-    # Rate Limiting
-    RATE_LIMIT_PER_MINUTE: int = 10
-    RATE_LIMIT_PER_HOUR: int = 100
     
     # Session Management
     SESSION_TIMEOUT_MINUTES: int = 30
-    MAX_HISTORY_MESSAGES: int = 8  # Feeds preprocess condense + GRM context (follow-up questions need it)
+    MAX_HISTORY_MESSAGES: int = 8  # Earlier turns sent to the model; follow-ups need them
 
     # Hotel Localization
     HOTEL_TIMEZONE: str = "Europe/Istanbul"
-    
-    # Cost Tracking
-    ENABLE_COST_TRACKING: bool = True
-    COST_ALERT_THRESHOLD_USD: float = 10.0
     
     # Logging
     LOG_LEVEL: str = "INFO"
@@ -123,8 +99,6 @@ class Settings(BaseSettings):
     
     # Security
     SECRET_KEY: str
-    JWT_ALGORITHM: str = "HS256"
-    JWT_EXPIRATION_MINUTES: int = 60
     
     # CORS
     CORS_ORIGINS: str = "http://localhost:3000,http://localhost:8000"

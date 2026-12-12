@@ -12,7 +12,7 @@ from backend.config import logger
 from datetime import datetime
 
 router = APIRouter()
-orchestrator = ChatService()
+chat_service = ChatService()
 
 
 @router.post("/", response_model=ChatMessageResponse)
@@ -33,7 +33,7 @@ async def send_message(
     try:
         logger.info(f"Chat request: session={request.session_id}, message_len={len(request.message)}")
         
-        result = await orchestrator.process_message(
+        result = await chat_service.process_message(
             db=db,
             session_id=request.session_id,
             message=request.message,
@@ -79,7 +79,7 @@ async def send_message_stream(
         logger.info(f"Chat stream request: session={request.session_id}, message_len={len(request.message)}")
         
         return StreamingResponse(
-            orchestrator.process_message_stream(
+            chat_service.process_message_stream(
                 db=db,
                 session_id=request.session_id,
                 message=request.message,

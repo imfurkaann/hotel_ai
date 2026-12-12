@@ -53,11 +53,6 @@ class OpenAIManager:
             "advanced": settings.OPENAI_MODEL_ADVANCED,
             "embedding": settings.OPENAI_MODEL_EMBEDDING,
             "vision": settings.OPENAI_MODEL_ADVANCED,  # GPT-4o for vision
-            "router": settings.ROUTER_AGENT_MODEL,
-            "db": settings.DB_AGENT_MODEL,
-            "web": settings.WEB_AGENT_MODEL,
-            "document": settings.DOCUMENT_AGENT_MODEL,
-            "grm": settings.GRM_AGENT_MODEL,
         }
         return model_map.get(task, settings.OPENAI_MODEL_PRIMARY)
     

@@ -20,8 +20,8 @@ async def lifespan(app: FastAPI):
         await init_db()
 
         # Load the hotel knowledge before the first guest request.
-        from backend.api.routes.chat import orchestrator
-        await orchestrator.warm_up()
+        from backend.api.routes.chat import chat_service
+        await chat_service.warm_up()
         logger.info("Hotel knowledge loaded")
         
         # Connect to Redis (optional - skip if not available)

@@ -1,7 +1,7 @@
 """LLM usage metering and suite-level aggregation for evaluation runs.
 
-The orchestrator's own cost_usd covers only what each agent reports, so usage is
-measured at the OpenAI client, where every call passes.
+Usage is counted at the OpenAI client, where every call passes, so it includes
+calls a component forgets to report.
 """
 from __future__ import annotations
 

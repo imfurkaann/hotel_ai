@@ -7,11 +7,10 @@ from datetime import datetime
 import base64
 import io
 
-from backend.agents.base_agent import BaseAgent
 from backend.config import logger
 
 
-class VoiceAgent(BaseAgent):
+class VoiceAgent:
     """
     Voice agent for speech processing.
     - Speech-to-Text: Convert voice input to text
@@ -19,9 +18,8 @@ class VoiceAgent(BaseAgent):
     """
     
     def __init__(self, openai_manager_instance):
-        super().__init__(name="VoiceAgent", model=None)
+        self.name = "VoiceAgent"
         self.openai_manager = openai_manager_instance
-        self.agent_name = "voice_agent"
         
         # Supported voices for TTS
         self.available_voices = {
@@ -104,7 +102,7 @@ class VoiceAgent(BaseAgent):
             return result
             
         except Exception as e:
-            logger.error(f"VoiceAgent error: {str(e)}", exc_info=True)
+            logger.opt(exception=True).error("VoiceAgent error: {}", e)
             return {
                 "agent": self.name,
                 "error": str(e),

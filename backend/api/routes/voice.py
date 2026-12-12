@@ -8,7 +8,7 @@ from typing import Optional
 import base64
 
 from backend.models.database import get_db
-from backend.agents import VoiceAgent
+from backend.services.voice_service import VoiceAgent
 from backend.services.openai_service import openai_manager
 from backend.config import logger
 from pydantic import BaseModel, Field
