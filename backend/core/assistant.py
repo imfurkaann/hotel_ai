@@ -119,6 +119,22 @@ WEB_TOOL = {
     },
 }
 
+ESCALATE_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "escalate",
+        "description": (
+            "Hand this turn to a stronger model instead of answering. Only when the guest asks "
+            "to plan a day or evening, to compare options, combines several constraints "
+            "(allergy, diet, children, budget, time), or asks several different questions at "
+            "once. Never for a single fact, a menu, an hour or a greeting."
+        ),
+        "strict": True,
+        "parameters": {"type": "object", "additionalProperties": False,
+                       "properties": {}, "required": []},
+    },
+}
+
 
 @dataclass
 class AssistantReply:
@@ -136,6 +152,7 @@ class AssistantReply:
     # True when the same question would get the same answer for any guest for an hour.
     cacheable: bool = False
     session_id: str = ""
+    model: str = ""
 
 
 @dataclass(frozen=True)
@@ -189,6 +206,7 @@ class Assistant:
         max_output_tokens: int = 900,
         weather: Optional[Callable[[datetime], Awaitable[str]]] = None,
         web_search: Optional[WebLookup] = None,
+        complex_model: str = "",
     ):
         self.client = client
         self.model = model
@@ -198,6 +216,7 @@ class Assistant:
         self.max_output_tokens = max_output_tokens
         self.weather = weather
         self.web_search = web_search
+        self.complex_model = complex_model
 
     async def _messages(
         self, message: str, history: List[Dict[str, str]], now: datetime,
@@ -223,15 +242,20 @@ class Assistant:
             {"role": "user", "content": content},
         ]
 
-    def _request(self, messages: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _request(self, messages: List[Dict[str, Any]], model: str) -> Dict[str, Any]:
+        tools = [RESERVATION_TOOL]
+        if self.web_search:
+            tools.append(WEB_TOOL)
+        if self.complex_model and model != self.complex_model:
+            tools.append(ESCALATE_TOOL)
         request = {
-            "model": self.model,
+            "model": model,
             "messages": messages,
-            "tools": [RESERVATION_TOOL, *([WEB_TOOL] if self.web_search else [])],
+            "tools": tools,
             "response_format": RESPONSE_FORMAT,
             "prompt_cache_key": "hotel-assistant",
         }
-        if self.model.startswith(("gpt-5", "gpt-6")):
+        if model.startswith(("gpt-5", "gpt-6")):
             request["max_completion_tokens"] = self.max_output_tokens
             request["reasoning_effort"] = self.reasoning_effort
         else:
@@ -247,7 +271,7 @@ class Assistant:
         reply.cached_tokens += cached
         reply.output_tokens += usage.completion_tokens
         reply.cost_usd += calculate_cost(
-            self.model, usage.prompt_tokens, usage.completion_tokens,
+            reply.model, usage.prompt_tokens, usage.completion_tokens,
             cached_tokens=cached, cache_write_tokens=written,
         )
 
@@ -306,13 +330,17 @@ class Assistant:
         session_id: str = "",
     ) -> AssistantReply:
         messages = await self._messages(message, history or [], now or datetime.now(), image_url)
-        reply = AssistantReply(session_id=session_id)
+        reply = AssistantReply(session_id=session_id, model=self.model)
         for _ in range(3):
-            response = await self.client.chat.completions.create(**self._request(messages))
+            response = await self.client.chat.completions.create(
+                **self._request(messages, reply.model))
             self._count(reply, response.usage)
             result = response.choices[0].message
             if not result.tool_calls:
                 return self._finish(reply, result.content or "")
+            if any(call.function.name == "escalate" for call in result.tool_calls):
+                reply.model = self.complex_model
+                continue
             messages += await self._tool_messages([
                 {"id": call.id, "name": call.function.name, "arguments": call.function.arguments}
                 for call in result.tool_calls
@@ -326,10 +354,10 @@ class Assistant:
     ) -> AsyncIterator[Union[str, Status, AssistantReply]]:
         """Yield answer text and tool statuses as they happen, then the finished reply."""
         messages = await self._messages(message, history or [], now or datetime.now(), image_url)
-        reply = AssistantReply(session_id=session_id)
+        reply = AssistantReply(session_id=session_id, model=self.model)
         for _ in range(3):
             chunks = await self.client.chat.completions.create(
-                **self._request(messages), stream=True, stream_options={"include_usage": True}
+                **self._request(messages, reply.model), stream=True, stream_options={"include_usage": True}
             )
             answer = AnswerStream()
             calls: Dict[int, Dict[str, str]] = {}
@@ -349,6 +377,10 @@ class Assistant:
             if not calls:
                 yield self._finish(reply, answer.raw)
                 return
+            if any(call["name"] == "escalate" for call in calls.values()):
+                reply.model = self.complex_model
+                yield Status("thinking")
+                continue
             for call in calls.values():
                 yield Status(_STATUS_OF_TOOL.get(call["name"], "thinking"))
             messages += await self._tool_messages(list(calls.values()), reply)
