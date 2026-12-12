@@ -191,7 +191,7 @@ Hedefler zaten tutuyor; yalnız ölçülen kazanç uygulanır.
 |---|---|---|
 | 6.0 | Eval'e sabit saat | Aynı kodla iki koşu karşılaştırılabilir |
 | 6.1 | Akışta durum olayı (`status`) ve arayüzde yazısı: "Yanıt hazırlanıyor", "Rezervasyonunuz kontrol ediliyor", "İnternette aranıyor" | Araç çalışırken yazı görünür, cevap gelince kaybolur |
-| 6.2 | Hava durumu satırı (Open-Meteo, 30 dk önbellek) | Ek model çağrısı yok; servis çökerse cevap yine gelir |
+| 6.2 | Hava durumu satırı (30 dk önbellek). Open-Meteo'nun ücretsiz API'si ticari kullanıma kapalı; kaynak seçilecek (MET Norway koşulları kontrol edilecek ya da ücretli plan) | Ek model çağrısı yok; servis çökerse cevap yine gelir |
 | 6.3 | `search_web` (Responses API `web_search`, ayrı çağrı) | Otel sorularında arama yapılmaz; kaynak belirtilir |
 | 6.4 | Araçlar paralel (`asyncio.gather`) | İki araç istenince süre toplam değil en uzunu kadar |
 | 6.5 | Sık sorulanlar için Redis cevap önbelleği | Önbellekten gelen cevap model çağırmaz |
