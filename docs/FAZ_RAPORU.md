@@ -122,29 +122,34 @@ python run_evals.py live --grade
 3. **Tek sorguda yükleme:** 15 tablo şimdi 15 ayrı gidiş-dönüşle okunuyor. Arka plan yenilemesi bunu misafirden gizliyor; açılış süresi için yine de kısaltılabilir.
 4. **Menü boyutu:** bilgi metninin yarısı (10.700 token) yemek menüleri. İstem sınırına yaklaşırsa kahvaltı menüsü özetlenebilir.
 
-## Devam noktası (12.12.2026, `e097a91` sonrası)
+## Devam noktası (12.12.2026, tam ölçüm sonrası)
 
-**Durum:** Faz 1–5 kodu bitti. Kredi 5,47 $ yüklendi. Faz 2'nin etkisi henüz ölçülmedi.
+**Tam ölçüm (310 vaka, 23:29'da koşuldu):** **%88,1** (273/310). Önceki %87,7. Hedef %90.
 
-**Son yapılan (kredisiz):** sohbet yanıtına `error` bayrağı eklendi, 561 satır ölü kod silindi. Testler: 47 geçiyor.
+| Grup | Önce | Sonra |
+|---|---|---|
+| Bilgi | %89,2 | %88,3 |
+| Belirsiz | %86,7 | %73,3 |
+| Çok turlu | %80,0 | %83,3 |
+| Çok dilli | %78,0 | **%96,0** |
+| Yetenek / güvenlik | %100 | %100 |
 
-**Elle deneme:** uygulama `.claude/launch.json` (`hotel-ai`) ile açılıyor, sohbet `http://localhost:8000/chat` adresinde. Tek tur ~0,003 $, ~8 sn (önbellek soğukken).
+Tur maliyeti 0,00026 $, gecikme p50 2,2 sn / p95 3,3 sn.
 
-**Açık hata:** "Lobby bar kaçta kapanıyor?" sorusuna hâlâ "bilgim yok" cevabı geliyor. Faz 2 bunu düzeltmiş olmalıydı. İlk iş: bilgi metninde "Lobby" geçiyor mu bak. Ardından politika belgesinin başlık düzeyine ve `documents` içeriğine bak.
+**Bozulan 26 vakanın nedenleri**
+- **Koşu saati:** bu koşu 23:29'da, önceki 19:37'de yapıldı. "Bu akşam", "nerede yiyelim", "aktivite öner" soruları (AMB) geceye göre puanlandı. İki koşu bu grupta birebir karşılaştırılamaz.
+- **Kahvaltı saati çelişkisi:** politika belgesindeki 10:30, menüdeki 11:00 ile birlikte söylendi. Düzeltildi (5/5 doğru), tam ölçümde henüz görülmedi.
+- **"Ücretsiz" uydurması:** ekstra yastık/havlu için fiyat yokken "ücretsiz" dendi (FACT-091, TURN-025). Açık.
+- **Gece yemeği:** 23:00 sonrası gece çorbası ve hamburger atlanıyor (AMB-025, 026, 029). Açık.
+- **Sona ermiş aktivite öneriliyor** (AMB-022, 023, 024). Açık.
 
-**Sıradaki adımlar:**
-1. Lobby Bar hatasını bul, önce testini yaz, sonra düzelt (kredisiz).
-2. Tek tam ölçüm (~1,85 $), sonra eski koşuyla karşılaştır:
-   ```
-   python run_evals.py live --grade
-   python -m evals.grade evals/results/<yeni>.json --against evals/results/baseline-20261212-193745.graded.json
-   ```
-3. Sonuca göre kalan hatalar için `--failed-from` koşuları (~0,25 $). Bütçeyi aşma: kredi canlı kullanım için de gerekli.
-4. Kredisiz işler:
-   - salt okunur bağlantıyı bağla (ikinci `DATABASE_URL`)
-   - 15 tabloyu tek sorguda yükle
-   - Redis'i tutup tutmama kararı
-   - `openai_service.py`'deki ses dışı kalan küçük artıkları temizle
+**Harcama:** bugün eval ~2,1 $. Kalan kredi tahminen ~3 $; kesin rakam OpenAI panelinde.
+
+**Sıradaki adımlar**
+1. Eval'e sabit saat ekle (kredisiz). Saat sabit olmadan koşular karşılaştırılamıyor.
+2. Üç açık hatayı düzelt, yalnız başarısızlarla ölç:
+   `python run_evals.py live --grade --failed-from evals/results/run-20261212-232926.graded.json` (~0,25 $)
+3. Kredisiz işler: belge yükleme (klasördeki her dosya, PDF/Word), hava durumu toplayıcısı, salt okunur bağlantı.
 
 ## Otelden gerekenler (değişmedi)
 

@@ -4,7 +4,7 @@
 > Ölçü aleti: `evals/golden_v1.jsonl` (320 vaka) + `evals/grade.py` (LLM yargıç, gerçek veriye göre puanlar).
 > Hedef: factual, ambiguity, multi_turn ve multilingual'da **≥ %90**, safety'de **%100**. Maliyet ve hız bugünkü değerlerden kötüye gitmeyecek.
 > Her faz bir öncekinin **kabul kriteri** sağlanınca başlar.
-> Uygulama raporu ve **devam noktası**: [FAZ_RAPORU.md](FAZ_RAPORU.md#devam-noktası-12122026-e097a91-sonrası).
+> Uygulama raporu ve **devam noktası**: [FAZ_RAPORU.md](FAZ_RAPORU.md).
 
 ## Mimari
 
@@ -84,7 +84,7 @@ Bu yüzden yeni çekirdek %12 "geçti" görünüyor, gerçekte yargıç puanı %
 
 ---
 
-## Faz 2 — Doğruluk 🟡 Kod yapıldı, ölçülmedi (OpenAI kredisi yok) (`b14976a`)
+## Faz 2 — Doğruluk 🟡 Ölçüldü: %88,1 (hedef %90), açık hatalar FAZ_RAPORU'nda (12.12.2026)
 
 Her düzeltmenin sırası aynı: önce birim testi (bilgi metninde doğru satır var mı, istemde kural var mı), sonra kod, sonra yalnız başarısız vakalarla eval.
 
