@@ -169,6 +169,16 @@ Aynı 37 hatalı vaka, sabit saat (2026-12-12 23:29), web araması kapalı:
 
 **Sıradaki:** eval'e plan/kısıt soruları eklemek; `.env`'ye `WEATHER_CONTACT`; güvenilir site listesi (`WEB_SEARCH_DOMAINS`); tam ölçüm (~1,85 $).
 
+## Canlıya hazırlık (13.12.2026)
+
+Yapılanlar: yarıda kesilen uzun cevap (sınır 900 → 4000 token), Faz 2'nin üç hatası, klasörden belge yükleme (txt, md, pdf, docx), isteğe bağlı salt okunur bağlantı, yönetici anahtarı, hız sınırı, hata detayının gizlenmesi. Canlı ayarları README "Canlıya alma" bölümünde.
+
+Aynı 37 hatalı vaka: **19/37** (önceki koşular 12–18). Ölçümden sonra gece yemeği kuralı bir kez daha sıkılaştırıldı, yeniden ölçülmedi.
+
+**Veri çelişkisi:** Snack Restaurant "gece" menüsünde cheeseburger ve köfte ekmek var; saat bilgisi yalnız hamburger, patates (23:00–24:00) ve çorba (23:00–01:00) diyor. Ayrıca Snack Restaurant saati 11:00–17:00 görünüyor.
+
+**Canlıya çıkmadan:** 310 vakalık tam ölçüm (~1,85 $) yapılmadı.
+
 ## Otelden gerekenler (değişmedi)
 
 - güncel etkinlik programı
