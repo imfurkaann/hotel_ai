@@ -18,7 +18,7 @@ misafir mesajı + son 8 mesaj ────────────────�
 | `backend/core/knowledge.py` | Otelin tablolarını okur, temizler, tek metne çevirir. Otele özel tek dosya |
 | `backend/core/assistant.py` | İstem, model çağrısı, rezervasyon aracı, akış |
 | `backend/core/service.py` | Oturum, geçmiş, kayıt; API buna konuşur |
-| `backend/api/` | FastAPI uçları (sohbet, oturum, ses) |
+| `backend/api/` | FastAPI uçları (sohbet, oturum) |
 | `backend/services/` | OpenAI istemcisi, oturum kaydı, ses (Whisper/TTS) |
 | `evals/` | 320 vakalık değerlendirme seti ve yargıç |
 
@@ -51,9 +51,6 @@ POST   /api/sessions/                     oturum aç
 GET    /api/sessions/{id}                 oturum
 GET    /api/sessions/{id}/messages        mesaj geçmişi
 DELETE /api/sessions/{id}                 oturumu sil
-GET    /api/voice/info                    ses seçenekleri
-POST   /api/voice/speech-to-text[/file]   ses → metin
-POST   /api/voice/text-to-speech[/audio]  metin → ses
 GET    /health                            sağlık kontrolü
 GET    /docs                              Swagger
 ```

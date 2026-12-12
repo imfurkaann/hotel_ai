@@ -63,7 +63,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="AI-powered hotel assistant with voice and chat support",
+    description="AI-powered hotel chat assistant",
     lifespan=lifespan,
     docs_url=None if settings.ENVIRONMENT == "production" else "/docs",
     redoc_url=None if settings.ENVIRONMENT == "production" else "/redoc",
@@ -146,10 +146,10 @@ async def health_check():
 
 
 # Import and include routers
-from backend.api.routes import chat, sessions, voice
+from backend.api.routes import chat, sessions
 app.include_router(chat.router, prefix="/api/chat", tags=["chat"])
 app.include_router(sessions.router, prefix="/api/sessions", tags=["sessions"])
-app.include_router(voice.router, prefix="/api", tags=["voice"])
+# Voice is not offered: routes/voice.py is deliberately not mounted.
 
 
 if __name__ == "__main__":

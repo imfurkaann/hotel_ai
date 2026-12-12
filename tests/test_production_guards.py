@@ -50,3 +50,9 @@ def test_one_address_cannot_send_unlimited_messages():
     # A forged first entry must not buy a fresh allowance.
     assert client.post("/api/chat/", headers={"X-Forwarded-For": "1.2.3.4, testclient"}
                        ).status_code == 429
+
+
+def test_voice_is_not_exposed():
+    from backend.api.main import app
+
+    assert not [route.path for route in app.routes if "/voice" in route.path]
