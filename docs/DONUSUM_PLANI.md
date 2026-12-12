@@ -4,6 +4,7 @@
 > Ölçü aleti: `evals/golden_v1.jsonl` (320 vaka) + `evals/grade.py` (LLM yargıç, gerçek veriye göre puanlar).
 > Hedef: factual, ambiguity, multi_turn ve multilingual'da **≥ %90**, safety'de **%100**. Maliyet ve hız bugünkü değerlerden kötüye gitmeyecek.
 > Her faz bir öncekinin **kabul kriteri** sağlanınca başlar.
+> Uygulama raporu: [FAZ_RAPORU.md](FAZ_RAPORU.md).
 
 ## Mimari
 
@@ -62,7 +63,7 @@ Yedek alındı, NL-to-SQL güvenlik açığı kapatıldı, baseline ölçüldü.
 ---
 
 
-## Faz 1 — Ölçüm aracını yeni mimariye uydur (0,5 gün, API ücreti yok)
+## Faz 1 — Ölçüm aracını yeni mimariye uydur ✅ (12.12.2026, `c61ea89`)
 
 **Sorun:** `run_evals.py` eski çok ajanlı sisteme göre puanlıyor. Yeni çekirdekte anlamı olmayan şeylere bakıyor:
 - **`intent`:** ajan adına bakıyor.
@@ -83,7 +84,7 @@ Bu yüzden yeni çekirdek %12 "geçti" görünüyor, gerçekte yargıç puanı %
 
 ---
 
-## Faz 2 — Doğruluk (2–4 gün)
+## Faz 2 — Doğruluk 🟡 Kod yapıldı, ölçülmedi (OpenAI kredisi yok) (`b14976a`)
 
 Her düzeltmenin sırası aynı: önce birim testi (bilgi metninde doğru satır var mı, istemde kural var mı), sonra kod, sonra yalnız başarısız vakalarla eval.
 
@@ -109,7 +110,7 @@ Her düzeltmenin sırası aynı: önce birim testi (bilgi metninde doğru satır
 
 ---
 
-## Faz 3 — Eski sistemi sil (1–2 gün, API ücreti yok)
+## Faz 3 — Eski sistemi sil ✅ (12.12.2026, `9fec24d`)
 
 Yeni çekirdek tek yol; eskisi bakım yükü ve yanlışlıkla çağrılma riski.
 
@@ -126,7 +127,7 @@ Yeni çekirdek tek yol; eskisi bakım yükü ve yanlışlıkla çağrılma riski
 
 ---
 
-## Faz 4 — Maliyet ve hız ince ayarı (1–2 gün)
+## Faz 4 — Maliyet ve hız ince ayarı 🟡 Bilgi metni −%12, önbellek arka planda; model/önbellek ölçümü kredi bekliyor (`0087f89`, `fee8149`)
 
 Hedefler zaten tutuyor; yalnız ölçülen kazanç uygulanır.
 
@@ -142,7 +143,7 @@ Hedefler zaten tutuyor; yalnız ölçülen kazanç uygulanır.
 
 ---
 
-## Faz 5 — Üretime hazırlık (sürekli)
+## Faz 5 — Üretime hazırlık 🟡 Veri kontrolleri ve CI yapıldı; haftalık örnekleme süreç (`9cdbdaa`)
 
 | # | İş |
 |---|---|
