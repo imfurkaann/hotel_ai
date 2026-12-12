@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     
     # Database
     DATABASE_URL: str
+    # Read-only user for hotel data and reservations; empty uses DATABASE_URL.
+    SOURCE_DATABASE_URL: str = ""
     DATABASE_POOL_SIZE: int = 20
     DATABASE_MAX_OVERFLOW: int = 10
     

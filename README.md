@@ -89,3 +89,7 @@ Sık sorulan ilk sorular Redis varsa 1 saat saklanır. Saate, rezervasyona ve we
 ## Belge yükleme
 
 `data/documents/` içine `.txt`, `.md`, `.pdf` ya da `.docx` dosyası koyup `python ingest_documents.py` çalıştırın. Dosya adı kategori olur; aynı ad tekrar yüklenirse eskisinin yerine geçer. Sunucu en geç 5 dakikada görür. Taranmış (resim) PDF okunamaz. Klasörden silinen dosya veritabanında kalır.
+
+## Salt okunur veritabanı kullanıcısı (isteğe bağlı)
+
+Otel bilgisi ve rezervasyon yalnız okunur. `scripts/create_source_readonly_role.sql` ile kısıtlı kullanıcıyı oluşturup bağlantı adresini `.env` içinde `SOURCE_DATABASE_URL` olarak verin. Boşsa `DATABASE_URL` kullanılır. Aynı veritabanıdır.

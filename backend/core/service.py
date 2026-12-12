@@ -18,7 +18,7 @@ from backend.core.knowledge import KnowledgeBase
 from backend.core.weather import Weather
 from backend.core.web_search import WebSearch
 from backend.models.redis_client import redis_client
-from backend.models.database import AsyncSessionLocal
+from backend.models.database import SourceSessionLocal
 from backend.services.openai_service import openai_manager
 from backend.services.session_service import SessionService
 from backend.utils.temporal_context import hotel_now
@@ -61,7 +61,7 @@ async def find_reservation(code: str, surname: str) -> Optional[Dict[str, Any]]:
     """The only live lookup: needs both values and returns no contact details."""
     if not code or not surname:
         return None
-    async with AsyncSessionLocal() as db:
+    async with SourceSessionLocal() as db:
         result = await db.execute(
             text(
                 "SELECT reservation_code, guest_name, surname, room_number, room_type, "
@@ -79,7 +79,7 @@ def build_assistant(model: Optional[str] = None) -> Assistant:
     return Assistant(
         openai_manager.client,
         model=model or settings.ASSISTANT_MODEL,
-        knowledge=KnowledgeBase(AsyncSessionLocal, ttl_seconds=settings.CACHE_TTL_SECONDS),
+        knowledge=KnowledgeBase(SourceSessionLocal, ttl_seconds=settings.CACHE_TTL_SECONDS),
         find_reservation=find_reservation,
         reasoning_effort=settings.OPENAI_REASONING_EFFORT,
         weather=Weather(settings.WEATHER_CONTACT, settings.HOTEL_LATITUDE,

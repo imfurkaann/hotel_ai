@@ -25,6 +25,20 @@ AsyncSessionLocal = async_sessionmaker(
     autoflush=False,
 )
 
+
+def source_sessions(url: str) -> async_sessionmaker:
+    """Sessions for reading hotel data: a read-only user when its URL is set."""
+    if not url:
+        return AsyncSessionLocal
+    source = create_async_engine(
+        url, echo=settings.DEBUG, pool_pre_ping=True,
+        connect_args={"ssl": True} if "postgresql" in url else {},
+    )
+    return async_sessionmaker(source, class_=AsyncSession, expire_on_commit=False)
+
+
+SourceSessionLocal = source_sessions(settings.SOURCE_DATABASE_URL)
+
 # Base class for models
 Base = declarative_base()
 
