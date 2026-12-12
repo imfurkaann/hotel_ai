@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, AsyncIterator, Awaitable, Callable, Dict, List, Optional, Tuple, Union
 
+from backend.config import logger
 from backend.utils.cost_tracker import calculate_cost
 
 INTENTS = (
@@ -204,7 +205,8 @@ class Assistant:
         knowledge: Knowledge,
         find_reservation: ReservationLookup,
         reasoning_effort: str = "none",
-        max_output_tokens: int = 900,
+        # A full dinner menu is about 2,500 tokens; short answers cost the same either way.
+        max_output_tokens: int = 4000,
         weather: Optional[Callable[[datetime], Awaitable[str]]] = None,
         web_search: Optional[WebLookup] = None,
         complex_effort: str = "",
@@ -259,7 +261,7 @@ class Assistant:
             request["tools"] = tools
         if self.model.startswith(("gpt-5", "gpt-6")):
             # Reasoning tokens come out of the same budget as the answer.
-            request["max_completion_tokens"] = self.max_output_tokens * (3 if thinking else 1)
+            request["max_completion_tokens"] = self.max_output_tokens
             request["reasoning_effort"] = self.complex_effort if thinking else self.reasoning_effort
         else:
             request.update(max_tokens=self.max_output_tokens, temperature=0.2)
@@ -322,7 +324,13 @@ class Assistant:
             reply.missing_information = list(parsed.get("missing_information") or [])
             reply.cacheable = bool(parsed.get("cacheable"))
         except (ValueError, KeyError, TypeError) as error:
-            raise ValueError(f"Model returned no usable answer: {error}") from error
+            # Cut off at the token limit: keep the whole lines the guest already saw.
+            partial = AnswerStream().feed(raw).rsplit("\n", 1)[0].strip()
+            if not partial:
+                raise ValueError(f"Model returned no usable answer: {error}") from error
+            logger.warning("Model answer was cut off: {}", error)
+            reply.answer = partial
+            return reply
         if not reply.answer:
             raise ValueError("Model returned an empty answer")
         return reply

@@ -172,3 +172,20 @@ def test_a_complex_question_gets_a_second_call_that_thinks():
     # Chat Completions allows function tools only without reasoning.
     assert "tools" not in second
     assert second["messages"] == first["messages"]
+
+
+def test_a_cut_off_answer_is_shown_instead_of_the_error_message():
+    client = _Client(_response('{"answer": "- Soup\\n- Kebab\\n- Sal'))
+
+    reply = asyncio.run(_assistant(client).answer("the full menu", now=NOW))
+
+    assert reply.answer == "- Soup\n- Kebab"
+    assert not reply.cacheable
+
+
+def test_a_long_menu_fits_the_output_limit():
+    client = _Client(_response(_reply("x")))
+
+    asyncio.run(_assistant(client).answer("hi", now=NOW))
+
+    assert client.requests[0]["max_completion_tokens"] >= 4000
