@@ -65,3 +65,4 @@ backups/
 # Logs (may contain guest messages)
 logs/*.log
 hotel_ai.db
+evals/results/*.log

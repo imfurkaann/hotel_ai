@@ -4,7 +4,8 @@ from __future__ import annotations
 import json
 import re
 import time
-from typing import Any, AsyncIterator, Dict, Optional
+from datetime import datetime
+from typing import Any, AsyncIterator, Callable, Dict, Optional
 from uuid import UUID
 
 from sqlalchemy import text
@@ -66,12 +67,16 @@ def build_assistant(model: Optional[str] = None) -> Assistant:
 
 
 class ChatService:
-    def __init__(self, assistant: Optional[Assistant] = None):
+    def __init__(
+        self, assistant: Optional[Assistant] = None,
+        clock: Callable[[], datetime] = hotel_now,
+    ):
         self.assistant = assistant or build_assistant()
+        self.clock = clock
 
     async def warm_up(self) -> None:
         """Load the hotel data before the first guest message."""
-        await self.assistant.knowledge(hotel_now())
+        await self.assistant.knowledge(self.clock())
 
     async def _begin(
         self, db: AsyncSession, session_id: Optional[UUID], message: str, channel: str,
@@ -145,7 +150,7 @@ class ChatService:
             db, session_id, message, channel, has_image, image_url, image_base64
         )
         try:
-            reply = await self.assistant.answer(message, history, hotel_now(), image_url=image_url)
+            reply = await self.assistant.answer(message, history, self.clock(), image_url=image_url)
         except Exception as error:
             logger.opt(exception=True).error("Assistant failed: {}", error)
             await self._store_question(db, session_id, message)
@@ -172,7 +177,7 @@ class ChatService:
             )
             yield event("metadata", session_id=str(session_id))
             async for item in self.assistant.stream(
-                message, history, hotel_now(), image_url=image_url
+                message, history, self.clock(), image_url=image_url
             ):
                 if isinstance(item, str):
                     yield event("token", content=item)

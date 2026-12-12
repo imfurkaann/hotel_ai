@@ -146,10 +146,13 @@ async def grade_paths(paths: list[Path], against: Optional[Path] = None) -> None
     from backend.services.openai_service import openai_manager
     from backend.utils.temporal_context import hotel_now
 
-    now = hotel_now()
-    knowledge, _ = await KnowledgeBase(AsyncSessionLocal)(now)
+    knowledge_base = KnowledgeBase(AsyncSessionLocal)
     previous = json.loads(against.read_text(encoding="utf-8")) if against else None
     for path in paths:
+        # Judge against the hotel time the answers were written at.
+        pinned = json.loads(Path(path).read_text(encoding="utf-8")).get("hotel_now")
+        now = datetime.fromisoformat(pinned) if pinned else hotel_now()
+        knowledge, _ = await knowledge_base(now)
         report = await grade_file(Path(path), knowledge, now, openai_manager.client)
         if previous:
             report["changes"] = compare(previous, report)

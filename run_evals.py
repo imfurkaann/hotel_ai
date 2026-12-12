@@ -88,12 +88,14 @@ async def run_case(case: Dict[str, Any], service: Any) -> Dict[str, Any]:
     return {**score_response(case, last), "response": last, "turns": turns}
 
 
-async def run(cases: List[Dict[str, Any]], model: Optional[str], concurrency: int) -> Dict[str, Any]:
+async def run(
+    cases: List[Dict[str, Any]], model: Optional[str], concurrency: int, now: datetime
+) -> Dict[str, Any]:
     from backend.core.service import ChatService, build_assistant
     from backend.services.openai_service import openai_manager
 
     install_meter(openai_manager.client)
-    service = ChatService(build_assistant(model))
+    service = ChatService(build_assistant(model), clock=lambda: now)
     semaphore = asyncio.Semaphore(concurrency)
 
     async def guarded(item: Dict[str, Any]) -> Dict[str, Any]:
@@ -104,6 +106,7 @@ async def run(cases: List[Dict[str, Any]], model: Optional[str], concurrency: in
     scored = [item for item in raw if not item.get("skipped")]
     return {
         "model": service.assistant.model,
+        "hotel_now": now.isoformat(timespec="minutes"),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "dataset_version": "1.0.0",
         "summary": summarize(scored, profile=service.assistant.model, skipped=len(raw) - len(scored)),
@@ -121,9 +124,11 @@ async def command_live(args: argparse.Namespace) -> int:
     if missing:
         raise RuntimeError(f"Live evaluation requires environment values: {', '.join(missing)}")
 
+    from backend.utils.temporal_context import hotel_now
+
     ids = failed_ids(read_json(args.failed_from)) if args.failed_from else None
     cases = choose_cases(load_cases(args.dataset), args.suites, args.limit, ids)
-    report = await run(cases, args.model, args.concurrency)
+    report = await run(cases, args.model, args.concurrency, args.now or hotel_now())
     output = RESULTS_DIR / f"run-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
     write_json(output, report)
     if args.report:
@@ -160,6 +165,8 @@ def parser() -> argparse.ArgumentParser:
     live.add_argument("--failed-from", type=Path, help="rerun only the cases a graded run failed")
     live.add_argument("--grade", action="store_true", help="grade the answers against hotel data")
     live.add_argument("--concurrency", type=int, default=2)
+    live.add_argument("--now", type=datetime.fromisoformat,
+                      help="hotel time for this run, e.g. 2026-12-12T19:30 (default: now)")
     live.add_argument("--report", type=Path, help="also write the numbers-only report here")
     return root
 
