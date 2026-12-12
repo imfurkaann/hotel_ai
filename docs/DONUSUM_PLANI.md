@@ -171,3 +171,44 @@ Hedefler zaten tutuyor; yalnız ölçülen kazanç uygulanır.
 | Desteklenecek dillerin kesin listesi | 2 | Eval ve hata metinleri |
 | Aylık LLM bütçesi | 4 | Model seçimini sayıya bağlamak |
 | Her faz sonunda onay | hepsi | Bir sonraki faza geçmek |
+
+## Faz 6 — Güncel bilgi, hız ve önbellek 📝 Onay bekliyor (12.12.2026)
+
+**Mimari karar:** tek asistan modeli kalır. Ajanlar geri gelmez, ayrı "birleştirme modeli" yok (her biri ek çağrı: daha yavaş, daha pahalı). Modelin yanında araçlar çalışır.
+
+**Veri hiyerarşisi** (çelişkide üstteki kazanır, alttaki söylenmez):
+1. Rezervasyon sistemi (canlı)
+2. Otel tabloları
+3. Politika belgeleri
+4. Hava durumu (otomatik satır)
+5. Web araması
+
+**Araç tanımları (birbirini dışlar, sıkı şema):**
+- `get_reservation`: yalnız misafirin kendi rezervasyonu; kod ve soyad ikisi de verilmişse.
+- `search_web`: yalnız otel dışı ve güncel bilgi (etkinlik, ulaşım, maç). Otel bilgisi, rezervasyon ve hava durumu için çağrılmaz.
+
+| Adım | İş | Kabul ölçütü |
+|---|---|---|
+| 6.0 | Eval'e sabit saat | Aynı kodla iki koşu karşılaştırılabilir |
+| 6.1 | Akışta durum olayı (`status`) ve arayüzde yazısı: "Yanıt hazırlanıyor", "Rezervasyonunuz kontrol ediliyor", "İnternette aranıyor" | Araç çalışırken yazı görünür, cevap gelince kaybolur |
+| 6.2 | Hava durumu satırı (Open-Meteo, 30 dk önbellek) | Ek model çağrısı yok; servis çökerse cevap yine gelir |
+| 6.3 | `search_web` (Responses API `web_search`, ayrı çağrı) | Otel sorularında arama yapılmaz; kaynak belirtilir |
+| 6.4 | Araçlar paralel (`asyncio.gather`) | İki araç istenince süre toplam değil en uzunu kadar |
+| 6.5 | Sık sorulanlar için Redis cevap önbelleği | Önbellekten gelen cevap model çağırmaz |
+
+**Arama maliyetini düşürme (6.3):**
+- Aynı arama Redis'te 1 saat saklanır; yüz misafir aynı şeyi sorsa bir kez ödenir.
+- `search_context_size: "low"` (okunan metin azalır).
+- `allowed_domains` ile yalnız güvenilir siteler (yanlış bilgiyi de azaltır).
+- Sohbet başına günlük arama sınırı (5).
+- Fiyat: 1.000 aramada 10 $ + token.
+
+**Cevap önbelleği kuralları (6.5):**
+- Yalnız birebir aynı soru (normalleştirilmiş), sohbetin ilk mesajı. Anlamca benzerlik yok: yanlış cevap riski.
+- Model `cacheable: false` der: saate bağlı ("şimdi açık mı"), rezervasyon, web, netleştirme sorusu.
+- Anahtara bilgi metninin sürümü girer; otel veriyi değiştirince eski cevap kullanılmaz. Süre en fazla 1 saat.
+- Beklenen kazanç küçük (ayda 72.000 mesaj ≈ 19 $; %30 isabet ≈ 6 $). Asıl kazanç hız.
+
+**Sonraya:** anahtar kelimeyle aramayı modeli beklemeden başlatmak (hızlanır ama boşa arama ücreti olur; 6.3 ölçülünce karar verilir).
+
+**Kontrol edilmedi:** üretimde Redis sunucusunun maliyeti, aramanın gerçek süresi.
