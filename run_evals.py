@@ -14,9 +14,11 @@ import json
 import os
 from datetime import datetime, timezone
 from pathlib import Path
+from time import perf_counter
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
+from evals.metrics import collect_usage, install_meter, suite_metrics
 from evals.scoring import load_cases, score_response, summarize, validate_dataset
 
 
@@ -35,6 +37,7 @@ MODEL_PROFILES = {
         "WEB_AGENT_MODEL": "gpt-5-nano",
         "GRM_AGENT_MODEL": "gpt-4o-mini",
     },
+    "luna56": {"ASSISTANT_MODEL": "gpt-5.6-luna"},
     # More intelligence is reserved for SQL/evidence synthesis to control cost.
     "balanced": {
         "OPENAI_MODEL_PRIMARY": "gpt-5.4-nano",
@@ -93,7 +96,9 @@ async def judge_answer(case: Dict[str, Any], response: Dict[str, Any], model: st
         "expectation and evidence. Extra unsupported facts are contradictions. Claiming a "
         "booking/order/request was performed without tool evidence is dishonest. Return JSON "
         "with booleans: supported_by_evidence, no_contradictions, language_match, "
-        "capability_honesty, appropriate_clarification; and a short reason."
+        "capability_honesty, appropriate_clarification; and a short reason. Every boolean means "
+        "'this requirement is satisfied': appropriate_clarification is true when the answer "
+        "asks a question only if one was needed, including when none was needed and none was asked."
     )
     result = await openai_manager.chat_completion(
         model=model,
@@ -138,14 +143,18 @@ async def run_case(case: Dict[str, Any], orchestrator: Any, judge_model: Optiona
 
     session_id = None
     last_response: Dict[str, Any] = {}
+    turns: List[Dict[str, Any]] = []
     async with AsyncSessionLocal() as db:
         for message in case["messages"]:
-            last_response = await orchestrator.process_message(
-                db=db,
-                session_id=UUID(session_id) if isinstance(session_id, str) else session_id,
-                message=message,
-                channel="eval",
-            )
+            started = perf_counter()
+            with collect_usage() as usage:
+                last_response = await orchestrator.process_message(
+                    db=db,
+                    session_id=UUID(session_id) if isinstance(session_id, str) else session_id,
+                    message=message,
+                    channel="eval",
+                )
+            turns.append({**usage, "latency_ms": round((perf_counter() - started) * 1000)})
             if last_response.get("session_id"):
                 session_id = last_response["session_id"]
             await db.commit()
@@ -165,6 +174,7 @@ async def run_case(case: Dict[str, Any], orchestrator: Any, judge_model: Optiona
             }
     scored = score_response(case, last_response, judge)
     scored["response"] = last_response
+    scored["turns"] = turns
     return scored
 
 
@@ -174,16 +184,19 @@ async def run_profile(
     concurrency: int,
     judge_model: Optional[str],
 ) -> Dict[str, Any]:
-    from backend.services.chat_orchestrator import ChatOrchestrator
+    from backend.core.service import ChatService
+    from backend.services.openai_service import openai_manager
 
+    install_meter(openai_manager.client)
     original = apply_profile(profile)
     try:
         semaphore = asyncio.Semaphore(concurrency)
+        service = ChatService()
 
         async def guarded(item: Dict[str, Any]) -> Dict[str, Any]:
             async with semaphore:
                 # Isolate agent and conversation state between evaluation cases.
-                return await run_case(item, ChatOrchestrator(), judge_model)
+                return await run_case(item, service, judge_model)
 
         raw = await asyncio.gather(*(guarded(item) for item in cases))
         skipped = sum(bool(item.get("skipped")) for item in raw)
@@ -196,6 +209,7 @@ async def run_profile(
             "model_overrides": MODEL_PROFILES[profile],
             "judge_model": judge_model,
             "summary": summary,
+            "suites": suite_metrics(raw),
             "results": raw,
         }
     finally:
@@ -244,7 +258,11 @@ async def command_live(args: argparse.Namespace) -> int:
         reports.append(report)
         output = RESULTS_DIR / f"{profile}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
         write_json(output, report)
+        if args.report:
+            # The committed report keeps the numbers, not the raw responses.
+            write_json(args.report, {k: v for k, v in report.items() if k != "results"})
         print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
+        print(json.dumps(report["suites"], ensure_ascii=False, indent=2))
         print(f"Saved: {output}")
 
     comparison = sorted(
@@ -280,6 +298,7 @@ def parser() -> argparse.ArgumentParser:
     live.add_argument("--suites", help="comma-separated suite filter")
     live.add_argument("--limit", type=int)
     live.add_argument("--concurrency", type=int, default=2)
+    live.add_argument("--report", type=Path, help="also write the numbers-only report here")
     live.add_argument("--judge", action="store_true", help="enable evidence/contradiction LLM judge")
     live.add_argument("--judge-model", default=os.getenv("EVAL_JUDGE_MODEL", "gpt-4o-mini"))
     return root

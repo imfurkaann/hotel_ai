@@ -1,34 +1,30 @@
 # Hotel AI
 
-Otel misafirlerine çok dilli (tr/en/de/ru) AI concierge hizmeti veren bir **backend servisi** (FastAPI + SQLAlchemy async, canlı Neon Postgres). Asıl ürün backend API'sidir.
+Misafir asistanı. Ölçüt sırası: **doğruluk, hız, maliyet**.
 
-## ÖNEMLİ: Frontend sadece test aracıdır
+## Kullanılacak skill'ler
 
-`frontend/index.html` yalnızca backend'i manuel test etmek için var; ürünün parçası değildir. **Kullanıcı açıkça istemedikçe veya bir değişiklik onu çalışmaz hale getirmedikçe frontend'i geliştirmek/güzelleştirmek için token harcama.** İyileştirme önerme, refactor etme.
+Bu projede kod yazarken, düzeltirken veya incelerken işe başlamadan önce ilgili skill çağrılır:
 
-## Maliyet önceliği
+- `ponytail:ponytail` — görevi tam çözen en küçük değişiklik; fazla mühendislik yok.
+- `andrej-karpathy-skills:karpathy-guidelines` — varsayımları açık söyle, cerrahi değişiklik yap, başarı ölçütünü doğrula.
+- `superpowers:*` — özellik ve hata düzeltmede `test-driven-development`, hatada `systematic-debugging`, "bitti" demeden önce `verification-before-completion`.
+- `caveman` (kuruluysa) — kısa, dolgusuz anlatım. Teknik doğruluk ve kullanıcıya Türkçe, anlaşılır cevap önce gelir.
 
-LLM maliyeti kritik kıstas. LLM çağrısı sayısını azaltan çözümler > model yükseltme. Deterministik (LLM'siz) yollar tercih edilir; yeni model çağrısı ekleyen değişiklikleri önce kullanıcıya sor.
+- `fastapi-patterns`, `python-architecture-review` (kuruluysa) — API katmanı ve mimari inceleme işlerinde.
+- `claude-api` — yalnız Claude/Anthropic modeli kullanılan kodda. Asistan şu an OpenAI kullanıyor.
 
-## Mimari akış
+Skill'ler çelişirse: kullanıcının isteği, sonra doğrulama ve test, sonra kısalık.
 
-1. `backend/api/main.py` → routes → `backend/services/chat_orchestrator.py` (ana orkestrasyon)
-2. `backend/services/preprocess_service.py` — sorgu yoğunlaştırma + dil tespiti
-3. `backend/agents/router_agent.py` → intent'e göre agent seçimi: `db_agent` (NL-to-SQL + deterministik sorgular), `document_agent`, `web_agent`, `vision_agent`, `voice_agent`
-4. Cevap sentezi iki yoldan:
-   - **Ucuz yol:** `backend/services/evidence_response_formatter.py` — tek kaynaklı, küçük DB sonuçlarını LLM'siz, deterministik markdown'a çevirir (tr/en)
-   - **GRM yolu:** `backend/agents/grm_agent.py` — çoklu kaynak / karmaşık cevaplar için misafir-yüzlü sentez
-5. Dikkat: formatter `None` dönerse tek kaynaklı DB cevabı GRM'e GİTMEZ, `db_agent._fallback_summary` ham JSON'una düşer (`chat_orchestrator.py`, `needs_grm` mantığı)
+## Oturum hijyeni
 
-## Çalıştırma ve test
+- Büyük özellikte önce plan, onaydan sonra kod.
+- Uzun komut çıktısını kes veya dosyaya yazıp ilgili kısmını oku.
+- Bu dosya kısa kalsın: her oturumda baştan yüklenir.
+- Basit işte küçük model (`/model`), iş bitince `/clear`: bunları kullanıcı yapar, gerektiğinde hatırlat.
 
-- Sunucu: `venv/bin/python run.py` (uvicorn, `backend.api.main:app`)
-- Testler proje kökünde `test_*.py` dosyaları: `venv/bin/python -m pytest test_<ad>.py -q`
-- `test_database_agent.py` bilinen kırık (async config) — yeni hatayı bununla karıştırma
-- DB canlı Neon Postgres; `bars`/`menu_items` dolu, `documents` boş, alerjen verisi yok
+## Kod
 
-## Kurallar
-
-- Cevaplarda kesin bilgiler (fiyat, saat, isim) yalnızca DB verisinden gelir; uydurma yasak
-- Fiyat 0 = "konaklamaya dahil" (all-inclusive), asla "ücretsiz/$0" deme; para birimi veride neyse o
-- `db_agent` sadece `ALLOWED_TABLES` içindeki tablolara erişir; rezervasyon sorguları `reservation_code` + `surname` filtresi zorunlu
+- Asistanın çekirdeği `backend/core/`: otel bilgisi istemin içinde, tur başına tek model çağrısı.
+- Testler: `venv/Scripts/python.exe -m pytest tests/`
+- Değerlendirme: `python run_evals.py live` ve ardından `python -m evals.grade evals/results/<dosya>.json` (gerçek veriye göre puanlar, API ücreti oluşturur).
