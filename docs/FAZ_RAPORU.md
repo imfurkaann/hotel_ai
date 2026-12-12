@@ -151,6 +151,24 @@ Tur maliyeti 0,00026 $, gecikme p50 2,2 sn / p95 3,3 sn.
    `python run_evals.py live --grade --failed-from evals/results/run-20261212-232926.graded.json` (~0,25 $)
 3. Kredisiz işler: belge yükleme (klasördeki her dosya, PDF/Word), hava durumu toplayıcısı, salt okunur bağlantı.
 
+## Faz 6 sonrası ölçüm (13.12.2026)
+
+Aynı 37 hatalı vaka, sabit saat (2026-12-12 23:29), web araması kapalı:
+
+| Koşu | Doğru | Not |
+|---|---|---|
+| Yalnız terra | 27/37 | pahalı olduğu için kullanılmıyor |
+| Luna + terra devri | 23/37 | 42 turda 27 devir |
+| Yalnız luna | 18/37 ve 14/37 | iki koşu |
+| Luna + `escalate` (düşünme) | 12/37 | hiç devir olmadı |
+
+- Aynı yapının iki koşusu 18 ve 14 verdi: bu küçük kümede dalgalanma ±4. 12 ile 14 arasındaki fark anlamlı sayılmaz.
+- Düşünme yolu bu vakalarda hiç çalışmadı; doğruluk katkısı **ölçülmedi**. Eval'de plan yapma türü soru yok.
+- Terra bu vakalarda belirgin daha iyi; fiyat nedeniyle bırakıldı.
+- Faz 6'dan sonra 310 vakalık tam ölçüm yapılmadı.
+
+**Sıradaki:** eval'e plan/kısıt soruları eklemek; `.env`'ye `WEATHER_CONTACT`; güvenilir site listesi (`WEB_SEARCH_DOMAINS`); tam ölçüm (~1,85 $).
+
 ## Otelden gerekenler (değişmedi)
 
 - güncel etkinlik programı
