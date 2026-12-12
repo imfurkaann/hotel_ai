@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import time as monotonic_clock
+import unicodedata
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -30,6 +31,12 @@ _WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
 
 def _clean(value: Any) -> str:
     return " ".join(str(value or "").replace("�", "-").split())
+
+
+def _fold(text: str) -> str:
+    """Casefold without accents: Turkish "ETLİ" and "Etli" compare equal."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.casefold())
+                   if not unicodedata.combining(c))
 
 
 def _clock(value: Any) -> str:
@@ -169,7 +176,7 @@ def _menu_section(data: Dict[str, List[dict]]) -> List[str]:
         entry = f"{name} ({'; '.join(flags)})" if flags else name
         # Most descriptions only repeat the name; keep the ones that add something.
         description = _clean(row.get("description"))
-        if description and not description.casefold().startswith(name.casefold()[:6]):
+        if description and not _fold(description).startswith(_fold(name)[:6]):
             entry += f" [{description}]"
         menu = menus.setdefault(row.get("restaurant_id"), {})
         menu.setdefault(_clean(row.get("category")), {}).setdefault(name.casefold(), entry)
@@ -188,20 +195,25 @@ def _menu_section(data: Dict[str, List[dict]]) -> List[str]:
 
 def _bar_menu_section(data: Dict[str, List[dict]]) -> List[str]:
     bars = {row["id"]: _clean(row.get("name")) for row in data.get("bars", [])}
-    drinks: Dict[Tuple[str, str, str], List[str]] = {}
+    served_at: Dict[Tuple[str, str, str], List[str]] = {}
     for row in data.get("bar_menu_items", []):
         name = _clean(row.get("name"))
         if not name or _JUNK_NAME.match(name):
             continue
         key = (_clean(row.get("category")), name, _clean(row.get("price_text")))
-        served_at = drinks.setdefault(key, [])
         bar = bars.get(row.get("bar_id"), str(row.get("bar_id")))
-        if bar not in served_at:
-            served_at.append(bar)
+        if bar not in served_at.setdefault(key, []):
+            served_at[key].append(bar)
 
-    lines = ["## DRINK MENUS", "A drink without a price is included in the board.",]
-    for (category, name, price), served_at in sorted(drinks.items()):
-        lines.append(_fields(category, name, price, "at " + ", ".join(served_at)))
+    # One line per category and set of bars keeps each bar name out of every row.
+    groups: Dict[Tuple[str, str], List[str]] = {}
+    for (category, name, price), places in sorted(served_at.items()):
+        groups.setdefault((category, ", ".join(sorted(places))), []).append(
+            f"{name} {price}" if price else name
+        )
+    lines = ["## DRINK MENUS", "A drink without a price is included in the board."]
+    lines += [f"- {category} (at {places}): {'; '.join(drinks)}"
+              for (category, places), drinks in groups.items()]
     return lines
 
 

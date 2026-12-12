@@ -164,3 +164,24 @@ def test_document_headings_sit_below_the_knowledge_sections():
     assert "- Lobby Bar: 10:00 - 02:00" in policy
     assert not [line for line in policy.splitlines()[1:] if line.startswith(("## ", "### "))
                 and line != "### package_info"]
+
+
+def test_description_repeating_the_name_in_turkish_capitals_is_dropped():
+    items = [{"restaurant_id": "main-restaurant-lunch", "category": "hot", "name": "Etli Pirasa Dolmasi",
+              "description": "ETLİ PIRASA DOLMASI - İtalyan / Sıcak Büfe", "price": 0.0,
+              "is_vegetarian": False, "allergens": "[]"}]
+    text = build_knowledge(_data(menu_items=items), today="2026-07-10")
+
+    assert "Etli Pirasa Dolmasi" in text and "ETLİ" not in text
+
+
+def test_drinks_served_at_the_same_bars_share_one_line():
+    drinks = [
+        {"bar_id": bar, "category": "beer", "name": name, "price_text": "8€", "description": ""}
+        for bar in ("irish-pub", "d-bar") for name in ("Duvel", "Efes")
+    ]
+    text = build_knowledge(_data(bar_menu_items=drinks), today="2026-07-10")
+
+    lines = [line for line in text.splitlines() if "Duvel" in line or "Efes" in line]
+    assert len(lines) == 1
+    assert all(part in lines[0] for part in ("beer", "D Bar", "Irish Pub", "Duvel 8€", "Efes 8€"))
