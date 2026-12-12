@@ -124,10 +124,10 @@ ESCALATE_TOOL = {
     "function": {
         "name": "escalate",
         "description": (
-            "Hand this turn to a stronger model instead of answering. Only when the guest asks "
-            "to plan a day or evening, to compare options, combines several constraints "
-            "(allergy, diet, children, budget, time), or asks several different questions at "
-            "once. Never for a single fact, a menu, an hour or a greeting."
+            "Think harder before answering. Only when the guest asks for a plan or schedule, "
+            "or combines two or more constraints (allergy, diet, children, budget, time) "
+            "that must all be checked against the hotel data. Never for a single fact, a menu, "
+            "an hour, a recommendation, a list, a greeting, or anything that needs another tool."
         ),
         "strict": True,
         "parameters": {"type": "object", "additionalProperties": False,
@@ -152,7 +152,8 @@ class AssistantReply:
     # True when the same question would get the same answer for any guest for an hour.
     cacheable: bool = False
     session_id: str = ""
-    model: str = ""
+    # True once the model asked for time to think before answering.
+    thought: bool = False
 
 
 @dataclass(frozen=True)
@@ -206,7 +207,7 @@ class Assistant:
         max_output_tokens: int = 900,
         weather: Optional[Callable[[datetime], Awaitable[str]]] = None,
         web_search: Optional[WebLookup] = None,
-        complex_model: str = "",
+        complex_effort: str = "",
     ):
         self.client = client
         self.model = model
@@ -216,7 +217,7 @@ class Assistant:
         self.max_output_tokens = max_output_tokens
         self.weather = weather
         self.web_search = web_search
-        self.complex_model = complex_model
+        self.complex_effort = complex_effort
 
     async def _messages(
         self, message: str, history: List[Dict[str, str]], now: datetime,
@@ -242,22 +243,24 @@ class Assistant:
             {"role": "user", "content": content},
         ]
 
-    def _request(self, messages: List[Dict[str, Any]], model: str) -> Dict[str, Any]:
-        tools = [RESERVATION_TOOL]
-        if self.web_search:
-            tools.append(WEB_TOOL)
-        if self.complex_model and model != self.complex_model:
-            tools.append(ESCALATE_TOOL)
+    def _request(self, messages: List[Dict[str, Any]], thinking: bool = False) -> Dict[str, Any]:
         request = {
-            "model": model,
+            "model": self.model,
             "messages": messages,
-            "tools": tools,
             "response_format": RESPONSE_FORMAT,
             "prompt_cache_key": "hotel-assistant",
         }
-        if model.startswith(("gpt-5", "gpt-6")):
-            request["max_completion_tokens"] = self.max_output_tokens
-            request["reasoning_effort"] = self.reasoning_effort
+        if not thinking:
+            tools = [RESERVATION_TOOL]
+            if self.web_search:
+                tools.append(WEB_TOOL)
+            if self.complex_effort:
+                tools.append(ESCALATE_TOOL)
+            request["tools"] = tools
+        if self.model.startswith(("gpt-5", "gpt-6")):
+            # Reasoning tokens come out of the same budget as the answer.
+            request["max_completion_tokens"] = self.max_output_tokens * (3 if thinking else 1)
+            request["reasoning_effort"] = self.complex_effort if thinking else self.reasoning_effort
         else:
             request.update(max_tokens=self.max_output_tokens, temperature=0.2)
         return request
@@ -271,7 +274,7 @@ class Assistant:
         reply.cached_tokens += cached
         reply.output_tokens += usage.completion_tokens
         reply.cost_usd += calculate_cost(
-            reply.model, usage.prompt_tokens, usage.completion_tokens,
+            self.model, usage.prompt_tokens, usage.completion_tokens,
             cached_tokens=cached, cache_write_tokens=written,
         )
 
@@ -330,16 +333,16 @@ class Assistant:
         session_id: str = "",
     ) -> AssistantReply:
         messages = await self._messages(message, history or [], now or datetime.now(), image_url)
-        reply = AssistantReply(session_id=session_id, model=self.model)
+        reply = AssistantReply(session_id=session_id)
         for _ in range(3):
             response = await self.client.chat.completions.create(
-                **self._request(messages, reply.model))
+                **self._request(messages, reply.thought))
             self._count(reply, response.usage)
             result = response.choices[0].message
             if not result.tool_calls:
                 return self._finish(reply, result.content or "")
             if any(call.function.name == "escalate" for call in result.tool_calls):
-                reply.model = self.complex_model
+                reply.thought = True
                 continue
             messages += await self._tool_messages([
                 {"id": call.id, "name": call.function.name, "arguments": call.function.arguments}
@@ -354,10 +357,10 @@ class Assistant:
     ) -> AsyncIterator[Union[str, Status, AssistantReply]]:
         """Yield answer text and tool statuses as they happen, then the finished reply."""
         messages = await self._messages(message, history or [], now or datetime.now(), image_url)
-        reply = AssistantReply(session_id=session_id, model=self.model)
+        reply = AssistantReply(session_id=session_id)
         for _ in range(3):
             chunks = await self.client.chat.completions.create(
-                **self._request(messages, reply.model), stream=True, stream_options={"include_usage": True}
+                **self._request(messages, reply.thought), stream=True, stream_options={"include_usage": True}
             )
             answer = AnswerStream()
             calls: Dict[int, Dict[str, str]] = {}
@@ -378,7 +381,7 @@ class Assistant:
                 yield self._finish(reply, answer.raw)
                 return
             if any(call["name"] == "escalate" for call in calls.values()):
-                reply.model = self.complex_model
+                reply.thought = True
                 yield Status("thinking")
                 continue
             for call in calls.values():

@@ -89,8 +89,7 @@ def build_assistant(model: Optional[str] = None) -> Assistant:
             domains=[d.strip() for d in settings.WEB_SEARCH_DOMAINS.split(",") if d.strip()],
             daily_limit=settings.WEB_SEARCH_DAILY_LIMIT, cache=redis_client,
         ) if settings.WEB_SEARCH_ENABLED else None,
-        # An explicit model (evals) is measured on its own, without handing over.
-        complex_model="" if model else settings.COMPLEX_MODEL,
+        complex_effort=settings.COMPLEX_REASONING_EFFORT,
     )
 
 
@@ -168,7 +167,7 @@ class ChatService:
         tokens = reply.input_tokens + reply.output_tokens
         stored = await SessionService.add_message(
             db=db, session_id=session_id, role="assistant", content=reply.answer,
-            tokens_used=tokens, model_used=reply.model or getattr(self.assistant, "model", None),
+            tokens_used=tokens, model_used=getattr(self.assistant, "model", None),
             latency_ms=latency_ms, cost_usd=reply.cost_usd,
             metadata={
                 "intent": reply.intent,

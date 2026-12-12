@@ -156,20 +156,19 @@ def test_stream_announces_the_lookup_before_the_answer():
     assert items[:2] == [Status("reservation"), "Room 101"]
 
 
-def test_a_complex_question_is_handed_to_the_stronger_model():
+def test_a_complex_question_gets_a_second_call_that_thinks():
     call = SimpleNamespace(id="c1", type="function",
                            function=SimpleNamespace(name="escalate", arguments="{}"))
     client = _Client(_response(tool_calls=[call]), _response(_reply("A plan")))
     assistant = _assistant(client)
-    assistant.complex_model = "gpt-6.1-terra"
+    assistant.complex_effort = "low"
 
     reply = asyncio.run(assistant.answer("plan my evening with two kids", now=NOW))
 
-    assert (reply.answer, reply.model, reply.llm_calls) == ("A plan", "gpt-6.1-terra", 2)
+    assert (reply.answer, reply.llm_calls) == ("A plan", 2)
     first, second = client.requests
-    assert [first["model"], second["model"]] == ["gpt-6-luna", "gpt-6.1-terra"]
-    assert "escalate" not in [tool["function"]["name"] for tool in second["tools"]]
+    assert (first["model"], second["model"]) == ("gpt-6-luna", "gpt-6-luna")
+    assert (first["reasoning_effort"], second["reasoning_effort"]) == ("none", "low")
+    # Chat Completions allows function tools only without reasoning.
+    assert "tools" not in second
     assert second["messages"] == first["messages"]
-    expected = sum(calculate_cost(model, 1000, 100, cached_tokens=800)
-                   for model in ("gpt-6-luna", "gpt-6.1-terra"))
-    assert abs(reply.cost_usd - expected) < 1e-9

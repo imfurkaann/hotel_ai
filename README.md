@@ -72,3 +72,16 @@ Doğruluk, `evals/grade.py`'deki yargıç modelin otelin gerçek verisine göre 
 
 - [QUICKSTART.md](QUICKSTART.md), [DEPLOY-CLOUDRUN.md](DEPLOY-CLOUDRUN.md), [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md), [VOICE_AGENT_SETUP.md](VOICE_AGENT_SETUP.md)
 - Eski raporlar: [docs/archive/](docs/archive/)
+
+## Güncel bilgi, önbellek ve model ayarları (`.env`)
+
+| Ayar | Ne yapar | Varsayılan |
+|---|---|---|
+| `WEATHER_CONTACT` | Otelin e-posta ya da web adresi; MET Norway ister. Boşsa hava durumu kapalı | boş |
+| `HOTEL_CITY`, `HOTEL_LATITUDE`, `HOTEL_LONGITUDE` | Hava ve arama konumu | Kemer |
+| `WEB_SEARCH_ENABLED` | `search_web` aracı (arama başına ~0,011 $) | `true` |
+| `WEB_SEARCH_DOMAINS` | Yalnız bu sitelerde ara (virgülle) | boş: her site |
+| `WEB_SEARCH_DAILY_LIMIT` | Sohbet başına günlük arama | 5 |
+| `COMPLEX_REASONING_EFFORT` | Karmaşık sorularda aynı modelin düşünme payı. Boşsa kapalı | `low` |
+
+Sık sorulan ilk sorular Redis varsa 1 saat saklanır. Saate, rezervasyona ve web'e bağlı cevaplar saklanmaz.

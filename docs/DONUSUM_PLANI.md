@@ -172,7 +172,7 @@ Hedefler zaten tutuyor; yalnız ölçülen kazanç uygulanır.
 | Aylık LLM bütçesi | 4 | Model seçimini sayıya bağlamak |
 | Her faz sonunda onay | hepsi | Bir sonraki faza geçmek |
 
-## Faz 6 — Güncel bilgi, hız ve önbellek 📝 Onay bekliyor (12.12.2026)
+## Faz 6 — Güncel bilgi, hız ve önbellek ✅ Kod yazıldı (13.12.2026), ölçüm FAZ_RAPORU'nda
 
 **Mimari karar:** tek asistan modeli kalır. Ajanlar geri gelmez, ayrı "birleştirme modeli" yok (her biri ek çağrı: daha yavaş, daha pahalı). Modelin yanında araçlar çalışır.
 

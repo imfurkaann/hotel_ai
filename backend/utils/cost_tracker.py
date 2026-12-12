@@ -12,12 +12,6 @@ PRICING = {
         "cache_write": 2.50,
         "output": 10.00,
     },
-    "gpt-6.1-terra": {
-        "input": 1.00,
-        "cached_input": 0.05,
-        "cache_write": 1.25,
-        "output": 5.00,
-    },
     "gpt-6-luna": {
         "input": 0.10,
         "cached_input": 0.01,

@@ -78,8 +78,8 @@ class Settings(BaseSettings):
     
     # The guest assistant
     ASSISTANT_MODEL: str = "gpt-6-luna"
-    # Takes over turns the assistant model marks as complex. Empty: one model only.
-    COMPLEX_MODEL: str = "gpt-6.1-terra"
+    # Reasoning effort for turns the model itself marks as complex. Empty: never.
+    COMPLEX_REASONING_EFFORT: str = "low"
     
     # Cache Settings
     CACHE_TTL_SECONDS: int = 300
