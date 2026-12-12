@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.config import logger, settings
 from backend.core.assistant import Assistant, AssistantReply, Status
 from backend.core.knowledge import KnowledgeBase
+from backend.core.weather import Weather
 from backend.models.database import AsyncSessionLocal
 from backend.services.openai_service import openai_manager
 from backend.services.session_service import SessionService
@@ -78,6 +79,8 @@ def build_assistant(model: Optional[str] = None) -> Assistant:
         knowledge=KnowledgeBase(AsyncSessionLocal, ttl_seconds=settings.CACHE_TTL_SECONDS),
         find_reservation=find_reservation,
         reasoning_effort=settings.OPENAI_REASONING_EFFORT,
+        weather=Weather(settings.WEATHER_CONTACT, settings.HOTEL_LATITUDE,
+                        settings.HOTEL_LONGITUDE),
     )
 
 

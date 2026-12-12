@@ -153,6 +153,7 @@ class Assistant:
         find_reservation: ReservationLookup,
         reasoning_effort: str = "none",
         max_output_tokens: int = 900,
+        weather: Optional[Callable[[datetime], Awaitable[str]]] = None,
     ):
         self.client = client
         self.model = model
@@ -160,12 +161,15 @@ class Assistant:
         self.find_reservation = find_reservation
         self.reasoning_effort = reasoning_effort
         self.max_output_tokens = max_output_tokens
+        self.weather = weather
 
     async def _messages(
         self, message: str, history: List[Dict[str, str]], now: datetime,
         image_url: Optional[str],
     ) -> List[Dict[str, Any]]:
         knowledge, status = await self.knowledge(now)
+        if self.weather and (weather := await self.weather(now)):
+            status = f"{status}. {weather}"
         # Everything that changes per turn goes last, so the long prefix stays cached.
         turn = (
             f"[Hotel local time: {now.strftime('%A %Y-%m-%d %H:%M')}. {status}]\n"

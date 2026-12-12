@@ -88,6 +88,11 @@ class Settings(BaseSettings):
 
     # Hotel Localization
     HOTEL_TIMEZONE: str = "Europe/Istanbul"
+    HOTEL_CITY: str = "Kemer"
+    HOTEL_LATITUDE: float = 36.6000
+    HOTEL_LONGITUDE: float = 30.5600
+    # The hotel's own e-mail or web address; MET Norway requires it. Empty: no weather.
+    WEATHER_CONTACT: str = ""
     
     # Logging
     LOG_LEVEL: str = "INFO"
