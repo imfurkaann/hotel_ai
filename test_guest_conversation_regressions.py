@@ -625,3 +625,46 @@ def test_noise_guidance_is_honest_and_reception_focused():
     assert "doğrudan bildirim oluşturamıyorum" in answer
     assert "bilgilendiriyorum" not in answer
     assert "hangi saat" not in answer
+
+
+def test_bare_main_restaurant_menu_questions_ask_for_meal():
+    service = ClarificationService()
+    for question in (
+        "ana restoran menüsü nedir",
+        "ana restoran menüsü",
+        "ana restoran menüsünü görebilir miyim",
+        "ana restoran menüsü nedir\n\n(Lütfen Türkçe yanıt ver.)",
+    ):
+        decision = service.evaluate(question, question, "tr")
+        assert decision is not None, question
+        assert decision.missing_fields == ["meal"]
+
+    for question in ("main restaurant menu", "what is the main restaurant menu?"):
+        decision = service.evaluate(question, question, "en")
+        assert decision is not None, question
+        assert decision.missing_fields == ["meal"]
+
+
+def test_main_restaurant_specific_item_or_meal_does_not_ask_for_meal():
+    service = ClarificationService()
+    for question in (
+        "ana restoran menüsünde çorba var mı",
+        "ana restoran menüsünde paçanga böreği var mı",
+        "ana restoran akşam yemeği menüsü nedir",
+        "ana restoran çalışma saatleri nedir",
+    ):
+        assert service.evaluate(question, question, "tr") is None
+
+
+def test_main_restaurant_broad_menu_queries_child_meal_ids():
+    sql = DatabaseAgent._deterministic_sql(
+        "main restaurant menu",
+        "restaurant_query",
+        {"id": "main-restaurant", "name": "Main Restaurant", "kind": "restaurant"},
+    )
+
+    assert sql is not None
+    assert "FROM menu_items" in sql
+    assert "restaurant_id LIKE 'main-restaurant%'" in sql
+    assert "GROUP BY r.name, mi.category" in sql
+    assert "restaurant_id = 'main-restaurant'" not in sql

@@ -8,6 +8,7 @@ said what they actually want.
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 import re
+import unicodedata
 
 
 @dataclass(frozen=True)
@@ -121,10 +122,40 @@ class ClarificationService:
         "meine buchung", "meine reservierung", "мое бронирование", "моё бронирование",
         "ma réservation", "mi reserva", "la mia prenotazione", "حجزي"
     )
+    _REPLY_INSTRUCTION_RE = re.compile(
+        r"\(\s*(?:lütfen türkçe yanıt ver|bitte antworte auf deutsch|пожалуйста,\s*отвечай по-русски)\.?\s*\)",
+        flags=re.IGNORECASE,
+    )
+    _MAIN_MENU_FILLER = frozenset({
+        "ana", "restoran", "restorani", "restoranin", "restoranda", "restorant",
+        "restourant", "main", "restaurant", "hauptrestaurant",
+        "menu", "menusu", "menusunu", "menunuz", "menunuzu", "menude", "menudeki",
+        "menuler", "menuleri", "menus", "speisekarte",
+        "nedir", "ne", "neler", "nasil", "var", "mi", "mu", "acaba",
+        "gorebilir", "gorebilirim", "miyim", "paylasir", "soyler", "yazar",
+        "atar", "verir", "misin", "musun", "misiniz", "musunuz",
+        "alabilir", "alabilirim", "ogrenebilir", "ogrenebilirim",
+        "istiyorum", "bakabilir", "hakkinda", "bilgi", "lutfen", "bana", "bize",
+        "goster", "gosterir", "listele", "liste",
+        "what", "whats", "is", "are", "the", "of", "in", "on", "for", "at",
+        "can", "could", "i", "we", "see", "get", "view", "show", "me", "us",
+        "tell", "about", "your", "our", "please", "do", "you", "have",
+        "was", "ist", "das", "im", "vom", "bitte", "zeigen", "sie", "mir",
+    })
 
     @staticmethod
     def _contains(text: str, words) -> bool:
         return any(word in text for word in words)
+
+    @classmethod
+    def _is_bare_main_menu_request(cls, text: str) -> bool:
+        cleaned = cls._REPLY_INSTRUCTION_RE.sub(" ", text or "")
+        normalized = unicodedata.normalize("NFKD", cleaned.casefold())
+        folded = "".join(
+            ch for ch in normalized if not unicodedata.combining(ch)
+        ).replace("\u0131", "i")
+        tokens = re.findall(r"[^\W_]+", folded, flags=re.UNICODE)
+        return bool(tokens) and all(token in cls._MAIN_MENU_FILLER for token in tokens)
 
     def evaluate(
         self,
@@ -141,22 +172,26 @@ class ClarificationService:
 
         text = re.sub(r"\s+", " ", (standalone_query or message).casefold()).strip()
 
-        if self._contains(text, self._MENU_WORDS) and self._contains(text, self._BROAD_WORDS):
-            # A live DB catalog match is authoritative. Do not ask the guest
-            # to repeat a venue they already named (for example Steak Alakart).
-            has_specific_venue = has_resolved_venue or self._contains(text, self._VENUE_WORDS)
-            is_main = self._contains(text, self._MAIN_RESTAURANT_WORDS)
-            has_meal = self._contains(text, self._MEAL_WORDS)
-            if is_main and not has_meal:
+        is_main = self._contains(text, self._MAIN_RESTAURANT_WORDS)
+        has_meal = self._contains(text, self._MEAL_WORDS)
+        if self._contains(text, self._MENU_WORDS):
+            if is_main and not has_meal and (
+                self._contains(text, self._BROAD_WORDS)
+                or self._is_bare_main_menu_request(text)
+            ):
                 return ClarificationDecision(
                     "restaurant_query", str(labels["meal"]), ["meal"],
                     list(labels["menu_options"]), "main restaurant meal is missing"
                 )
-            if not has_specific_venue and not (is_main and has_meal):
-                return ClarificationDecision(
-                    "restaurant_query", str(labels["menu"]), ["venue", "meal"],
-                    list(labels["menu_options"]), "menu scope is missing"
-                )
+            if self._contains(text, self._BROAD_WORDS):
+                # A live DB catalog match is authoritative. Do not ask the guest
+                # to repeat a venue they already named (for example Steak Alakart).
+                has_specific_venue = has_resolved_venue or self._contains(text, self._VENUE_WORDS)
+                if not has_specific_venue and not (is_main and has_meal):
+                    return ClarificationDecision(
+                        "restaurant_query", str(labels["menu"]), ["venue", "meal"],
+                        list(labels["menu_options"]), "menu scope is missing"
+                    )
 
         # Recommendations are discovery requests: query available records first.
         # Missing preferences are optional unless a later transaction requires them.

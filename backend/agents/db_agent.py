@@ -323,13 +323,13 @@ class DatabaseAgent(BaseAgent):
                 and not asks_operational_fact
             )
             if broad_menu and venue_kind == "restaurant":
-                if venue_id == "a-la-carte":
+                if venue_id in {"a-la-carte", "main-restaurant"}:
                     return (
                         "SELECT r.name AS venue_name, mi.category AS category, "
                         "COUNT(*) AS item_count, "
                         "(ARRAY_AGG(mi.name ORDER BY mi.name))[1:4] AS examples "
                         "FROM menu_items mi JOIN restaurants r ON r.id = mi.restaurant_id "
-                        "WHERE mi.restaurant_id LIKE 'a-la-carte%' "
+                        f"WHERE mi.restaurant_id LIKE '{venue_id}%' "
                         "GROUP BY r.name, mi.category "
                         "ORDER BY r.name, mi.category LIMIT 100;"
                     )
@@ -1262,14 +1262,14 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
   - NEVER select email, phone or notes. Never search by room number alone and never expose another guest's record.
   - Example: `SELECT reservation_code, guest_name, room_number, room_type, board_type, status, check_in, check_out FROM reservations WHERE reservation_code = 'ABC123' AND LOWER(surname) = LOWER('smith') LIMIT 10;`.""",
             "restaurants": """• RESTORANLAR (restaurants) VE MENÜLER (menu_items):
-  - `menu_items` tablosu TÜM restoranlar için doludur. Geçerli `restaurant_id` değerleri ve kayıt sayıları:
-    * 'main-restaurant' (Main Restaurant / Ana Restoran, açık büfe — genel menü)
-    * 'main-restaurant-breakfast' (kahvaltı menüsü), 'main-restaurant-lunch' (öğle menüsü), 'main-restaurant-dinner' (akşam yemeği menüsü)
+  - `menu_items` tablosundaki geçerli `restaurant_id` değerleri:
+    * Ana Restoran öğünleri: 'main-restaurant-breakfast' (kahvaltı), 'main-restaurant-lunch' (öğle), 'main-restaurant-dinner' (akşam yemeği). DİKKAT: üst kayıt `'main-restaurant'` altında doğrudan `menu_items` satırı YOKTUR; ana restoran ürünleri yalnızca `'main-restaurant-%'` alt id'lerindedir.
     * 'snack-restaurant' (Snack Restaurant / havuz kenarı)
-    * 'a-la-carte' (A-La-Carte Restaurant), 'a-la-carte-fish-a-la-carte' (Balık A-La-Carte), 'a-la-carte-steak-a-la-carte' (Steak A-La-Carte)
-  - Misafir öğün belirtirse ilgili id'yi kullan: "kahvaltıda ne var" -> restaurant_id = 'main-restaurant-breakfast'; "akşam yemeğinde" -> 'main-restaurant-dinner'. Öğün belirtmezse ve "ana restoran" derse temporal bağlamdaki aktif/yaklaşan öğüne göre seç, emin değilsen 'main-restaurant' kullan.
+    * A-La-Carte restoranlar: 'a-la-carte-fish-a-la-carte' (Balık A-La-Carte), 'a-la-carte-steak-a-la-carte' (Steak A-La-Carte). DİKKAT: üst kayıt `'a-la-carte'` altında doğrudan `menu_items` satırı YOKTUR; ürünler `'a-la-carte-%'` alt id'lerindedir.
+  - Misafir öğün belirtirse ilgili id'yi kullan: "kahvaltıda ne var" -> restaurant_id = 'main-restaurant-breakfast'; "öğle yemeğinde" -> 'main-restaurant-lunch'; "akşam yemeğinde" -> 'main-restaurant-dinner'.
+  - Misafir öğün belirtmeden "ana restoran" menüsünü sorarsa: genel menü özeti için temporal bağlamdaki aktif/yaklaşan öğünün id'sini ('main-restaurant-breakfast', 'main-restaurant-lunch' veya 'main-restaurant-dinner'), ana restoranda belirli bir ürün/kategori aramak için ise `restaurant_id LIKE 'main-restaurant-%'` (restaurants tablosuyla JOIN edip `r.name` göstererek) kullan. `menu_items` sorgularında ASLA tek başına `restaurant_id = 'main-restaurant'` veya `restaurant_id = 'a-la-carte'` yazma.
   - "Ana restoranda ne tür yemekler var?" gibi geniş sorularda KURAL 14'teki kategori özet sorgusunu kullan (restoran kapalı olsa bile menü içeriği sorgulanabilir ve cevaplanmalıdır).
-  - Restoran saat/rezervasyon bilgisi için `restaurants` tablosundaki `open_time, close_time, reservation, cuisine, description` kolonlarını seç.""",
+  - Restoran saat/rezervasyon bilgisi için `restaurants` tablosundaki `open_time, close_time, reservation, cuisine, description` kolonlarını seç (saat ve rezervasyon için `'main-restaurant'` ve `'a-la-carte'` üst kayıtları `restaurants` tablosunda mevcuttur).""",
 
             "menu_items": """• RESTORAN + MENU birleştirme ve yemek/içecek aramaları:
   - menu_items.restaurant_id = restaurants.id ile JOIN yapabilirsin.
