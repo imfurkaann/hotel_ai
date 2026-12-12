@@ -18,6 +18,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import text
 
+from backend.config import logger
+
 SOURCE_TABLES = (
     "hotel_info", "beach_pools_info", "restaurants", "menu_items", "bars",
     "bar_menu_items", "room_service_items", "spa_services", "wellness_services",
@@ -332,6 +334,25 @@ def build_knowledge(data: Dict[str, List[dict]], today: str) -> str:
     return "\n".join(lines)
 
 
+def data_issues(data: Dict[str, List[dict]], today: str) -> List[str]:
+    """What the hotel should fix in its source data; the assistant works around these."""
+    issues = []
+    if not any(str(row.get("date"))[:10] >= today for row in data.get("events", [])):
+        issues.append("events: no upcoming events; guests are told to ask reception")
+    for table, owner_table, owner_key in (
+        ("menu_items", "restaurants", "restaurant_id"),
+        ("bar_menu_items", "bars", "bar_id"),
+    ):
+        owners = {row.get("id") for row in data.get(owner_table, [])}
+        for row in data.get(table, []):
+            name = _clean(row.get("name"))
+            if not name or _JUNK_NAME.match(name):
+                issues.append(f"{table}: junk name '{name}' (skipped)")
+            elif row.get(owner_key) not in owners:
+                issues.append(f"{table}: '{name}' belongs to unknown {owner_key} '{row.get(owner_key)}'")
+    return issues
+
+
 def open_now(data: Dict[str, List[dict]], now: datetime) -> str:
     """Which restaurants and bars are open at this moment, computed, not guessed."""
     clock = now.strftime("%H:%M")
@@ -374,6 +395,8 @@ class KnowledgeBase:
         if self._data is None or monotonic_clock.monotonic() - self._loaded_at > self._ttl:
             self._data = await self._load()
             self._loaded_at = monotonic_clock.monotonic()
+            for issue in data_issues(self._data, now.date().isoformat()):
+                logger.warning("Hotel data: {}", issue)
             self._text = {}
         today = now.date().isoformat()
         if today not in self._text:

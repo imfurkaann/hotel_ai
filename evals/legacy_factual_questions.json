@@ -1,0 +1,602 @@
+[
+  {
+    "id": 1,
+    "category": "restaurants",
+    "question": "selam, ana restourant kacta aciliyo acaba?",
+    "expected": "Main Restaurant (Ana Restoran) sabah 07:00'de açılıyor."
+  },
+  {
+    "id": 2,
+    "category": "restaurants",
+    "question": "snak restorani saat kacta kapaniyoo?",
+    "expected": "Snack Restaurant (Snack Restoranı) saat 17:00'de kapanıyor."
+  },
+  {
+    "id": 3,
+    "category": "restaurants",
+    "question": "a la carte restraunt rezerwasyon gereklimi we kacta acilio?",
+    "expected": "A-La-Carte Restaurant için rezervasyon gereklidir (True) ve saat 18:30'da açılıyor."
+  },
+  {
+    "id": 4,
+    "category": "restaurants",
+    "question": "akşam yemeği için ana restoranta rezervasyon yaptırmak lazım mı?",
+    "expected": "Main Restaurant (Ana Restoran) için rezervasyon gerekli değildir (False)."
+  },
+  {
+    "id": 5,
+    "category": "restaurants",
+    "question": "snack restoranda ne tür yemekler var?",
+    "expected": "Snack Restaurant'ta Fast Food & Snacks (hafif atıştırmalıklar, salatalar, içecekler) var."
+  },
+  {
+    "id": 6,
+    "category": "restaurants",
+    "question": "a la karte restorani kacta kapatiyorlar?",
+    "expected": "A-La-Carte Restaurant saat 22:30'da kapanıyor."
+  },
+  {
+    "id": 7,
+    "category": "restaurants",
+    "question": "ana resturantta ne tur yemekler yapiliyo?",
+    "expected": "Main Restaurant'ta International Buffet (Uluslararası Açık Büfe) yemekleri sunuluyor."
+  },
+  {
+    "id": 8,
+    "category": "restaurants",
+    "question": "rezervasyonsuz gidebilecegim restoran hangisi var?",
+    "expected": "Main Restaurant (Ana Restoran) ve Snack Restaurant için rezervasyon gerekli değildir."
+  },
+  {
+    "id": 9,
+    "category": "restaurants",
+    "question": "a la cartede hangi mutfak sunuluyor?",
+    "expected": "A-La-Carte Restaurant'ta Mediterranean & Turkish (Akdeniz ve Türk mutfağı) sunuluyor."
+  },
+  {
+    "id": 10,
+    "category": "restaurants",
+    "question": "saat 15:00 de acik olan yemek yeri var mi?",
+    "expected": "Evet, Snack Restaurant (11:00-17:00 arası) veya Main Restaurant (07:00-21:00 arası) açıktır."
+  },
+  {
+    "id": 11,
+    "category": "restaurants",
+    "question": "sabah saat 8de kahvaltiyi nerede yapabiliriz?",
+    "expected": "Sabah 08:00'de Main Restaurant (Ana Restoran) açıktır (07:00-21:00 arası)."
+  },
+  {
+    "id": 12,
+    "category": "restaurants",
+    "question": "aksam 22:00 de yemek yiyebilecegimiz acik bi yer war mi?",
+    "expected": "A-La-Carte Restaurant saat 22:30'a kadar açıktır, orada yiyebilirsiniz."
+  },
+  {
+    "id": 13,
+    "category": "menu_items",
+    "question": "a la cartede kalamar fln baslangic olarak ne var?",
+    "expected": "A-La-Carte başlangıçlarında Pan-Seared Scallops, Burrata Caprese, Grilled Octopus, Truffle & Parmesan Fries, Beef Carpaccio bulunmaktadır."
+  },
+  {
+    "id": 14,
+    "category": "menu_items",
+    "question": "tiramisu ne kadar a la carte menu de?",
+    "expected": "Classic Tiramisu fiyatı $14.0."
+  },
+  {
+    "id": 15,
+    "category": "menu_items",
+    "question": "vejetaryen baslangic ne war a la carte ta?",
+    "expected": "Vejetaryen başlangıçlar: Burrata Caprese ($24.0) ve Truffle & Parmesan Fries ($18.0)."
+  },
+  {
+    "id": 16,
+    "category": "menu_items",
+    "question": "filet mignon diye bi yemek var mi varsa fiyati ne?",
+    "expected": "Evet, Filet Mignon var ve fiyatı $58.0."
+  },
+  {
+    "id": 17,
+    "category": "menu_items",
+    "question": "a la carteda deniz ürünü olarak ana yemekte ne var?",
+    "expected": "Deniz ürünü ana yemekleri: Grilled Atlantic Salmon ($42.0) ve Butter Poached Lobster Tail ($65.0)."
+  },
+  {
+    "id": 18,
+    "category": "menu_items",
+    "question": "tatlılardan tiramisu dısında ne var?",
+    "expected": "Tiramisu dışında Chocolate Fondant ($16.0) var."
+  },
+  {
+    "id": 19,
+    "category": "menu_items",
+    "question": "a la cartede en ucuz baslangic hangisi?",
+    "expected": "En ucuz başlangıç Truffle & Parmesan Fries ($18.0)."
+  },
+  {
+    "id": 20,
+    "category": "menu_items",
+    "question": "pan seared scallops neli ve fiyati ne acba?",
+    "expected": "Pan-Seared Scallops, safranlı risotto ve limon ile sunulur, fiyatı $32.0."
+  },
+  {
+    "id": 21,
+    "category": "menu_items",
+    "question": "wild mushroom risotto vejeteryanlar için uygun mu bide ne kadar?",
+    "expected": "Evet, Wild Mushroom Risotto vejetaryendir (is_vegetarian=True) ve fiyatı $34.0."
+  },
+  {
+    "id": 22,
+    "category": "menu_items",
+    "question": "burrata capresenin icinde ne var?",
+    "expected": "İçinde taze İtalyan burratası, domates, fesleğen ve balzamik sos vardır. Fiyatı $24.0."
+  },
+  {
+    "id": 23,
+    "category": "menu_items",
+    "question": "truffle mashed potatoes kac para yanimizda ne siparis edebilirz?",
+    "expected": "Truffle Mashed Potatoes fiyatı $12.0. Yan ürün (sides) olarak sipariş edebilirsiniz."
+  },
+  {
+    "id": 24,
+    "category": "menu_items",
+    "question": "a la carte menüsünde çorba var mı fiyatı ne?",
+    "expected": "Evet, Lobster Bisque çorbası var, fiyatı $18.0."
+  },
+  {
+    "id": 25,
+    "category": "reservations",
+    "question": "benim odam 204, rezervasyonuma bakabilir misiniz johnson soyadim?",
+    "expected": "Rezervasyon Kodu: DOS-2026-4821, Mr. & Mrs. Johnson, oda 204, deluxe, all-inclusive, checked-in, check-out: 2026-05-08."
+  },
+  {
+    "id": 26,
+    "category": "reservations",
+    "question": "yilmaz soyadli rezervasyonun giris ve cikis tarihleri nedir?",
+    "expected": "Yılmaz Ailesi için giriş: 2026-05-05, çıkış: 2026-05-12, status: confirmed."
+  },
+  {
+    "id": 27,
+    "category": "reservations",
+    "question": "315 nolu odadayim, mueller soyadim, rezervasyon notumda ne yaziyor?",
+    "expected": "Rezervasyon notu: Baby crib requested, nut allergy noted (bebek yatağı talebi ve fındık alerjisi not edilmiş)."
+  },
+  {
+    "id": 28,
+    "category": "reservations",
+    "question": "chen ailesinin rezervasyon kodu nedir acaba?",
+    "expected": "Chen Family rezervasyon kodu DOS-2026-5419'dur."
+  },
+  {
+    "id": 29,
+    "category": "reservations",
+    "question": "johnson ailesinin rezervasyonunda kac yetiskin kac cocuk var?",
+    "expected": "2 yetişkin (adults) ve 0 çocuk (children) var."
+  },
+  {
+    "id": 30,
+    "category": "reservations",
+    "question": "yilmaz ailesinin pansiyon tipi nedir ve rezervasyon onayli mi?",
+    "expected": "Pansiyon tipi full-board (yarım/tam pansiyon - db'de full-board) ve rezervasyon onaylıdır (confirmed)."
+  },
+  {
+    "id": 31,
+    "category": "reservations",
+    "question": "chen ailesinin rezervasyonunda not var mi?",
+    "expected": "Evet, 'Late check-out requested' (geç çıkış talebi) notu bulunmaktadır."
+  },
+  {
+    "id": 32,
+    "category": "reservations",
+    "question": "yilmaz ailesi hangi odada kalacak?",
+    "expected": "101 numaralı standart odada (room_type: standard, room_number: 101) kalacaklar."
+  },
+  {
+    "id": 33,
+    "category": "reservations",
+    "question": "mueller ailesinin giris tarihi ne zaman?",
+    "expected": "Giriş tarihi: 2026-04-30, status: checked-in."
+  },
+  {
+    "id": 34,
+    "category": "reservations",
+    "question": "odam 512, soyadım chen, rezervasyon detaylarım nedir?",
+    "expected": "Rezervasyon Kodu: DOS-2026-5419, checked-in, villa, 2 adults, 3 children, check-in 2026-04-28, check-out 2026-05-06."
+  },
+  {
+    "id": 35,
+    "category": "hotel_info",
+    "question": "otelde wifi ye nasil baglanirim adı we sifresi ne?",
+    "expected": "Wi-Fi Adı: Dosinia_Guest, Şifre: LuxuryStay2024."
+  },
+  {
+    "id": 36,
+    "category": "hotel_info",
+    "question": "otelin telefon numarasi nedir ulasabilecegimiz?",
+    "expected": "Otelin telefon numarası: +90 (242) 824 02 05."
+  },
+  {
+    "id": 37,
+    "category": "hotel_info",
+    "question": "whatsapp hatniz var mi varsa no su ne?",
+    "expected": "WhatsApp numarası: +90 (242) 824 02 02."
+  },
+  {
+    "id": 38,
+    "category": "hotel_info",
+    "question": "mail adresiniz nedir acaba?",
+    "expected": "E-posta adresi: info@dosinialuxuryresort.com."
+  },
+  {
+    "id": 39,
+    "category": "hotel_info",
+    "question": "otelde en erken check in kacta oluyo en gec kacta cikis yapmaliyiz?",
+    "expected": "Check-in başlangıcı 12:00, check-out saati ise 12:00'dir."
+  },
+  {
+    "id": 40,
+    "category": "hotel_info",
+    "question": "rezervasyon iptal politikası nedir?",
+    "expected": "Girişten 24 saat öncesine kadar ücretsiz iptal yapılabilir. Sonrasında 1 gecelik ücret alınır."
+  },
+  {
+    "id": 41,
+    "category": "hotel_info",
+    "question": "wifi ucretli mi degil mi?",
+    "expected": "Wi-Fi ücretsizdir (adı Dosinia_Guest, şifresi LuxuryStay2024)."
+  },
+  {
+    "id": 42,
+    "category": "hotel_info",
+    "question": "gec cikis yapmak istersek kurallar nedir?",
+    "expected": "Lütfen resepsiyona danışın, standart check-out saati 12:00'dir."
+  },
+  {
+    "id": 43,
+    "category": "hotel_info",
+    "question": "iptal politikası hakkında detay verir misiniz?",
+    "expected": "Varıştan 24 saat öncesine kadar ücretsiz iptal yapılabilir. Sonrasında 1 gecelik ceza uygulanır."
+  },
+  {
+    "id": 44,
+    "category": "hotel_info",
+    "question": "otelin vizyonu veya hakkinda kisaca ne yaziyor?",
+    "expected": "Dosinia Luxury Resort, olağanüstü anlar yaratmak için kurulmuş, kaliteli hizmet ve konfor sunan bir oteldir."
+  },
+  {
+    "id": 45,
+    "category": "beach_pools",
+    "question": "plajiniz kum mu bide ucretli mi sezlonglar?",
+    "expected": "Özel plaj 500 metredir, kumdur ve şezlong/şemsiyeler misafirlere ücretsizdir."
+  },
+  {
+    "id": 46,
+    "category": "beach_pools",
+    "question": "plaj towels nerede satiliyor veya nereden alabiliriz?",
+    "expected": "Plaj havluları Beach Bar'dan alınabilir."
+  },
+  {
+    "id": 47,
+    "category": "beach_pools",
+    "question": "plaj saat kacta acilio kacta kapaniyo?",
+    "expected": "Plaj 07:00'de açılıyor ve 19:00'da kapanıyor."
+  },
+  {
+    "id": 48,
+    "category": "beach_pools",
+    "question": "su sporlari kiralama saat kacta yapilabiliyor?",
+    "expected": "Su sporları ekipman kiralama 09:00 - 17:00 saatleri arasındadır."
+  },
+  {
+    "id": 49,
+    "category": "beach_pools",
+    "question": "ana havuz kacta kapaniyo?",
+    "expected": "Ana açık havuz saat 20:00'de kapanıyor (07:00'de açılır)."
+  },
+  {
+    "id": 50,
+    "category": "beach_pools",
+    "question": "kapali havuz isitmali mi ve kacta kapaniyor?",
+    "expected": "Evet, ısıtmalı kapalı havuzdur ve saat 22:00'de kapanıyor (06:00-22:00 arası)."
+  },
+  {
+    "id": 51,
+    "category": "beach_pools",
+    "question": "cocuklar icin havuz var mi varsa kacta acik?",
+    "expected": "Evet, çocuklar için kaydıraklı sığ havuz var, 09:00 - 18:00 saatleri arasında açıktır."
+  },
+  {
+    "id": 52,
+    "category": "beach_pools",
+    "question": "havuz havlularini nereden alabiliriz?",
+    "expected": "Havuz havluları Pool Deck'ten (havuz güvertesinden) alınabilir."
+  },
+  {
+    "id": 53,
+    "category": "beach_pools",
+    "question": "ana havuz kacta aciliyor?",
+    "expected": "Ana açık havuz sabah 07:00'de açılıyor."
+  },
+  {
+    "id": 54,
+    "category": "beach_pools",
+    "question": "havuza girmeden once dus almak zorunlu mu?",
+    "expected": "Evet, havuza girmeden önce lütfen duş alınız."
+  },
+  {
+    "id": 55,
+    "category": "spa",
+    "question": "hamam ucretli mi rezervasyon lazim mi?",
+    "expected": "Türk hamamı ücretsizdir (Complimentary) ve rezervasyon gerekmez."
+  },
+  {
+    "id": 56,
+    "category": "spa",
+    "question": "masaj yaptirmak istiorum fiyati ne kadar?",
+    "expected": "Masaj ve aromaterapi ücretleri 60$'dan başlamaktadır ve rezervasyon gereklidir."
+  },
+  {
+    "id": 57,
+    "category": "spa",
+    "question": "hamam kacta acilip kapaniyor?",
+    "expected": "Türk Hamamı saat 08:00 - 20:00 arasında açıktır."
+  },
+  {
+    "id": 58,
+    "category": "spa",
+    "question": "sauna ucretli mi ve ne tur saunalar var?",
+    "expected": "Sauna ücretsizdir (Complimentary), Finlandiya Saunası ve Buhar Odası vardır. 09:00-18:00 arası açıktır."
+  },
+  {
+    "id": 59,
+    "category": "spa",
+    "question": "tuz odasi ucreti ne kadar acaba?",
+    "expected": "Tuz Odası terapisi 40$'dan başlamaktadır ve rezervasyon gereklidir."
+  },
+  {
+    "id": 60,
+    "category": "spa",
+    "question": "sauna icin rezervasyon yaptirmali miyim?",
+    "expected": "Hayır, sauna ve buhar odası için rezervasyon gerekmemektedir."
+  },
+  {
+    "id": 61,
+    "category": "spa",
+    "question": "tuz odasi kacta kapaniyor?",
+    "expected": "Tuz odası (Salt Room Therapy) saat 19:30'da kapanmaktadır (08:00-19:30 arası)."
+  },
+  {
+    "id": 62,
+    "category": "spa",
+    "question": "masaj saat kacta basliyo ve rezervasyon sart mi?",
+    "expected": "Masaj hizmetleri saat 08:00'de başlar, rezervasyon yaptırmak şarttır."
+  },
+  {
+    "id": 63,
+    "category": "spa",
+    "question": "hangi tur masajlar var acaba otelde?",
+    "expected": "Klasik Masaj, Aroma Terapi, Relax Masaj, Sıcak Taş, Çikolata, Yosun, Bel Masajı ve Medikal Masaj."
+  },
+  {
+    "id": 64,
+    "category": "spa",
+    "question": "buhar odasi var mi ve ucretli mi?",
+    "expected": "Evet, buhar odası var ve ücretsizdir (Complimentary)."
+  },
+  {
+    "id": 65,
+    "category": "wellness",
+    "question": "fitness salonu saat kacta aciliyo ve ucretli mi?",
+    "expected": "Fitness salonu ücretsizdir, saat 07:00 - 22:00 arasında açıktır."
+  },
+  {
+    "id": 66,
+    "category": "wellness",
+    "question": "yoga seanslari kacta ve ucretli mi?",
+    "expected": "Yoga ücretsizdir, 08:30 - 09:30 saatleri arasındadır ve rezervasyon gereklidir."
+  },
+  {
+    "id": 67,
+    "category": "wellness",
+    "question": "sabah jimnastigi ne zaman yapiliyo?",
+    "expected": "Sabah jimnastiği ücretsizdir, 09:00 - 09:30 arasında yapılır, rezervasyon gerekmez."
+  },
+  {
+    "id": 68,
+    "category": "wellness",
+    "question": "havuz jimnastigi kacta?",
+    "expected": "Havuz jimnastiği ücretsizdir, 11:00 - 11:30 saatleri arasındadır."
+  },
+  {
+    "id": 69,
+    "category": "wellness",
+    "question": "aqua spinning ucretli mi ne kadar bide saat kacta?",
+    "expected": "Aqua Spinning ücretlidir (paid), rezervasyon gereklidir ve 16:00 - 16:45 arasındadır."
+  },
+  {
+    "id": 70,
+    "category": "wellness",
+    "question": "aqua trampoline kacta ve rezervasyon gereklimi?",
+    "expected": "Aqua Trampoline 17:00 - 17:30 arasındadır, ücretlidir ve rezervasyon gereklidir."
+  },
+  {
+    "id": 71,
+    "category": "wellness",
+    "question": "plaj voleybolu kacta oynaniyo?",
+    "expected": "Plaj voleybolu ücretsizdir ve 10:30 - 12:00 saatleri arasındadır."
+  },
+  {
+    "id": 72,
+    "category": "wellness",
+    "question": "kangoo jump saat kacta basliyor?",
+    "expected": "Kangoo Jump saat 18:00'de başlıyor (18:00 - 18:45 arası), ücretlidir ve rezervasyon gerekir."
+  },
+  {
+    "id": 73,
+    "category": "wellness",
+    "question": "su topu oynaniyor mu kacta acaba?",
+    "expected": "Evet, su topu 15:00 - 15:45 arasındadır, ücretsizdir."
+  },
+  {
+    "id": 74,
+    "category": "wellness",
+    "question": "dart turnuvasi veya oyunlari var mi kacta yapiliyo?",
+    "expected": "Evet, dart oyunları ücretsizdir ve 19:00 - 22:30 arasındadır."
+  },
+  {
+    "id": 75,
+    "category": "wellness",
+    "question": "fitness icin rezervasyon yaptirmak gerekir mi?",
+    "expected": "Hayır, fitness salonu için rezervasyon gerekmemektedir."
+  },
+  {
+    "id": 76,
+    "category": "wellness",
+    "question": "kangoo jump ucretli mi?",
+    "expected": "Evet, Kangoo Jump ücretlidir (is_paid=True)."
+  },
+  {
+    "id": 77,
+    "category": "room_service",
+    "question": "odaya sandvic soylesek ne kadar tutar?",
+    "expected": "Club Sandwich fiyatı 18.0$'dır."
+  },
+  {
+    "id": 78,
+    "category": "room_service",
+    "question": "caesar salatası fiyatı ne kadar?",
+    "expected": "Caesar Salad fiyatı 14.0$'dır."
+  },
+  {
+    "id": 79,
+    "category": "room_service",
+    "question": "odaya pizza margherita soyleyebiliyor muyuz ucreti ne?",
+    "expected": "Evet, Margherita Pizza sipariş edilebilir, fiyatı 20.0$'dır."
+  },
+  {
+    "id": 80,
+    "category": "room_service",
+    "question": "spaghetti bolognese fiyati oda servisinde ne kadar?",
+    "expected": "Spaghetti Bolognese (Pasta Bolognese) fiyatı 19.0$'dır."
+  },
+  {
+    "id": 81,
+    "category": "room_service",
+    "question": "classic cheeseburger fiyatı nedir?",
+    "expected": "Classic Cheeseburger fiyatı 22.0$'dır."
+  },
+  {
+    "id": 82,
+    "category": "room_service",
+    "question": "meyve tabagı kaç para oda servisinde?",
+    "expected": "Fresh Fruit Platter (Taze Meyve Tabağı) fiyatı 16.0$'dır."
+  },
+  {
+    "id": 83,
+    "category": "room_service",
+    "question": "çikolatalı tatlı olarak oda servisinde ne var ve fiyatı ne?",
+    "expected": "Chocolate Lava Cake var, fiyatı 12.0$'dır."
+  },
+  {
+    "id": 84,
+    "category": "room_service",
+    "question": "portakal suyu kacta ve ne kadar oda servisinde?",
+    "expected": "Fresh Orange Juice fiyatı 8.0$'dır."
+  },
+  {
+    "id": 85,
+    "category": "room_service",
+    "question": "turk kahvesi soylesek odaya ne kadar yazar?",
+    "expected": "Turkish Coffee (Türk Kahvesi) fiyatı 6.0$'dır."
+  },
+  {
+    "id": 86,
+    "category": "room_service",
+    "question": "cappuccino fiyati ne oda servisinde?",
+    "expected": "Cappuccino fiyatı 7.0$'dır."
+  },
+  {
+    "id": 87,
+    "category": "room_service",
+    "question": "oda servisinde soft drink içeceklerin fiyatı nedir?",
+    "expected": "Soft Drinks fiyatı 5.0$'dır (Coca-Cola, Sprite, Fanta, Ice Tea)."
+  },
+  {
+    "id": 88,
+    "category": "room_service",
+    "question": "smoothie kaç para odaya istesek?",
+    "expected": "Fresh Smoothie fiyatı 10.0$'dır."
+  },
+  {
+    "id": 89,
+    "category": "room_service_other",
+    "question": "odaya bebek yatagi isteyebiliyor muyuz ucretli mi?",
+    "expected": "Bebek yatağı talebi (Baby Crib Request) ücretsizdir (0.0$)."
+  },
+  {
+    "id": 90,
+    "category": "room_service_other",
+    "question": "ekstra havlu istesek ucret aliniyor mu?",
+    "expected": "Hayır, ekstra havlu (Extra Towels) ücretsizdir (0.0$)."
+  },
+  {
+    "id": 91,
+    "category": "room_service_other",
+    "question": "ekstra yastık getirebilir misiniz fiyati var mi?",
+    "expected": "Ekstra yastıklar (Extra Pillows) ücretsizdir (0.0$)."
+  },
+  {
+    "id": 92,
+    "category": "room_service_other",
+    "question": "camasir yikama hizmeti var mi varsa fiyati ne?",
+    "expected": "Çamaşır yıkama hizmeti (Laundry Service) kg başına veya torba başına 25.0$'dır."
+  },
+  {
+    "id": 93,
+    "category": "room_service_other",
+    "question": "ütü hizmeti fiyatı ne kadar oda servisinde?",
+    "expected": "Ütü hizmeti (Ironing Service) 15.0$'dır."
+  },
+  {
+    "id": 94,
+    "category": "room_service_other",
+    "question": "ayakkabı boyama hizmeti var mı ne kadar?",
+    "expected": "Ayakkabı boyama hizmeti (Shoe Shine Service) 10.0$'dır."
+  },
+  {
+    "id": 95,
+    "category": "kids",
+    "question": "kids club kacta aciliyo we kacta kapaniyor?",
+    "expected": "Kids Club 10:30 ile 23:30 saatleri arasında açıktır."
+  },
+  {
+    "id": 96,
+    "category": "kids",
+    "question": "kids cluba kac yasindaki cocuklar katilabilir?",
+    "expected": "Kids Club 3 ile 16 yaş arası çocuklara açıktır."
+  },
+  {
+    "id": 97,
+    "category": "kids",
+    "question": "gaming room saatleri nedir acaba?",
+    "expected": "Gaming Room 10:00 ile 18:00 saatleri arasında açıktır."
+  },
+  {
+    "id": 98,
+    "category": "kids",
+    "question": "gaming rooma kac yasindaki cocuklar girebilir?",
+    "expected": "Gaming Room 3 ile 16 yaş arası çocuklara açıktır."
+  },
+  {
+    "id": 99,
+    "category": "kids",
+    "question": "cocuk aquaparkı saat kacta acik?",
+    "expected": "Kids Aquapark 10:00 ile 17:00 saatleri arasında açıktır."
+  },
+  {
+    "id": 100,
+    "category": "kids",
+    "question": "spray action su oyunlari saat kacta yapiliyo?",
+    "expected": "Spray Action su oyunları 11:00 - 12:00 ve 15:00 - 16:00 saatleri arasındadır."
+  }
+]

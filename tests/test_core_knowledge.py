@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from backend.core.knowledge import build_knowledge, merge_chunks, open_now
+from backend.core.knowledge import build_knowledge, data_issues, merge_chunks, open_now
 
 
 def _data(**overrides):
@@ -185,3 +185,25 @@ def test_drinks_served_at_the_same_bars_share_one_line():
     lines = [line for line in text.splitlines() if "Duvel" in line or "Efes" in line]
     assert len(lines) == 1
     assert all(part in lines[0] for part in ("beer", "D Bar", "Irish Pub", "Duvel 8€", "Efes 8€"))
+
+
+def test_data_issues_name_what_the_hotel_should_fix():
+    data = _data(menu_items=[
+        {"restaurant_id": "main-restaurant-lunch", "category": "soups", "name": "6.0", "price": 0},
+        {"restaurant_id": "gone", "category": "soups", "name": "Soup", "price": 0},
+    ], bar_menu_items=[{"bar_id": "gone-bar", "category": "beer", "name": "Efes", "price_text": ""}])
+
+    issues = data_issues(data, today="2026-12-12")
+
+    assert any("no upcoming events" in issue for issue in issues)
+    assert any("'6.0'" in issue for issue in issues)
+    assert any("'Soup'" in issue and "gone" in issue for issue in issues)
+    assert any("'Efes'" in issue and "gone-bar" in issue for issue in issues)
+
+
+def test_clean_data_has_no_issues():
+    clean = _data(menu_items=[
+        {"restaurant_id": "main-restaurant-lunch", "category": "soups", "name": "Soup", "price": 0},
+    ])
+
+    assert data_issues(clean, today="2026-07-10") == []

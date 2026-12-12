@@ -11,7 +11,7 @@ from typing import Any, Dict, Iterable, List
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY_CASES = ROOT / "scratch_test_questions.json"
+LEGACY_CASES = ROOT / "evals" / "legacy_factual_questions.json"
 OUTPUT = Path(__file__).resolve().parent / "golden_v1.jsonl"
 LANGUAGES = ("tr", "en", "de", "ru", "ar", "fr")
 
