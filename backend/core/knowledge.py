@@ -9,6 +9,7 @@ another hotel means writing another loader that produces the same text.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time as monotonic_clock
@@ -370,7 +371,11 @@ def open_now(data: Dict[str, List[dict]], now: datetime) -> str:
 
 
 class KnowledgeBase:
-    """Loads the source tables and re-reads them after `ttl_seconds`."""
+    """Loads the source tables and re-reads them after `ttl_seconds`.
+
+    Once loaded, a guest never waits for a reload: an expired copy is served
+    while one background task reads the tables again.
+    """
 
     def __init__(self, session_factory, ttl_seconds: int = 300):
         self._session_factory = session_factory
@@ -378,6 +383,7 @@ class KnowledgeBase:
         self._data: Optional[Dict[str, List[dict]]] = None
         self._loaded_at = 0.0
         self._text: Dict[str, str] = {}
+        self._refresh: Optional[asyncio.Task] = None
 
     async def _load(self) -> Dict[str, List[dict]]:
         data = {}
@@ -390,15 +396,26 @@ class KnowledgeBase:
                 data[table] = [dict(row._mapping) for row in result]
         return data
 
+    async def _reload(self, today: str) -> None:
+        try:
+            data = await self._load()
+        except Exception:
+            if self._data is None:
+                raise
+            logger.opt(exception=True).warning("Hotel data reload failed; serving the previous copy")
+            return
+        self._data, self._loaded_at, self._text = data, monotonic_clock.monotonic(), {}
+        for issue in data_issues(data, today):
+            logger.warning("Hotel data: {}", issue)
+
     async def __call__(self, now: datetime) -> Tuple[str, str]:
         """Return (stable knowledge text, what is open now)."""
-        if self._data is None or monotonic_clock.monotonic() - self._loaded_at > self._ttl:
-            self._data = await self._load()
-            self._loaded_at = monotonic_clock.monotonic()
-            for issue in data_issues(self._data, now.date().isoformat()):
-                logger.warning("Hotel data: {}", issue)
-            self._text = {}
         today = now.date().isoformat()
+        expired = monotonic_clock.monotonic() - self._loaded_at > self._ttl
+        if (self._data is None or expired) and (self._refresh is None or self._refresh.done()):
+            self._refresh = asyncio.create_task(self._reload(today))
+        if self._data is None:
+            await self._refresh
         if today not in self._text:
             self._text = {today: build_knowledge(self._data, today)}
         return self._text[today], open_now(self._data, now)

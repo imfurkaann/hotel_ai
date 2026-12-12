@@ -1,8 +1,11 @@
 """The hotel knowledge text is complete, clean and honest about stale data."""
 
+import asyncio
 from datetime import datetime
 
-from backend.core.knowledge import build_knowledge, data_issues, merge_chunks, open_now
+from backend.core.knowledge import (
+    KnowledgeBase, build_knowledge, data_issues, merge_chunks, open_now,
+)
 
 
 def _data(**overrides):
@@ -207,3 +210,35 @@ def test_clean_data_has_no_issues():
     ])
 
     assert data_issues(clean, today="2026-07-10") == []
+
+
+class _SlowSource(KnowledgeBase):
+    """Counts loads; each load returns a different Wi-Fi password."""
+
+    def __init__(self):
+        super().__init__(session_factory=None, ttl_seconds=0)
+        self.loads = 0
+
+    async def _load(self):
+        self.loads += 1
+        await asyncio.sleep(0.01)
+        info = dict(_data()["hotel_info"][0], wifi_password=f"v{self.loads}")
+        return _data(hotel_info=[info])
+
+
+def test_expired_knowledge_is_served_at_once_and_refreshed_once_in_the_background():
+    async def scenario():
+        source = _SlowSource()
+        now = datetime(2026, 7, 10, 12, 0)
+        first, _ = await source(now)                  # nothing cached: must wait
+        stale = await asyncio.gather(*(source(now) for _ in range(5)))
+        await asyncio.sleep(0.05)                     # let the refresh finish
+        fresh, _ = await source(now)
+        return source.loads, first, [text for text, _ in stale], fresh
+
+    loads, first, stale, fresh = asyncio.run(scenario())
+
+    assert "v1" in first
+    assert all("v1" in text for text in stale)
+    assert "v2" in fresh
+    assert loads in (2, 3)  # one background refresh, plus the one the last call may start
