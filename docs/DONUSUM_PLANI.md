@@ -191,7 +191,7 @@ Hedefler zaten tutuyor; yalnız ölçülen kazanç uygulanır.
 |---|---|---|
 | 6.0 | Eval'e sabit saat | Aynı kodla iki koşu karşılaştırılabilir |
 | 6.1 | Akışta durum olayı (`status`) ve arayüzde yazısı: "Yanıt hazırlanıyor", "Rezervasyonunuz kontrol ediliyor", "İnternette aranıyor" | Araç çalışırken yazı görünür, cevap gelince kaybolur |
-| 6.2 | Hava durumu satırı (30 dk önbellek). Open-Meteo'nun ücretsiz API'si ticari kullanıma kapalı; kaynak seçilecek (MET Norway koşulları kontrol edilecek ya da ücretli plan) | Ek model çağrısı yok; servis çökerse cevap yine gelir |
+| 6.2 | Hava durumu satırı: MET Norway (NLOD 2.0 / CC BY 4.0), sunucuda `Expires` süresine kadar önbellek, kaynak belirtilir, User-Agent'ta otelin iletişim adresi | Ek model çağrısı yok; servis çökerse cevap yine gelir |
 | 6.3 | `search_web` (Responses API `web_search`, ayrı çağrı) | Otel sorularında arama yapılmaz; kaynak belirtilir |
 | 6.4 | Araçlar paralel (`asyncio.gather`) | İki araç istenince süre toplam değil en uzunu kadar |
 | 6.5 | Sık sorulanlar için Redis cevap önbelleği | Önbellekten gelen cevap model çağırmaz |
@@ -212,3 +212,10 @@ Hedefler zaten tutuyor; yalnız ölçülen kazanç uygulanır.
 **Sonraya:** anahtar kelimeyle aramayı modeli beklemeden başlatmak (hızlanır ama boşa arama ücreti olur; 6.3 ölçülünce karar verilir).
 
 **Kontrol edilmedi:** üretimde Redis sunucusunun maliyeti, aramanın gerçek süresi.
+
+### 6.6 İki modelli yönlendirme (önce ölçüm)
+
+- Basit soru: `gpt-6-luna` (0,10 / 0,50 $ milyon token). Karmaşık soru: `gpt-6.1-terra` (1 / 5 $). `gpt-6-sol` ve üstü kullanılmaz.
+- **Kapı:** önce başarısız vakalar terra ile koşulur (`--model gpt-6.1-terra --failed-from ...`). Belirgin düzelme yoksa yönlendirme yapılmaz.
+- Yönlendirme kuralı ölçümden sonra seçilir: sunucu kuralı (bedava, anında, dile duyarlı) ya da luna'nın `escalate` aracı (dilden bağımsız, +1 çağrı).
+- Terra'nın Chat Completions'ta araç çağırabildiği doğrulanmadı.
