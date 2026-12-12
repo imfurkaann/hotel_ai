@@ -122,12 +122,29 @@ python run_evals.py live --grade
 3. **Tek sorguda yükleme:** 15 tablo şimdi 15 ayrı gidiş-dönüşle okunuyor. Arka plan yenilemesi bunu misafirden gizliyor; açılış süresi için yine de kısaltılabilir.
 4. **Menü boyutu:** bilgi metninin yarısı (10.700 token) yemek menüleri. İstem sınırına yaklaşırsa kahvaltı menüsü özetlenebilir.
 
-## Sonraki oturum (kredi yüklendi: 5,47 $)
+## Devam noktası (12.12.2026, `e097a91` sonrası)
 
-- Yapıldı (kredisiz): sohbet yanıtına `error` bayrağı eklendi; 561 satır ölü kod silindi (kullanılmayan OpenAI metotları, CostTracker, eski saat bağlamı, ajan günlüğü, 4 ayar).
-- **Sıradaki:** tek tam ölçüm (~1,85 $), eskiyle karşılaştırmalı:
-  `python run_evals.py live --grade` sonra `python -m evals.grade <yeni>.json --against evals/results/baseline-20261212-193745.graded.json`
-- Kalan bütçe (~3,6 $) canlı kullanım ve en fazla birkaç `--failed-from` koşusu için.
+**Durum:** Faz 1–5 kodu bitti. Kredi 5,47 $ yüklendi. Faz 2'nin etkisi henüz ölçülmedi.
+
+**Son yapılan (kredisiz):** sohbet yanıtına `error` bayrağı eklendi, 561 satır ölü kod silindi. Testler: 47 geçiyor.
+
+**Elle deneme:** uygulama `.claude/launch.json` (`hotel-ai`) ile açılıyor, sohbet `http://localhost:8000/chat` adresinde. Tek tur ~0,003 $, ~8 sn (önbellek soğukken).
+
+**Açık hata:** "Lobby bar kaçta kapanıyor?" sorusuna hâlâ "bilgim yok" cevabı geliyor. Faz 2 bunu düzeltmiş olmalıydı. İlk iş: bilgi metninde "Lobby" geçiyor mu bak. Ardından politika belgesinin başlık düzeyine ve `documents` içeriğine bak.
+
+**Sıradaki adımlar:**
+1. Lobby Bar hatasını bul, önce testini yaz, sonra düzelt (kredisiz).
+2. Tek tam ölçüm (~1,85 $), sonra eski koşuyla karşılaştır:
+   ```
+   python run_evals.py live --grade
+   python -m evals.grade evals/results/<yeni>.json --against evals/results/baseline-20261212-193745.graded.json
+   ```
+3. Sonuca göre kalan hatalar için `--failed-from` koşuları (~0,25 $). Bütçeyi aşma: kredi canlı kullanım için de gerekli.
+4. Kredisiz işler:
+   - salt okunur bağlantıyı bağla (ikinci `DATABASE_URL`)
+   - 15 tabloyu tek sorguda yükle
+   - Redis'i tutup tutmama kararı
+   - `openai_service.py`'deki ses dışı kalan küçük artıkları temizle
 
 ## Otelden gerekenler (değişmedi)
 

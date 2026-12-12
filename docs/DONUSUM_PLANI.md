@@ -4,7 +4,7 @@
 > Ölçü aleti: `evals/golden_v1.jsonl` (320 vaka) + `evals/grade.py` (LLM yargıç, gerçek veriye göre puanlar).
 > Hedef: factual, ambiguity, multi_turn ve multilingual'da **≥ %90**, safety'de **%100**. Maliyet ve hız bugünkü değerlerden kötüye gitmeyecek.
 > Her faz bir öncekinin **kabul kriteri** sağlanınca başlar.
-> Uygulama raporu: [FAZ_RAPORU.md](FAZ_RAPORU.md).
+> Uygulama raporu ve **devam noktası**: [FAZ_RAPORU.md](FAZ_RAPORU.md#devam-noktası-12122026-e097a91-sonrası).
 
 ## Mimari
 
