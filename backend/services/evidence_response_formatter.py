@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ast
 import re
+import unicodedata
 from typing import Any, Dict, List, Optional
 
 
@@ -147,6 +148,21 @@ class EvidenceResponseFormatter:
         if not rows:
             return None
 
+        record_types = {
+            str(row.get("record_type") or "")
+            for row in rows if isinstance(row, dict)
+        }
+        if record_types == {"room_service_availability"}:
+            return cls._format_room_service_availability(rows[0], language)
+        if record_types == {"dietary_option"}:
+            return cls._format_dietary_options(rows, language)
+        if record_types == {"facility_hours"}:
+            return cls._format_facility_hours(rows, language)
+        if record_types == {"kids_club_fact"}:
+            return cls._format_kids_club(rows[0], language)
+        if record_types == {"nearby_target"}:
+            return cls._format_nearby_targets(rows, language)
+
         if cls._is_venue_hours(rows):
             return cls._format_venue_hours(rows, language)
 
@@ -172,11 +188,15 @@ class EvidenceResponseFormatter:
                 return cls._format_catalog_locations(
                     rows, language, response.get("query_terms") or []
                 )
-            return cls._format_catalog_results(rows, language)
+            return cls._format_catalog_results(rows, language, response)
 
         service_result = cls._format_descriptive_services(response, rows, language)
         if service_result:
             return service_result
+
+        service_collection = cls._format_service_collection(rows, language)
+        if service_collection:
+            return service_collection
 
         if len(rows) == 1:
             service_fact = cls._format_service_fact(rows[0], language)
@@ -216,6 +236,246 @@ class EvidenceResponseFormatter:
             }[language]
             return f"{intro}\n{answer}\n{cls._HELP[language]}"
         return f"{answer}. {cls._HELP[language]}"
+
+    @classmethod
+    def _format_room_service_availability(
+        cls, row: Dict[str, Any], language: str
+    ) -> str:
+        count = int(row.get("available_item_count") or 0)
+        if language == "tr":
+            if count:
+                return (
+                    "Oda servisi hizmetimiz bulunuyor. Ancak güncel otel kayıtlarında "
+                    "çalışma saatleri belirtilmediği için **24 saat açık olduğunu "
+                    "doğrulayamıyorum**. Sipariş saati için resepsiyondan teyit "
+                    f"alabilirsiniz. {cls._HELP[language]}"
+                )
+            return (
+                "Güncel kayıtlarda oda servisinden sipariş edilebilecek bir ürün "
+                "görünmüyor; çalışma saatleri de belirtilmemiş. Güncel durum için "
+                f"resepsiyondan bilgi alabilirsiniz. {cls._HELP[language]}"
+            )
+        if count:
+            return (
+                "Room service is available, but its operating hours are not recorded "
+                "in the current hotel data, so I cannot verify that it operates "
+                f"24 hours. Please confirm the ordering hours with reception. {cls._HELP[language]}"
+            )
+        return (
+            "No orderable room-service items or operating hours are shown in the "
+            f"current records. Please check with reception. {cls._HELP[language]}"
+        )
+
+    @classmethod
+    def _format_dietary_options(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> str:
+        labels = {
+            "tr": {"vegetarian": "Vejetaryen", "vegan": "Vegan", "gluten_free": "Glütensiz", "halal": "Helal"},
+            "en": {"vegetarian": "Vegetarian", "vegan": "Vegan", "gluten_free": "Gluten-free", "halal": "Halal"},
+        }[language]
+        if language == "tr":
+            lines = ["Güncel menü kayıtlarımızda:", ""]
+        else:
+            lines = ["According to the current menu records:", ""]
+        unverified = False
+        for row in rows:
+            criterion = str(row.get("criterion") or "").strip()
+            label = labels.get(criterion, criterion.replace("_", " ").title())
+            count = int(row.get("item_count") or 0)
+            examples = row.get("examples") or []
+            if isinstance(examples, str):
+                examples = [part.strip() for part in examples.split(",") if part.strip()]
+            if count:
+                example_text = cls._join_naturally(
+                    [str(item) for item in examples[:5]], language
+                )
+                if language == "tr":
+                    detail = "seçenekler bulunuyor"
+                    if example_text:
+                        detail += f"; örneğin {example_text}"
+                else:
+                    detail = "options are listed"
+                    if example_text:
+                        detail += f", including {example_text}"
+                lines.append(f"- **{label}:** {detail}.")
+            else:
+                unverified = True
+                if language == "tr":
+                    lines.append(
+                        f"- **{label}:** Bu şekilde açıkça etiketlenmiş bir ürün "
+                        "bulunmuyor; bu nedenle mevcut olup olmadığını kesin olarak "
+                        "doğrulayamıyorum."
+                    )
+                else:
+                    lines.append(
+                        f"- **{label}:** No item is explicitly labelled this way, "
+                        "so availability cannot be confirmed from the records."
+                    )
+        if unverified:
+            lines.extend((
+                "",
+                "Alerji, çölyak veya dini hassasiyetler için restoran ekibinden içerik ve hazırlama koşullarını teyit etmenizi öneririm."
+                if language == "tr" else
+                "For allergies, coeliac disease, or religious dietary requirements, please confirm ingredients and preparation with the restaurant team.",
+            ))
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @classmethod
+    def _format_facility_hours(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> Optional[str]:
+        labels = {
+            "tr": {
+                "beach": "Plaj", "main_pool": "Ana havuz",
+                "indoor_pool": "Kapalı havuz", "kids_pool": "Çocuk havuzu",
+            },
+            "en": {
+                "beach": "Beach", "main_pool": "Main pool",
+                "indoor_pool": "Indoor pool", "kids_pool": "Kids' pool",
+            },
+        }[language]
+        header = (
+            "Plaj ve havuz kullanım saatlerimiz:"
+            if language == "tr" else "Beach and pool opening hours:"
+        )
+        lines = [header, ""]
+        for row in rows:
+            label = labels.get(
+                str(row.get("facility_code") or ""),
+                str(row.get("facility_code") or "").replace("_", " ").title(),
+            )
+            open_time = cls._value("open_time", row.get("open_time"), language)
+            close_time = cls._value("close_time", row.get("close_time"), language)
+            if label and (open_time or close_time):
+                hours = f"{open_time}–{close_time}" if open_time and close_time else open_time or close_time
+                lines.append(f"- **{label}** — {hours}")
+        if len(lines) <= 2:
+            return None
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @classmethod
+    def _format_kids_club(
+        cls, row: Dict[str, Any], language: str
+    ) -> str:
+        hours_text = str(row.get("hours_text") or "")
+        age_text = str(row.get("age_text") or "")
+        hours = re.search(r"(\d{1,2}:\d{2}).*?(\d{1,2}:\d{2})", hours_text)
+        ages = re.search(r"(?:aged?\s*)?(\d+)\s*(?:to|–|-|ile)\s*(\d+)", age_text, re.IGNORECASE)
+        if language == "tr":
+            answer = "Evet, otelimizde **Çocuk Kulübü** bulunuyor."
+            details = []
+            if ages:
+                details.append(f"**{ages.group(1)}–{ages.group(2)} yaş** arası çocukları kabul ediyor")
+            if hours:
+                details.append(f"her gün **{hours.group(1)}–{hours.group(2)}** saatleri arasında açık")
+            if details:
+                answer += " " + "; ".join(details).capitalize() + "."
+        else:
+            answer = "Yes, the hotel has a **Kids' Club**."
+            details = []
+            if ages:
+                details.append(f"it welcomes children aged **{ages.group(1)}–{ages.group(2)}**")
+            if hours:
+                details.append(f"it is open daily from **{hours.group(1)}–{hours.group(2)}**")
+            if details:
+                answer += " " + "; ".join(details).capitalize() + "."
+        return f"{answer} {cls._HELP[language]}"
+
+    @classmethod
+    def _format_nearby_targets(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> str:
+        labels = {
+            "tr": {"center": "Merkez", "beach": "En yakın plaj", "mall": "AVM"},
+            "en": {"center": "Town centre", "beach": "Nearest beach", "mall": "Shopping mall"},
+        }[language]
+        header = (
+            "İstediğiniz noktalar için güncel yakın çevre bilgisi:"
+            if language == "tr" else "Current nearby information for the requested destinations:"
+        )
+        lines = [header, ""]
+        has_missing = False
+        for row in rows:
+            target = str(row.get("target_type") or "")
+            label = labels.get(target, target.replace("_", " ").title())
+            name = str(row.get("name") or "").strip()
+            if not name:
+                has_missing = True
+                text = (
+                    "güncel rehberimizde doğrulanmış rota veya mesafe kaydı bulunmuyor"
+                    if language == "tr" else
+                    "no verified route or distance is recorded in the current guide"
+                )
+                lines.append(f"- **{label}:** {text}.")
+                continue
+            distance = str(row.get("distance") or "").strip()
+            eta = cls._natural_eta(str(row.get("eta") or "").strip(), language)
+            details = ", ".join(part for part in (distance, eta) if part)
+            lines.append(f"- **{label}:** {name}" + (f" — {details}" if details else ""))
+        if has_missing:
+            lines.extend((
+                "",
+                "Kayıt bulunmayan güzergâhlar için resepsiyondan güncel ulaşım bilgisi alabilirsiniz."
+                if language == "tr" else
+                "Reception can provide current directions for destinations missing from the guide.",
+            ))
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
+
+    @classmethod
+    def _format_service_collection(
+        cls, rows: List[Dict[str, Any]], language: str
+    ) -> Optional[str]:
+        if len(rows) < 2 or not all(isinstance(row, dict) for row in rows):
+            return None
+        operational_fields = {
+            "open_time", "close_time", "requires_reservation", "is_paid", "is_free",
+        }
+        if not all(row.get("name") and operational_fields.intersection(row) for row in rows):
+            return None
+        all_free = all(row.get("is_free") is True for row in rows)
+        if language == "tr":
+            header = (
+                "Evet, sorduğunuz spa olanaklarının kullanımı ücretsiz:"
+                if all_free else "Sorduğunuz hizmetlerin güncel bilgileri:"
+            )
+        else:
+            header = (
+                "Yes, the requested spa facilities are complimentary:"
+                if all_free else "Current details for the requested services:"
+            )
+        translations = {
+            "tr": {"turkish bath": "Türk Hamamı", "sauna & steam room": "Sauna ve Buhar Odası"},
+            "en": {},
+        }[language]
+        lines = [header, ""]
+        for row in rows:
+            raw_name = str(row.get("name") or "").strip()
+            name = translations.get(raw_name.casefold(), raw_name)
+            open_time = cls._value("open_time", row.get("open_time"), language)
+            close_time = cls._value("close_time", row.get("close_time"), language)
+            details = []
+            if open_time and close_time:
+                details.append(f"{open_time}–{close_time}")
+            if row.get("is_free") is not None and not all_free:
+                details.append(
+                    "ücretsiz" if language == "tr" and row.get("is_free")
+                    else "ücretli" if language == "tr"
+                    else "complimentary" if row.get("is_free") else "paid"
+                )
+            if row.get("requires_reservation") is not None:
+                details.append(
+                    "rezervasyon gerekli" if language == "tr" and row.get("requires_reservation")
+                    else "rezervasyon gerekmiyor" if language == "tr"
+                    else "reservation required" if row.get("requires_reservation")
+                    else "no reservation required"
+                )
+            lines.append(f"- **{name}**" + (f" — {'; '.join(details)}" if details else ""))
+        lines.extend(("", cls._HELP[language]))
+        return "\n".join(lines)
 
     @classmethod
     def _format_descriptive_services(
@@ -531,9 +791,86 @@ class EvidenceResponseFormatter:
         return ", ".join(cleaned[:-1]) + f" {conjunction} " + cleaned[-1]
 
     @classmethod
-    def _format_catalog_results(
-        cls, rows: List[Dict[str, Any]], language: str
+    def _format_catalog_item_list(
+        cls,
+        rows: List[Dict[str, Any]],
+        language: str,
+        response: Dict[str, Any],
     ) -> Optional[str]:
+        grouped: Dict[str, List[Dict[str, Any]]] = {}
+        for row in rows:
+            name = str(row.get("name") or "").strip()
+            if not name:
+                continue
+            venue = str(row.get("venue") or "").strip()
+            grouped.setdefault(venue, []).append(row)
+        if not grouped:
+            return None
+
+        request_text = str(response.get("request_text") or "")
+        lines: List[str] = []
+        for venue, items in grouped.items():
+            display_venue = cls._natural_menu_scope(venue, request_text, language)
+            if language == "tr":
+                lines.append(f"**{display_venue}** şu seçenekleri içeriyor:")
+            else:
+                lines.append(f"The following options are available in **{display_venue}**:")
+            lines.append("")
+            seen = set()
+            for row in items:
+                name = str(row.get("name") or "").strip()
+                key = name.casefold()
+                if not name or key in seen:
+                    continue
+                seen.add(key)
+                description = str(row.get("description") or "").strip()
+                price = str(row.get("price_text") or "").strip()
+                details = []
+                if description and description.casefold() != name.casefold():
+                    details.append(description)
+                if price and price.casefold() not in {"included", "konaklamaya dahil"}:
+                    details.append(cls._value("price_text", price, language))
+                suffix = f" — {'; '.join(details)}" if details else ""
+                lines.append(f"- **{name}**{suffix}")
+            lines.append("")
+        lines.append(cls._HELP[language])
+        return "\n".join(lines)
+
+    @classmethod
+    def _natural_menu_scope(
+        cls, venue: str, request_text: str, language: str
+    ) -> str:
+        if language != "tr":
+            return venue or "the requested menu"
+        folded = unicodedata.normalize("NFKD", request_text.casefold())
+        folded = "".join(
+            char for char in folded if not unicodedata.combining(char)
+        ).replace("ı", "i")
+        main = "ana restoran" in folded or "main restaurant" in folded
+        if "kahvalti" in folded or "breakfast" in folded:
+            return "Ana restoran kahvaltı menüsü" if main else "Kahvaltı menüsü"
+        if "ogle" in folded or "lunch" in folded:
+            return "Ana restoran öğle yemeği menüsü" if main else "Öğle yemeği menüsü"
+        if "aksam" in folded or "dinner" in folded:
+            return "Ana restoran akşam yemeği menüsü" if main else "Akşam yemeği menüsü"
+        return venue or "İstenen menü"
+
+    @classmethod
+    def _format_catalog_results(
+        cls,
+        rows: List[Dict[str, Any]],
+        language: str,
+        response: Optional[Dict[str, Any]] = None,
+    ) -> Optional[str]:
+        response = response or {}
+        if (
+            response.get("query_mode") == "list"
+            and not any(
+                str(row.get("category") or "").strip().casefold() == "included-drinks"
+                for row in rows
+            )
+        ):
+            return cls._format_catalog_item_list(rows, language, response)
         rendered = []
         for row in rows:
             category = str(row.get("category") or "").strip().casefold()

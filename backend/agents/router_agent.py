@@ -186,6 +186,28 @@ class RouterAgent(BaseAgent):
             return cls._fast_result("facility_query", ["db"], "hotel activity lookup")
 
         if any(term in folded for term in (
+            "cocuk kulubu", "kids club", "kid club", "mini club",
+        )):
+            return cls._fast_result(
+                "kids_club_query", ["db"], "explicit kids-club lookup"
+            )
+
+        if any(term in folded for term in (
+            "havuz", "pool", "plaj", "beach", "sauna", "hamam",
+            "steam room", "buhar odasi", "spa",
+        )):
+            return cls._fast_result(
+                "facility_query", ["db"], "explicit hotel-facility lookup"
+            )
+
+        if any(term in folded for term in (
+            "yakinda", "yakinlarda", "en yakin", "merkez", "avm",
+            "mall", "nearby", "downtown", "nasil gider", "how to get",
+        )):
+            return cls._fast_result(
+                "facility_query", ["db"], "nearby guide lookup"
+            )
+        if any(term in folded for term in (
             "oda servisi", "odama", "odaya", "odana", "room service", "to my room",
         )):
             return cls._fast_result("service_query", ["db"], "room-service request")

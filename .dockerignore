@@ -20,3 +20,5 @@ tests/
 scratch_test_questions.json
 test_results_report.json
 *.code-workspace
+
+backups/

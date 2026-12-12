@@ -58,3 +58,6 @@ Thumbs.db
 temp/
 tmp/
 *.tmp
+
+# Database backups (contain guest data)
+backups/

@@ -668,3 +668,236 @@ def test_main_restaurant_broad_menu_queries_child_meal_ids():
     assert "restaurant_id LIKE 'main-restaurant%'" in sql
     assert "GROUP BY r.name, mi.category" in sql
     assert "restaurant_id = 'main-restaurant'" not in sql
+
+
+def test_room_service_hours_do_not_search_menu_item_text():
+    sql = DatabaseAgent._deterministic_sql(
+        "Oda servisi (Room Service) 24 saat açık mı?", "service_query"
+    )
+
+    assert "room_service_availability" in sql
+    assert "COUNT(*) FILTER" in sql
+    assert "description ILIKE" not in sql
+
+
+def test_room_service_unknown_hours_are_answered_without_claiming_no_service():
+    answer = EvidenceResponseFormatter.format_database(
+        {"data": [{"record_type": "room_service_availability", "available_item_count": 42}]},
+        "tr",
+    )
+
+    assert "Oda servisi hizmetimiz bulunuyor" in answer
+    assert "24 saat açık olduğunu" in answer
+    assert "doğrulayamıyorum" in answer
+    assert "ürün bulunmuyor" not in answer
+
+
+def test_dietary_criteria_are_queried_separately_and_not_gluten_allergens():
+    sql = DatabaseAgent._deterministic_sql(
+        "Vejetaryen / Glütensiz / Helal yemek seçenekleriniz var mı?",
+        "catalog_query",
+    )
+
+    assert sql.count("'dietary_option' AS record_type") == 3
+    assert "UNION ALL" in sql
+    assert "is_vegetarian IS TRUE" in sql
+    assert "allergens ILIKE '%gluten%'" not in sql
+
+
+def test_dietary_formatter_distinguishes_available_from_unverified():
+    answer = EvidenceResponseFormatter.format_database(
+        {"data": [
+            {"record_type": "dietary_option", "criterion": "vegetarian", "item_count": 362, "examples": ["Vegan Menemen"]},
+            {"record_type": "dietary_option", "criterion": "gluten_free", "item_count": 0, "examples": None},
+            {"record_type": "dietary_option", "criterion": "halal", "item_count": 0, "examples": None},
+        ]},
+        "tr",
+    )
+
+    assert "seçenekler bulunuyor" in answer
+    assert "**362 seçenek**" not in answer
+    assert "Glütensiz" in answer and "doğrulayamıyorum" in answer
+    assert "Helal" in answer
+    assert "bulunmuyor" not in answer.split("**Vejetaryen:**", 1)[1].splitlines()[0]
+
+
+def test_pool_and_beach_hours_use_structured_natural_output():
+    sql = DatabaseAgent._deterministic_sql(
+        "Havuz / Plaj saat kaçta açılıyor ve kapanıyor?", "facility_query"
+    )
+    assert "facility_hours" in sql
+    assert "beach_pools_info" in sql
+
+    answer = EvidenceResponseFormatter.format_database(
+        {"data": [
+            {"record_type": "facility_hours", "facility_code": "beach", "open_time": "07:00:00", "close_time": "19:00:00"},
+            {"record_type": "facility_hours", "facility_code": "main_pool", "open_time": "07:00:00", "close_time": "20:00:00"},
+        ]},
+        "tr",
+    )
+    assert answer.startswith("Plaj ve havuz kullanım saatlerimiz:")
+    assert "**Plaj** — 07:00–19:00" in answer
+    assert "Beach Open Time" not in answer
+
+
+def test_kids_club_is_routed_and_answered_without_unrelated_kids_facilities():
+    route = RouterAgent._deterministic_route(
+        "Çocuk kulübü (Kids Club) var mı? Kaç yaş arası kabul ediyor?"
+    )
+    assert route["intent"] == "kids_club_query"
+
+    sql = DatabaseAgent._deterministic_sql(
+        "Çocuk kulübü var mı? Kaç yaş arası kabul ediyor?", "kids_club_query"
+    )
+    assert "kids_club_fact" in sql
+    assert "Gaming Room" not in sql
+
+    answer = EvidenceResponseFormatter.format_database(
+        {"data": [{
+            "record_type": "kids_club_fact",
+            "title": "The Kids Club",
+            "hours_text": "Our kids' club is open between 10:30 to 23:30.",
+            "age_text": "Our kids' club is open to children aged 3 to 16.",
+        }]},
+        "tr",
+    )
+    assert "3–16 yaş" in answer
+    assert "10:30–23:30" in answer
+    assert "Gaming Room" not in answer
+
+
+def test_multi_spa_service_rows_are_naturalized():
+    answer = EvidenceResponseFormatter.format_database(
+        {"data": [
+            {"name": "Turkish Bath", "is_free": True, "requires_reservation": False, "open_time": "08:00:00", "close_time": "20:00:00"},
+            {"name": "Sauna & Steam Room", "is_free": True, "requires_reservation": False, "open_time": "09:00:00", "close_time": "18:00:00"},
+        ]},
+        "tr",
+    )
+    assert "kullanımı ücretsiz" in answer
+    assert "Türk Hamamı" in answer
+    assert "Sauna ve Buhar Odası" in answer
+    assert "Ücretsiz:" not in answer
+    assert "Rezervasyon gerekli:" not in answer
+
+
+def test_nearby_compound_question_only_requests_named_target_types():
+    sql = DatabaseAgent._deterministic_sql(
+        "Merkeze / En yakın plaja / AVM'ye nasıl gidebilirim?", "facility_query"
+    )
+    assert "nearby_target" in sql
+    assert "'center' AS target_type" in sql
+    assert "'beach' AS target_type" in sql
+    assert "'mall' AS target_type" in sql
+    assert "LATERAL" not in sql
+    assert "Pharmacy" not in sql
+
+    answer = EvidenceResponseFormatter.format_database(
+        {"data": [
+            {"record_type": "nearby_target", "target_type": "center", "name": None, "distance": None, "eta": None},
+            {"record_type": "nearby_target", "target_type": "beach", "name": "Moonlight Park & Beach", "distance": "3.2 km", "eta": "10 min by taxi"},
+            {"record_type": "nearby_target", "target_type": "mall", "name": None, "distance": None, "eta": None},
+        ]},
+        "tr",
+    )
+    assert "Moonlight Park & Beach" in answer
+    assert "Merkez" in answer and "AVM" in answer
+    assert "Pharmacy" not in answer and "ATM" not in answer
+
+
+def test_turkish_meal_scope_resolves_against_live_style_venue_catalog():
+    from backend.services.venue_resolver_service import VenueMatch, VenueResolverService
+
+    catalog = [
+        VenueMatch("main-restaurant", "Main Restaurant", "restaurant"),
+        VenueMatch("main-restaurant-breakfast", "Breakfast Menu", "restaurant"),
+        VenueMatch("main-restaurant-dinner", "Dinner Menu", "restaurant"),
+    ]
+
+    breakfast = VenueResolverService.resolve_from_catalog(
+        "ana restoran kahvaltı menüsünde vegan yemek neler var", catalog
+    )
+    dinner = VenueResolverService.resolve_from_catalog(
+        "ana restoran akşam yemeği menüsünde paçanga böreği var mı", catalog
+    )
+
+    assert breakfast.id == "main-restaurant-breakfast"
+    assert dinner.id == "main-restaurant-dinner"
+
+
+def test_scoped_catalog_terms_keep_filter_but_remove_venue_and_meal_words():
+    venue = {
+        "id": "main-restaurant-breakfast",
+        "name": "Breakfast Menu",
+        "kind": "restaurant",
+    }
+    terms = DatabaseAgent._scoped_catalog_terms(
+        "ana restoran kahvaltı menüsünde vegan yemek neler var", venue
+    )
+
+    assert terms == ("vegan",)
+    assert DatabaseAgent._deterministic_sql(
+        "ana restoran kahvaltı menüsünde vegan yemek neler var",
+        "catalog_query",
+        venue,
+    ) is None
+
+
+def test_vegan_is_not_inferred_from_the_vegetarian_flag():
+    sql = DatabaseAgent._deterministic_sql(
+        "Otelde vegan yemek var mı?", "catalog_query"
+    )
+
+    assert "'vegan' AS criterion" in sql
+    assert "is_vegetarian IS TRUE" not in sql
+    assert "name ILIKE '%vegan%'" in sql
+
+
+def test_scoped_restaurant_catalog_search_is_dynamic_and_list_oriented():
+    venue = {
+        "id": "main-restaurant-breakfast",
+        "name": "Breakfast Menu",
+        "kind": "restaurant",
+    }
+    sql, params = DatabaseAgent._catalog_search_sql(
+        ("vegan",), venue, ("restaurant_menu",), "list"
+    )
+
+    assert "LOWER(venue) = LOWER(:catalog_venue)" in sql
+    assert "source_type = :catalog_source_0" in sql
+    assert "COUNT(" not in sql.split("SELECT source_type, venue, name", 1)[1]
+    assert params["catalog_venue"] == "Breakfast Menu"
+
+
+def test_scoped_catalog_list_shows_current_items_without_record_count():
+    answer = EvidenceResponseFormatter.format_database(
+        {
+            "query_intent": "catalog_lookup",
+            "query_mode": "list",
+            "request_text": "ana restoran kahvaltı menüsünde vegan yemek neler var",
+            "data": [
+                {
+                    "source_type": "restaurant_menu",
+                    "venue": "Breakfast Menu",
+                    "name": "Vegan Menemen",
+                    "description": "",
+                    "category": "vegan-sicak vegetarian vejetaryen",
+                    "price_text": "Included",
+                },
+                {
+                    "source_type": "restaurant_menu",
+                    "venue": "Breakfast Menu",
+                    "name": "Vegan Simit",
+                    "description": "",
+                    "category": "vegan-ekmekler vegetarian vejetaryen",
+                    "price_text": "Included",
+                },
+            ],
+        },
+        "tr",
+    )
+
+    assert "Ana restoran kahvaltı menüsü" in answer
+    assert "Vegan Menemen" in answer and "Vegan Simit" in answer
+    assert "2 seçenek" not in answer
+    assert "Item Count" not in answer

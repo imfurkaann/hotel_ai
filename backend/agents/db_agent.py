@@ -53,6 +53,14 @@ _SCHEMA_NEIGHBORS: Dict[str, frozenset[str]] = {}
 _SCHEMA_LAST_REFRESH: float = 0.0
 _SCHEMA_LOCK = asyncio.Lock()
 _SCHEMA_REFRESH_TASK: Optional[asyncio.Task] = None
+# Every live table/schema name a guest query must not mention.
+_RESTRICTED_NAMES: frozenset[str] = frozenset()
+
+
+def _partition_tables(live_tables) -> tuple[List[str], frozenset[str]]:
+    """Split live table names into the guest allowlist and everything else."""
+    names = {str(name).lower() for name in live_tables}
+    return sorted(names & ALLOWED_TABLES), frozenset(names - ALLOWED_TABLES)
 
 
 class DatabaseAgent(BaseAgent):
@@ -90,25 +98,18 @@ class DatabaseAgent(BaseAgent):
             start_time = datetime.now()
             total_tokens = 0
             total_cost = 0.0
+            verified_sql = self._deterministic_sql(
+                user_message, intent, resolved_venue
+            )
 
             # Unknown proper names and description fragments must not depend on
             # the router guessing one domain. Search the whole guest catalog
             # first with a fixed, parameterized query; if lexical search finds
             # nothing, the normal multilingual NL-to-SQL path remains available.
-            if intent == "catalog_query":
-                catalog_terms = self._catalog_search_terms(user_message)
-                if resolved_venue and catalog_terms:
-                    venue_text = " ".join((
-                        resolved_venue.get("id", ""), resolved_venue.get("name", "")
-                    ))
-                    venue_words = {
-                        word for word in re.findall(r"[a-z0-9]+", self._fold_catalog_text(venue_text))
-                        if word not in {"bar", "pub", "restaurant", "restoran"}
-                    }
-                    catalog_terms = tuple(
-                        term for term in catalog_terms
-                        if self._fold_catalog_text(term) not in venue_words
-                    )
+            if intent == "catalog_query" and verified_sql is None:
+                catalog_terms = self._scoped_catalog_terms(
+                    user_message, resolved_venue
+                )
                 if catalog_terms:
                     source_types = self._catalog_source_types(
                         user_message, resolved_venue
@@ -122,7 +123,7 @@ class DatabaseAgent(BaseAgent):
                     )
                     if catalog_error:
                         logger.warning(f"Catalog lexical lookup failed: {catalog_error}")
-                    elif catalog_data:
+                    elif catalog_data or resolved_venue:
                         data = self._compact_rows(catalog_data)
                         fallback_answer = self._fallback_summary(data)
                         execution_time = (datetime.now() - start_time).total_seconds()
@@ -137,6 +138,8 @@ class DatabaseAgent(BaseAgent):
                             "query_mode": query_mode,
                             "sql": catalog_sql,
                             "query_terms": list(catalog_terms),
+                            "request_text": user_message,
+                            "resolved_venue": resolved_venue,
                             "data": data,
                             "records_found": len(data),
                             "answer": fallback_answer,
@@ -149,7 +152,7 @@ class DatabaseAgent(BaseAgent):
             # 1. Use a verified plan for high-confidence catalog facts.
             needed_tables = self._select_relevant_tables(user_message, intent)
             schema_str = None
-            sql = self._deterministic_sql(user_message, intent, resolved_venue)
+            sql = verified_sql
             if sql:
                 logger.info(f"Using deterministic SQL plan: {sql}")
             else:
@@ -315,6 +318,14 @@ class DatabaseAgent(BaseAgent):
                     "reservation, open_time, close_time FROM restaurants "
                     "WHERE id::text LIKE 'a-la-carte-%' ORDER BY name LIMIT 100;"
                 )
+            # A named venue is scope, not the answer. If another catalog term
+            # remains, search/list that term inside the venue instead of
+            # collapsing the request into a broad category summary.
+            scoped_terms = DatabaseAgent._scoped_catalog_terms(
+                user_message, resolved_venue
+            )
+            if scoped_terms and not asks_operational_fact:
+                return None
             broad_menu = any(term in message for term in (
                 "ne var", "neler var", "what is on", "what's on", "show me",
                 "list", "liste", "was gibt", "was steht", "что есть",
@@ -386,10 +397,161 @@ class DatabaseAgent(BaseAgent):
         )
         if venue_sql:
             return venue_sql
+        if resolved_venue and DatabaseAgent._scoped_catalog_terms(
+            user_message, resolved_venue
+        ):
+            # The resolved venue/meal is a scope. Remaining terms are filters
+            # that belong inside that scope and must not trigger a global plan.
+            return None
 
         room_service_scope = any(term in message for term in (
             "oda servisi", "odama", "odaya", "odana", "room service", "to my room",
         ))
+        asks_hours = any(term in message for term in (
+            "24 saat", "acik mi", "saat kac", "saatleri", "calisma saati",
+            "hours", "open", "round the clock", "24/7", "acil", "kapan",
+            "ne zaman", "when",
+        ))
+        if room_service_scope and asks_hours:
+            return (
+                "SELECT 'room_service_availability' AS record_type, "
+                "COUNT(*) FILTER (WHERE is_available IS TRUE) AS available_item_count "
+                "FROM room_service_items LIMIT 1;"
+            )
+
+        dietary_terms = {
+            "vegetarian": ("vejetaryen", "vegetarian"),
+            "vegan": ("vegan",),
+            "gluten_free": ("glutensiz", "gluten free", "gluten-free", "colyak", "celiac"),
+            "halal": ("helal", "halal"),
+        }
+        requested_dietary = [
+            criterion for criterion, terms in dietary_terms.items()
+            if any(term in message for term in terms)
+        ]
+        if requested_dietary and not resolved_venue:
+            clauses = []
+            for criterion in requested_dietary:
+                if criterion == "vegetarian":
+                    predicate = (
+                        "is_vegetarian IS TRUE OR name ILIKE ANY "
+                        "(ARRAY['%vegetarian%', '%vejetaryen%']) OR "
+                        "description ILIKE ANY "
+                        "(ARRAY['%vegetarian%', '%vejetaryen%'])"
+                    )
+                elif criterion == "vegan":
+                    predicate = (
+                        "name ILIKE '%vegan%' OR description ILIKE '%vegan%'"
+                    )
+                elif criterion == "gluten_free":
+                    predicate = (
+                        "name ILIKE ANY (ARRAY['%gluten-free%', '%gluten free%', "
+                        "'%glutensiz%', '%glütensiz%', '%celiac%', '%çölyak%']) OR "
+                        "description ILIKE ANY (ARRAY['%gluten-free%', '%gluten free%', "
+                        "'%glutensiz%', '%glütensiz%', '%celiac%', '%çölyak%'])"
+                    )
+                else:
+                    predicate = (
+                        "name ILIKE ANY (ARRAY['%halal%', '%helal%']) OR "
+                        "description ILIKE ANY (ARRAY['%halal%', '%helal%'])"
+                    )
+                clauses.append(
+                    "SELECT 'dietary_option' AS record_type, "
+                    f"'{criterion}' AS criterion, COUNT(DISTINCT name) AS item_count, "
+                    "((ARRAY_AGG(DISTINCT name ORDER BY name) FILTER (WHERE "
+                    "name ~ '[A-Za-zÇĞİÖŞÜçğıöşü]' AND name !~ '^[0-9]')))[1:5] "
+                    "AS examples "
+                    f"FROM menu_items WHERE {predicate}"
+                )
+            return " UNION ALL ".join(clauses) + " LIMIT 10;"
+
+        pool_or_beach = any(term in message for term in (
+            "havuz", "pool", "plaj", "beach",
+        ))
+        if pool_or_beach and asks_hours:
+            return (
+                "SELECT 'facility_hours' AS record_type, 'beach' AS facility_code, "
+                "beach_open_time AS open_time, beach_close_time AS close_time "
+                "FROM beach_pools_info UNION ALL "
+                "SELECT 'facility_hours', 'main_pool', main_pool_open_time, main_pool_close_time "
+                "FROM beach_pools_info UNION ALL "
+                "SELECT 'facility_hours', 'indoor_pool', indoor_pool_open_time, indoor_pool_close_time "
+                "FROM beach_pools_info UNION ALL "
+                "SELECT 'facility_hours', 'kids_pool', kids_pool_open_time, kids_pool_close_time "
+                "FROM beach_pools_info LIMIT 10;"
+            )
+
+        spa_predicates = []
+        if any(term in message for term in ("sauna", "steam room", "buhar odasi")):
+            spa_predicates.append(
+                "(name ILIKE ANY (ARRAY['%sauna%', '%steam room%']) OR "
+                "tags ILIKE ANY (ARRAY['%sauna%', '%steam room%']))"
+            )
+        if any(term in message for term in ("hamam", "turkish bath", "hammam")):
+            spa_predicates.append(
+                "(name ILIKE ANY (ARRAY['%turkish bath%', '%hamam%', '%hammam%']) OR "
+                "tags ILIKE ANY (ARRAY['%turkish bath%', '%hamam%', '%hammam%']))"
+            )
+        if spa_predicates:
+            return (
+                "SELECT name, is_free, price, requires_reservation, open_time, close_time "
+                "FROM spa_services WHERE " + " OR ".join(spa_predicates) +
+                " ORDER BY order_index LIMIT 20;"
+            )
+
+        if intent == "kids_club_query" and any(term in message for term in (
+            "cocuk kulubu", "kids club", "kid club", "mini club",
+        )):
+            return (
+                "SELECT 'kids_club_fact' AS record_type, ks.title, "
+                "MAX(CASE WHEN ksi.trigger ILIKE '%hour%' OR ksi.trigger ILIKE '%location%' "
+                "THEN ksi.content END) AS hours_text, "
+                "MAX(CASE WHEN ksi.trigger ILIKE '%age%' THEN ksi.content END) AS age_text "
+                "FROM kids_services ks LEFT JOIN kids_service_items ksi "
+                "ON ksi.service_id = ks.id "
+                "WHERE ks.title ILIKE '%kids%club%' OR ks.id ILIKE '%kids%club%' "
+                "GROUP BY ks.id, ks.title ORDER BY MIN(ks.order_index) LIMIT 1;"
+            )
+
+        nearby_targets = []
+        for code, terms in (
+            ("center", ("merkez", "centre", "center", "downtown")),
+            ("beach", ("plaj", "beach")),
+            ("mall", ("avm", "mall", "shopping center", "shopping centre")),
+        ):
+            if any(term in message for term in terms):
+                nearby_targets.append(code)
+        if nearby_targets and any(term in message for term in (
+            "nasil gid", "how do i get", "how to get", "ulas", "yol",
+        )):
+            predicates = {
+                "center": (
+                    "CONCAT_WS(' ', name, map_query, section) ILIKE ANY "
+                    "(ARRAY['%city center%', '%city centre%', '%downtown%', '%merkez%'])"
+                ),
+                "beach": (
+                    "CONCAT_WS(' ', name, map_query) ILIKE ANY "
+                    "(ARRAY['%beach%', '%plaj%'])"
+                ),
+                "mall": (
+                    "CONCAT_WS(' ', name, map_query, section) ILIKE ANY "
+                    "(ARRAY['%shopping mall%', '%shopping center%', "
+                    "'%shopping centre%', '%avm%'])"
+                ),
+            }
+            selections = []
+            for target in nearby_targets:
+                predicate = predicates[target]
+                selections.append(
+                    "SELECT 'nearby_target' AS record_type, "
+                    f"'{target}' AS target_type, "
+                    f"((ARRAY_AGG(name ORDER BY order_index) FILTER (WHERE {predicate})))[1] AS name, "
+                    f"((ARRAY_AGG(distance ORDER BY order_index) FILTER (WHERE {predicate})))[1] AS distance, "
+                    f"((ARRAY_AGG(eta ORDER BY order_index) FILTER (WHERE {predicate})))[1] AS eta, "
+                    f"((ARRAY_AGG(map_query ORDER BY order_index) FILTER (WHERE {predicate})))[1] AS map_query "
+                    "FROM nearby_guide_items"
+                )
+            return " UNION ALL ".join(selections) + " LIMIT 10;"
         if intent in {"service_query", "recommendation_query"} and room_service_scope:
             asks_alcohol = any(term in message for term in (
                 "alkollu", "alcohol", "viski", "whisk", "vodka", "votka",
@@ -533,6 +695,34 @@ class DatabaseAgent(BaseAgent):
             char for char in normalized if not unicodedata.combining(char)
         ).replace("\u0131", "i")
 
+    @classmethod
+    def _scoped_catalog_terms(
+        cls,
+        user_message: str,
+        resolved_venue: Optional[Dict[str, str]] = None,
+    ) -> tuple[str, ...]:
+        """Return requested item/filter terms without venue or meal scope words."""
+        terms = cls._catalog_search_terms(user_message)
+        if not resolved_venue or not terms:
+            return terms
+        venue_text = " ".join((
+            resolved_venue.get("id", ""), resolved_venue.get("name", "")
+        ))
+        folded_venue = cls._fold_catalog_text(venue_text)
+        venue_words = {
+            word for word in re.findall(r"[a-z0-9]+", folded_venue)
+            if word not in {"bar", "pub", "restaurant", "restoran", "menu"}
+        }
+        compact_venue = re.sub(r"[^a-z0-9]+", "", folded_venue)
+        return tuple(
+            term for term in terms
+            if (
+                cls._fold_catalog_text(term) not in venue_words
+                and re.sub(r"[^a-z0-9]+", "", cls._fold_catalog_text(term))
+                not in compact_venue
+            )
+        )
+
     @staticmethod
     def _catalog_search_terms(user_message: str) -> tuple[str, ...]:
         """Extract literal catalog terms while removing question boilerplate."""
@@ -549,6 +739,8 @@ class DatabaseAgent(BaseAgent):
             "a", "an", "the", "with", "using", "used", "in", "on", "at", "of",
             "and", "or", "available", "item", "product", "service", "drink", "food",
             "activity", "treatment", "hotel", "room",
+            "ana", "main", "kahvalti", "breakfast", "ogle", "lunch",
+            "aksam", "dinner", "yemegi", "yemekleri",
             "ne", "neler", "nedir", "iceriyor", "icerigi", "hakkinda", "bilgi",
             "detay", "what", "does", "contain", "contains", "ingredient",
             "ingredients", "tell", "me", "about",
@@ -568,6 +760,8 @@ class DatabaseAgent(BaseAgent):
             "votka": "vodka",
             "cin": "gin",
             "rom": "rum",
+            "alakart": "alacarte",
+            "alacart": "alacarte",
         }
         terms = []
         for word in words:
@@ -598,6 +792,7 @@ class DatabaseAgent(BaseAgent):
                     r"(?:lar|ler|lari|leri|larini|lerini|in|nin|nın|larin|lerin)?",
                     folded_word,
                 )
+                or re.fullmatch(r"menu(?:su|si|de|da|sunde|sunda|nun|nin|nuz|nuzde|nuzda)?", folded_word)
                 or (len(word) < 2 and "&" not in word)
             ):
                 continue
@@ -635,8 +830,11 @@ class DatabaseAgent(BaseAgent):
         resolved_venue: Optional[Dict[str, str]] = None,
     ) -> tuple[str, ...]:
         """Restrict catalog searches only when the guest names a clear domain."""
-        if resolved_venue and resolved_venue.get("kind") == "bar":
-            return ("bar_menu",)
+        if resolved_venue:
+            if resolved_venue.get("kind") == "bar":
+                return ("bar_menu",)
+            if resolved_venue.get("kind") == "restaurant":
+                return ("restaurant_menu",)
 
         normalized = unicodedata.normalize("NFKD", (user_message or "").casefold())
         folded = "".join(
@@ -722,17 +920,20 @@ ORDER BY venue
 LIMIT 100;
 """.strip()
         else:
+            row_limit = 100 if query_mode == "list" else 30
             result_query = f"""
 SELECT source_type, venue, name, description, category, price_text
 FROM searchable
 WHERE {where_clause}{venue_clause}{source_clause}
 ORDER BY venue, name
-LIMIT 30;
+LIMIT {row_limit};
 """.strip()
         sql = f"""
 WITH catalog AS (
     SELECT 'restaurant_menu' AS source_type, r.name AS venue, mi.name,
-           mi.description, mi.category,
+           mi.description,
+           concat_ws(' ', mi.category,
+                     CASE WHEN mi.is_vegetarian THEN 'vegetarian vejetaryen' END) AS category,
            CASE WHEN mi.price = 0 THEN 'Included' ELSE '$' || CAST(mi.price AS text) END AS price_text
     FROM menu_items mi JOIN restaurants r ON r.id = mi.restaurant_id
     UNION ALL
@@ -879,13 +1080,15 @@ WITH catalog AS (
         logger.info(f"Schema loaded: {len(schema_lines)} tables cached.")
         return _SCHEMA_CACHE
     async def _get_schema_string(self, force_refresh: bool = False) -> str:
-        """Return a briefly cached schema for every live business table.
+        """Return a briefly cached schema of the allowlisted guest tables.
 
-        Operational/security tables stay blocked. The TTL keeps normal turns
-        memory-only while allowing migrations to appear without a deployment.
+        Only GUEST_TABLES are exposed; a new table must be added there first.
+        The TTL keeps normal turns memory-only while allowing column changes
+        to appear without a deployment.
         """
         global _SCHEMA_CACHE, _SCHEMA_TABLES, _SCHEMA_COLUMNS
         global _SCHEMA_NEIGHBORS, _SCHEMA_LAST_REFRESH, _SCHEMA_REFRESH_TASK
+        global _RESTRICTED_NAMES
 
         cache_age = time.monotonic() - _SCHEMA_LAST_REFRESH
         if (
@@ -916,10 +1119,9 @@ WITH catalog AS (
 
             def inspect_live_schema(sync_connection):
                 inspector = inspect(sync_connection)
-                tables = [
-                    table for table in sorted(inspector.get_table_names())
-                    if table not in BLOCKED_TABLES
-                ]
+                tables, restricted = _partition_tables(
+                    inspector.get_table_names() + inspector.get_view_names()
+                )
                 columns = []
                 foreign_keys = []
                 for table in tables:
@@ -933,24 +1135,39 @@ WITH catalog AS (
                         target = foreign_key.get("referred_table")
                         if target and target in tables:
                             foreign_keys.append((table, target))
-                return tables, columns, foreign_keys
+                return tables, columns, foreign_keys, restricted
 
             async with engine.connect() as connection:
                 if connection.dialect.name == "postgresql":
+                    # Names from every schema, so that no other schema's tables
+                    # can be smuggled into a query.
+                    table_result = await connection.execute(text("""
+                        SELECT table_schema, table_name,
+                               current_schema() AS active_schema
+                        FROM information_schema.tables
+                        WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+                    """))
+                    live = list(table_result)
+                    tables, restricted = _partition_tables(
+                        row.table_name for row in live
+                        if row.table_schema == row.active_schema
+                    )
+                    restricted |= {
+                        name.lower()
+                        for row in live
+                        if row.table_schema != row.active_schema
+                        for name in (row.table_schema, row.table_name)
+                        if name not in ALLOWED_TABLES
+                    }
                     column_result = await connection.execute(text("""
                         SELECT table_name, column_name, data_type
                         FROM information_schema.columns
                         WHERE table_schema = current_schema()
                         ORDER BY table_name, ordinal_position
                     """))
-                    raw_columns = list(column_result)
-                    tables = sorted({
-                        row.table_name for row in raw_columns
-                        if row.table_name not in BLOCKED_TABLES
-                    })
                     rows = [
                         (row.table_name, row.column_name, row.data_type)
-                        for row in raw_columns
+                        for row in column_result
                         if row.table_name in tables
                     ]
                     foreign_key_result = await connection.execute(text("""
@@ -969,10 +1186,9 @@ WITH catalog AS (
                         if row.source_table in tables and row.target_table in tables
                     ]
                 else:
-                    tables, rows, foreign_keys = await connection.run_sync(inspect_live_schema)
-                def inspect_live_schema(_sync_connection):
-                    return tables, rows, foreign_keys
-                tables, rows, foreign_keys = await connection.run_sync(inspect_live_schema)
+                    tables, rows, foreign_keys, restricted = (
+                        await connection.run_sync(inspect_live_schema)
+                    )
 
             formatted: Dict[str, List[str]] = {table: [] for table in tables}
             columns_by_table: Dict[str, set[str]] = {table: set() for table in tables}
@@ -996,6 +1212,7 @@ WITH catalog AS (
                 f"{table}({', '.join(formatted[table])})" for table in tables
             ) or "NO BUSINESS TABLES ARE AVAILABLE"
             _SCHEMA_TABLES = frozenset(tables)
+            _RESTRICTED_NAMES = frozenset(restricted)
             _SCHEMA_COLUMNS = {
                 table: frozenset(columns)
                 for table, columns in columns_by_table.items()
@@ -1006,9 +1223,9 @@ WITH catalog AS (
             }
             _SCHEMA_LAST_REFRESH = time.monotonic()
             logger.info(
-                "Live schema cached: {} business tables ({} protected excluded).",
+                "Live schema cached: {} guest tables ({} other names excluded).",
                 len(_SCHEMA_TABLES),
-                len(BLOCKED_TABLES),
+                len(_RESTRICTED_NAMES),
             )
             return _SCHEMA_CACHE
 
@@ -1467,10 +1684,29 @@ Veritabanı kayıtları KARIŞIK dildedir: a-la-carte, snack, oda servisi ve bar
             match.split(".")[-1].strip('"').lower()
             for match in re.findall(r'\b(?:FROM|JOIN)\s+([\w."]+)', cleaned, flags=re.IGNORECASE)
         }
-        accessible_tables = set(_SCHEMA_TABLES or ALLOWED_TABLES) - set(BLOCKED_TABLES)
+        accessible_tables = set(_SCHEMA_TABLES or ALLOWED_TABLES) & ALLOWED_TABLES
         unknown_tables = referenced_tables - accessible_tables
         if unknown_tables:
             return False, f"Table is not guest-accessible: {sorted(unknown_tables)[0]}"
+
+        # The FROM/JOIN scan above misses comma joins, parentheses, TABLE and
+        # similar forms, so also reject any restricted name anywhere outside a
+        # string literal. Escape syntax that could disguise a name is refused.
+        if "\\" in cleaned or "$" in cleaned or re.search(r"\bU&", sql_upper):
+            return False, "Escaped or dollar-quoted SQL is forbidden"
+        code_only = re.sub(
+            r"'(?:[^']|'')*'" r'|"((?:[^"]|"")*)"',
+            lambda match: f" {match.group(1)} " if match.group(1) is not None else " ",
+            cleaned,
+        )
+        words = {word.lower() for word in re.findall(r"\w+", code_only)}
+        restricted = words & _RESTRICTED_NAMES
+        if restricted:
+            return False, f"Table is not guest-accessible: {sorted(restricted)[0]}"
+        if any(word.startswith("pg_") for word in words):
+            return False, "System catalog access is forbidden"
+        if any("_to_xml" in word for word in words):
+            return False, "Dynamic query functions are forbidden"
 
         if re.search(r"\bSELECT\s+(?:DISTINCT\s+)?\*", sql_upper):
             return False, "SELECT * is forbidden"

@@ -40,7 +40,12 @@ class VenueResolverService:
     @staticmethod
     def normalize(value: str) -> str:
         value = unicodedata.normalize("NFKD", (value or "").casefold())
-        value = "".join(ch for ch in value if not unicodedata.combining(ch))
+        value = "".join(ch for ch in value if not unicodedata.combining(ch)).replace("\u0131", "i")
+        # Meal aliases preserve the requested scope while venue records still
+        # come entirely from the live restaurant catalog.
+        value = re.sub(r"\bkahvalti(?:si|da|de)?\b", " breakfast ", value)
+        value = re.sub(r"\bogle(?:\s+yemegi|n|de|si)?\b", " lunch ", value)
+        value = re.sub(r"\baksam(?:\s+yemegi|da|ki)?\b", " dinner ", value)
         value = re.sub(r"\ba\s*[- ]?\s*la\s*[- ]?\s*carte\b", " alacarte ", value)
         value = re.sub(r"\b(?:ala\s*carte|alacart(?:e)?|alakart)\b", " alacarte ", value)
         # Compact venue spellings such as "dbar" must resolve to the same live

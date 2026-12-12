@@ -9,8 +9,8 @@ or private tables to the model.
 from types import MappingProxyType
 
 
-# Known guest-facing tables used as fast routing seeds. DatabaseAgent also
-# discovers new live business tables automatically.
+# The complete allowlist: the guest AI can read these tables and no others.
+# Add a new table here (deliberately) to expose it.
 GUEST_TABLES = frozenset({
     "restaurants",
     "menu_items",
@@ -54,8 +54,8 @@ CATALOG_TABLES = frozenset({
 })
 
 
-# Operational/security tables are never exposed to a guest conversation.
-# Other live application tables are auto-discovered as read-only candidates.
+# Operational/security tables are never exposed to a guest conversation, even
+# if one is added to the allowlist by mistake.
 PRIVATE_TABLES = frozenset({
     "semantic_cache",
     "messages",
