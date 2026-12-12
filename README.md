@@ -108,4 +108,13 @@ Canlı ortamda ayarlanacaklar (Cloud Run ortam değişkenleri; `.env` imaja girm
 
 `frontend/` deneme sayfası imaja alınmaz; misafir arayüzü ayrıca yayınlanır ve `/api/chat/stream` kullanır.
 
+Docker ile yerelde denemek için:
+
+```
+docker build -t hotel-ai .
+docker run -p 8080:8080 --env-file docker.env hotel-ai
+```
+
+`docker.env` değerleri **tırnaksız** yazılmalı (`.env` doğrudan verilirse tırnaklar değere katılır). Redis başka bir konteynerdeyse `REDIS_HOST` onun adı olmalı, `localhost` olmaz. Kontrol: `http://localhost:8080/health`.
+
 **Bilinen sınırlar:** sohbet uçlarında misafir girişi yoktur (rezervasyon sorgusu rezervasyon numarasıyla çalışır). Hız sınırı her sunucu kopyasında ayrı sayılır ve vekil sunucu arkasında güvenilirdir. OpenAI panelinden aylık harcama limiti koyun.

@@ -24,6 +24,8 @@ CATEGORIES = {
     "checkin_checkout_policy": "checkin_policy",
     "all_inclusive_package": "package_info",
 }
+# The embedding model rejects inputs over about 8,000 tokens.
+_EMBED_CHARS = 8000
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
 
@@ -40,7 +42,10 @@ def read_document(path: Path) -> str:
     if suffix == ".docx":
         with zipfile.ZipFile(path) as archive:
             root = ElementTree.fromstring(archive.read("word/document.xml"))
-        lines = ("".join(node.text or "" for node in paragraph.iter(f"{_WORD}t"))
+        # Tabs and line breaks are elements, not text.
+        marks = {f"{_WORD}tab": " ", f"{_WORD}br": "\n", f"{_WORD}cr": "\n"}
+        lines = ("".join((node.text or "") if node.tag == f"{_WORD}t" else marks.get(node.tag, "")
+                         for node in paragraph.iter())
                  for paragraph in root.iter(f"{_WORD}p"))
         return "\n".join(lines).strip()
     if suffix == ".pdf":
@@ -66,7 +71,8 @@ async def main() -> None:
     if not texts:
         print(f"No readable documents in {folder}")
         return
-    embeddings = (await openai_manager.generate_embeddings(list(texts.values())))["embeddings"]
+    embeddings = (await openai_manager.generate_embeddings(
+        [content[:_EMBED_CHARS] for content in texts.values()]))["embeddings"]
     async with AsyncSessionLocal() as db:
         for (category, content), embedding in zip(texts.items(), embeddings):
             await db.execute(delete(Document).where(Document.category == category))

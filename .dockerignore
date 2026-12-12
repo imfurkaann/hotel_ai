@@ -19,3 +19,8 @@ tests/
 *.code-workspace
 
 backups/
+
+# Not part of the running service
+.claude/
+evals/
+docker.env
