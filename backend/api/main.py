@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from backend.api.guards import RateLimit
 from backend.config import settings, logger
 from backend.models import init_db, close_db, redis_client
 
@@ -64,9 +65,12 @@ app = FastAPI(
     version=settings.APP_VERSION,
     description="AI-powered hotel assistant with voice and chat support",
     lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url=None if settings.ENVIRONMENT == "production" else "/docs",
+    redoc_url=None if settings.ENVIRONMENT == "production" else "/redoc",
+    openapi_url=None if settings.ENVIRONMENT == "production" else "/openapi.json",
 )
+
+app.add_middleware(RateLimit, per_minute=settings.RATE_LIMIT_PER_MINUTE)
 
 # CORS middleware
 app.add_middleware(

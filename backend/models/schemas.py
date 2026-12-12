@@ -12,8 +12,9 @@ class ChatMessageRequest(BaseModel):
     session_id: Optional[UUID4] = None
     message: str = Field(default="", min_length=0, max_length=5000)  # Allow empty if has_image=True
     metadata: Optional[Dict[str, Any]] = {}
-    image_url: Optional[str] = None
-    image_base64: Optional[str] = None
+    image_url: Optional[str] = Field(default=None, max_length=2048)
+    # About 5 MB of image; larger uploads only cost more tokens.
+    image_base64: Optional[str] = Field(default=None, max_length=7_000_000)
     has_image: Optional[bool] = False
 
 

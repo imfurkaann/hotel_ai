@@ -15,6 +15,7 @@ from backend.models.schemas import (
     MessageResponse
 )
 from backend.services import SessionService
+from backend.api.guards import require_admin
 from backend.config import logger
 
 router = APIRouter()
@@ -51,11 +52,11 @@ async def create_session(
         logger.error(f"Create session error: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create session: {str(e)}"
+            detail="Failed to create session"
         )
 
 
-@router.get("/{session_id}", response_model=SessionResponse)
+@router.get("/{session_id}", response_model=SessionResponse, dependencies=[Depends(require_admin)])
 async def get_session(
     session_id: UUID,
     db: AsyncSession = Depends(get_db)
@@ -83,7 +84,7 @@ async def get_session(
     )
 
 
-@router.get("/{session_id}/messages", response_model=List[MessageResponse])
+@router.get("/{session_id}/messages", response_model=List[MessageResponse], dependencies=[Depends(require_admin)])
 async def get_session_messages(
     session_id: UUID,
     db: AsyncSession = Depends(get_db)
@@ -109,7 +110,7 @@ async def get_session_messages(
     ]
 
 
-@router.delete("/{session_id}")
+@router.delete("/{session_id}", dependencies=[Depends(require_admin)])
 async def end_session(
     session_id: UUID,
     db: AsyncSession = Depends(get_db)
@@ -126,7 +127,7 @@ async def end_session(
     return {"status": "success", "message": "Session ended"}
 
 
-@router.get("/", response_model=SessionList)
+@router.get("/", response_model=SessionList, dependencies=[Depends(require_admin)])
 async def list_sessions(
     limit: int = 20,
     offset: int = 0,

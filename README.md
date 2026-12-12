@@ -93,3 +93,22 @@ Sık sorulan ilk sorular Redis varsa 1 saat saklanır. Saate, rezervasyona ve we
 ## Salt okunur veritabanı kullanıcısı (isteğe bağlı)
 
 Otel bilgisi ve rezervasyon yalnız okunur. `scripts/create_source_readonly_role.sql` ile kısıtlı kullanıcıyı oluşturup bağlantı adresini `.env` içinde `SOURCE_DATABASE_URL` olarak verin. Boşsa `DATABASE_URL` kullanılır. Aynı veritabanıdır.
+
+## Canlıya alma
+
+Canlı ortamda ayarlanacaklar (Cloud Run ortam değişkenleri; `.env` imaja girmez):
+
+| Ayar | Değer |
+|---|---|
+| `ENVIRONMENT` | `production` (API doküman sayfaları kapanır) |
+| `DEBUG` | `false` (açıksa her SQL sorgusu ve misafir mesajı loglanır) |
+| `SECRET_KEY`, `DATABASE_URL`, `OPENAI_API_KEY` | zorunlu |
+| `CORS_ORIGINS` | yalnız otelin web adresi |
+| `ADMIN_API_KEY` | uzun rastgele değer; konuşmaları okumak için `X-Admin-Key` başlığı. Boşsa kimse okuyamaz |
+| `RATE_LIMIT_PER_MINUTE` | adres başına dakikalık mesaj (varsayılan 120) |
+| `REDIS_HOST`, `REDIS_PASSWORD` | cevap önbelleği için; yoksa önbelleksiz çalışır |
+| `WEATHER_CONTACT`, `WEB_SEARCH_DOMAINS` | hava durumu iletişim adresi, güvenilen siteler |
+
+`frontend/` deneme sayfası imaja alınmaz; misafir arayüzü ayrıca yayınlanır ve `/api/chat/stream` kullanır.
+
+**Bilinen sınırlar:** sohbet uçlarında misafir girişi yoktur (rezervasyon sorgusu rezervasyon numarasıyla çalışır). Hız sınırı her sunucu kopyasında ayrı sayılır ve vekil sunucu arkasında güvenilirdir. OpenAI panelinden aylık harcama limiti koyun.

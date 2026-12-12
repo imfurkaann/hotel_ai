@@ -64,7 +64,7 @@ async def send_message(
         logger.error(f"Chat endpoint error: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to process message: {str(e)}"
+            detail="Failed to process message"
         )
 
 
@@ -96,7 +96,7 @@ async def send_message_stream(
         logger.error(f"Chat stream endpoint error: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to start message stream: {str(e)}"
+            detail="Failed to start message stream"
         )
 
 

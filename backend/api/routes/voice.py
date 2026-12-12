@@ -102,7 +102,7 @@ async def speech_to_text(
         raise
     except Exception as e:
         logger.error(f"Speech-to-text error: {e}")
-        raise HTTPException(status_code=500, detail=f"Transcription failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Transcription failed")
 
 
 @router.post("/speech-to-text/file")
@@ -161,7 +161,7 @@ async def speech_to_text_file(
         raise
     except Exception as e:
         logger.error(f"Speech-to-text file error: {e}")
-        raise HTTPException(status_code=500, detail=f"Transcription failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Transcription failed")
 
 
 @router.post("/text-to-speech")
@@ -213,7 +213,7 @@ async def text_to_speech(
         raise
     except Exception as e:
         logger.error(f"Text-to-speech error: {e}")
-        raise HTTPException(status_code=500, detail=f"TTS generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="TTS generation failed")
 
 
 @router.post("/text-to-speech/audio")
@@ -263,4 +263,4 @@ async def text_to_speech_audio(
         raise
     except Exception as e:
         logger.error(f"Text-to-speech audio error: {e}")
-        raise HTTPException(status_code=500, detail=f"TTS generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="TTS generation failed")

@@ -23,7 +23,10 @@ class Settings(BaseSettings):
     # Application
     APP_NAME: str = "Hotel AI Assistant"
     APP_VERSION: str = "1.0.0"
-    DEBUG: bool = True
+    # "production" hides the API docs.
+    ENVIRONMENT: str = "development"
+    # True logs every SQL statement, guest messages included. Keep False in production.
+    DEBUG: bool = False
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
     
@@ -109,6 +112,11 @@ class Settings(BaseSettings):
     
     # Security
     SECRET_KEY: str
+    # Needed to read or delete conversations (X-Admin-Key header). Empty: nobody can.
+    ADMIN_API_KEY: str = ""
+    # POSTs per minute per address on /api. 0 disables. Hotel Wi-Fi puts every
+    # guest behind one address, so this is a flood stop, not a per-guest quota.
+    RATE_LIMIT_PER_MINUTE: int = 120
     
     # CORS
     CORS_ORIGINS: str = "http://localhost:3000,http://localhost:8000"
