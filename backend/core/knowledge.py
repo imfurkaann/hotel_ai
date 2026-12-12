@@ -367,7 +367,27 @@ def open_now(data: Dict[str, List[dict]], now: datetime) -> str:
         is_open = start <= clock < end if start < end else clock >= start or clock < end
         if is_open:
             venues.append(f"{_clean(row.get('name'))} (until {end})")
-    return "Open right now: " + (", ".join(venues) or "no restaurant or bar")
+    status = "Open right now: " + (", ".join(venues) or "no restaurant or bar")
+    return status + _activity_status(data, clock)
+
+
+def _activity_status(data: Dict[str, List[dict]], clock: str) -> str:
+    """Computed here because the model compares clock times unreliably."""
+    running, later, over = [], [], []
+    for row in data.get("wellness_services", []):
+        start, end = _clock(row.get("open_time")), _clock(row.get("close_time"))
+        if not start or not end or start >= end:
+            continue
+        name = _clean(row.get("name"))
+        if clock < start:
+            later.append(f"{name} (from {start})")
+        elif clock < end:
+            running.append(f"{name} (until {end})")
+        else:
+            over.append(name)
+    parts = [("Activities running now", running), ("later today", later),
+             ("already over today", over)]
+    return "".join(f". {label}: {', '.join(names)}" for label, names in parts if names)
 
 
 class KnowledgeBase:

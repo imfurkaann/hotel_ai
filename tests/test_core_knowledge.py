@@ -242,3 +242,17 @@ def test_expired_knowledge_is_served_at_once_and_refreshed_once_in_the_backgroun
     assert all("v1" in text for text in stale)
     assert "v2" in fresh
     assert loads in (2, 3)  # one background refresh, plus the one the last call may start
+
+
+def test_status_says_which_activities_are_running_later_or_over():
+    data = {"wellness_services": [
+        {"name": "Dart Games", "open_time": "19:00", "close_time": "22:30"},
+        {"name": "Table Tennis", "open_time": "09:00", "close_time": "23:59"},
+        {"name": "Morning Yoga", "open_time": "23:45", "close_time": "23:59"},
+    ]}
+
+    status = open_now(data, datetime(2026, 12, 12, 23, 29))
+
+    assert "Activities running now: Table Tennis (until 23:59)" in status
+    assert "later today: Morning Yoga (from 23:45)" in status
+    assert "already over today: Dart Games" in status
