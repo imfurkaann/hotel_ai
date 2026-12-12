@@ -8,11 +8,12 @@ from uuid import UUID
 from backend.models.database import get_db
 from backend.models.schemas import ChatMessageRequest, ChatMessageResponse
 from backend.core.service import ChatService
+from backend.models.redis_client import redis_client
 from backend.config import logger
 from datetime import datetime
 
 router = APIRouter()
-chat_service = ChatService()
+chat_service = ChatService(cache=redis_client)
 
 
 @router.post("/", response_model=ChatMessageResponse)

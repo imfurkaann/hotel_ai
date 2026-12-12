@@ -1,6 +1,7 @@
 """Sessions, history and storage around the assistant; the API talks to this."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import time
@@ -91,13 +92,42 @@ def build_assistant(model: Optional[str] = None) -> Assistant:
     )
 
 
+async def _replay(reply: AssistantReply):
+    yield reply.answer
+    yield reply
+
+
 class ChatService:
     def __init__(
         self, assistant: Optional[Assistant] = None,
         clock: Callable[[], datetime] = hotel_now,
+        cache: Any = None,
     ):
         self.assistant = assistant or build_assistant()
         self.clock = clock
+        # Answers to frequent first questions; None (evals, tests) disables it.
+        self.cache = cache
+
+    async def _cache_key(self, message: str, history: list, image_url: Optional[str]) -> str:
+        """Key for a standalone question, or "" when the answer may not be reused."""
+        if self.cache is None or history or image_url:
+            return ""
+        now = self.clock()
+        knowledge, _ = await self.assistant.knowledge(now)
+        # Changed hotel data or a new day gives a new key.
+        parts = [self.assistant.model, knowledge, now.date().isoformat(),
+                 " ".join(message.casefold().split())]
+        return "answer:" + hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+    async def _cached(self, key: str) -> Optional[AssistantReply]:
+        hit = await self.cache.get(key) if key else None
+        return AssistantReply(**hit) if hit else None
+
+    async def _remember(self, key: str, reply: AssistantReply) -> None:
+        if (key and reply.cacheable and not reply.needs_clarification
+                and not reply.used_reservation and not reply.used_web):
+            await self.cache.set(
+                key, {"answer": reply.answer, "intent": reply.intent}, ttl=3600)
 
     async def warm_up(self) -> None:
         """Load the hotel data before the first guest message."""
@@ -176,8 +206,13 @@ class ChatService:
             db, session_id, message, channel, has_image, image_url, image_base64
         )
         try:
-            reply = await self.assistant.answer(
-                message, history, self.clock(), image_url=image_url, session_id=str(session_id))
+            key = await self._cache_key(message, history, image_url)
+            reply = await self._cached(key)
+            if reply is None:
+                reply = await self.assistant.answer(
+                    message, history, self.clock(), image_url=image_url,
+                    session_id=str(session_id))
+                await self._remember(key, reply)
         except Exception as error:
             logger.opt(exception=True).error("Assistant failed: {}", error)
             await self._store_question(db, session_id, message)
@@ -203,9 +238,11 @@ class ChatService:
                 db, session_id, message, channel, has_image, image_url, image_base64
             )
             yield event("metadata", session_id=str(session_id))
-            async for item in self.assistant.stream(
+            key = await self._cache_key(message, history, image_url)
+            cached = await self._cached(key)
+            async for item in (_replay(cached) if cached else self.assistant.stream(
                 message, history, self.clock(), image_url=image_url, session_id=str(session_id)
-            ):
+            )):
                 if isinstance(item, str):
                     yield event("token", content=item)
                     continue
@@ -213,6 +250,8 @@ class ChatService:
                     yield event("status", code=item.code,
                                 content=_STATUSES[item.code][_language(message)])
                     continue
+                if not cached:
+                    await self._remember(key, item)
                 result = await self._store(db, session_id, message, item, started)
                 result.pop("content")
                 yield event("final", **result)
