@@ -103,6 +103,10 @@
             word-wrap: break-word;
         }
 
+        .message-content .md-label {
+            margin-top: 6px;
+        }
+
         .message-content .md-list {
             margin: 6px 0;
             padding-left: 20px;
@@ -732,7 +736,13 @@
             const html = [];
             let inList = false;
             for (const line of escaped.split('\n')) {
-                const item = line.match(/^\s*[-•]\s+(.*)$/);
+                const heading = line.match(/^\s*#{1,6}\s+(.*)$/);
+                const item = line.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/);
+                if (heading) {
+                    if (inList) { html.push('</ul>'); inList = false; }
+                    html.push(`<div class="md-label"><strong>${heading[1]}</strong></div>`);
+                    continue;
+                }
                 if (item) {
                     if (!inList) { html.push('<ul class="md-list">'); inList = true; }
                     html.push(`<li>${item[1]}</li>`);
