@@ -85,3 +85,7 @@ Doğruluk, `evals/grade.py`'deki yargıç modelin otelin gerçek verisine göre 
 | `COMPLEX_REASONING_EFFORT` | Karmaşık sorularda aynı modelin düşünme payı. Boşsa kapalı | `low` |
 
 Sık sorulan ilk sorular Redis varsa 1 saat saklanır. Saate, rezervasyona ve web'e bağlı cevaplar saklanmaz.
+
+## Belge yükleme
+
+`data/documents/` içine `.txt`, `.md`, `.pdf` ya da `.docx` dosyası koyup `python ingest_documents.py` çalıştırın. Dosya adı kategori olur; aynı ad tekrar yüklenirse eskisinin yerine geçer. Sunucu en geç 5 dakikada görür. Taranmış (resim) PDF okunamaz. Klasörden silinen dosya veritabanında kalır.

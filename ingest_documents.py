@@ -1,6 +1,6 @@
-"""Load the hotel's policy documents from data/documents into the documents table.
+"""Load the hotel's documents from data/documents into the documents table.
 
-Each file replaces its category as one row. The assistant reads the text
+Every .txt, .md, .pdf and .docx file replaces its category (the file name) as one row. The assistant reads the text
 (backend/core/knowledge.py); the embedding is stored only because the column is
 NOT NULL.
 
@@ -8,7 +8,10 @@ NOT NULL.
 """
 import asyncio
 import json
+import re
+import zipfile
 from pathlib import Path
+from xml.etree import ElementTree
 
 from sqlalchemy import delete
 
@@ -16,17 +19,53 @@ from backend.models.database import AsyncSessionLocal
 from backend.models.schema import Document
 from backend.services.openai_service import openai_manager
 
-DOCUMENTS = {
-    "cancellation_policy.txt": "cancellation_policy",
-    "checkin_checkout_policy.txt": "checkin_policy",
-    "all_inclusive_package.txt": "package_info",
+# Files whose category differs from the file name.
+CATEGORIES = {
+    "checkin_checkout_policy": "checkin_policy",
+    "all_inclusive_package": "package_info",
 }
+_WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def category_of(path: Path) -> str:
+    name = re.sub(r"\W+", "_", path.stem.casefold()).strip("_")[:50]
+    return CATEGORIES.get(name, name)
+
+
+def read_document(path: Path) -> str:
+    """Plain text of a document; "" for other files and for scanned PDFs."""
+    suffix = path.suffix.lower()
+    if suffix in (".txt", ".md"):
+        return path.read_text(encoding="utf-8-sig").strip()
+    if suffix == ".docx":
+        with zipfile.ZipFile(path) as archive:
+            root = ElementTree.fromstring(archive.read("word/document.xml"))
+        lines = ("".join(node.text or "" for node in paragraph.iter(f"{_WORD}t"))
+                 for paragraph in root.iter(f"{_WORD}p"))
+        return "\n".join(lines).strip()
+    if suffix == ".pdf":
+        from pypdf import PdfReader
+
+        return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages).strip()
+    return ""
+
+
+def load_folder(folder: Path) -> dict:
+    """{category: text} for every readable document in the folder."""
+    documents: dict = {}
+    for path in sorted(folder.iterdir()):
+        if path.is_file() and (text := read_document(path)):
+            category = category_of(path)
+            documents[category] = f"{documents[category]}\n\n{text}" if category in documents else text
+    return documents
 
 
 async def main() -> None:
     folder = Path(__file__).parent / "data" / "documents"
-    texts = {category: (folder / name).read_text(encoding="utf-8")
-             for name, category in DOCUMENTS.items()}
+    texts = load_folder(folder)
+    if not texts:
+        print(f"No readable documents in {folder}")
+        return
     embeddings = (await openai_manager.generate_embeddings(list(texts.values())))["embeddings"]
     async with AsyncSessionLocal() as db:
         for (category, content), embedding in zip(texts.items(), embeddings):
