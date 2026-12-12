@@ -61,3 +61,6 @@ tmp/
 
 # Database backups (contain guest data)
 backups/
+
+# Logs (may contain guest messages)
+logs/*.log
