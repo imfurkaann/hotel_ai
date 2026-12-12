@@ -34,14 +34,15 @@ def stored(monkeypatch):
 
 
 class _Assistant:
-    def __init__(self, fail=False):
+    def __init__(self, fail=False, error="secret internals"):
         self.fail = fail
+        self.error = error
         self.calls = []
 
     async def answer(self, message, history, now, image_url=None):
         self.calls.append((message, history, image_url))
         if self.fail:
-            raise RuntimeError("secret internals")
+            raise RuntimeError(self.error)
         return AssistantReply(
             answer="Hi", intent="bar", needs_clarification=True,
             missing_information=["bar"], llm_calls=1, input_tokens=10,
@@ -76,6 +77,22 @@ def test_failure_gives_a_friendly_message_in_the_guests_language(stored):
 
     assert "secret internals" not in result["content"]
     assert "ресепшен" in result["content"]
+
+
+def test_failure_with_braces_in_the_error_still_answers(stored):
+    # Provider errors carry JSON ({'error': ...}); logging must not choke on it.
+    error = "429 - {'error': {'code': 'insufficient_quota'}}"
+    service = ChatService(_Assistant(fail=True, error=error))
+
+    result = asyncio.run(service.process_message(None, uuid4(), "hello"))
+    events = asyncio.run(_collect(service.process_message_stream(None, uuid4(), "hello")))
+
+    assert result["error"] is True
+    assert json.loads(events[-1])["type"] == "error"
+
+
+async def _collect(stream):
+    return [item async for item in stream]
 
 
 def test_uploaded_image_becomes_a_data_url(stored):

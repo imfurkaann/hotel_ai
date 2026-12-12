@@ -4,16 +4,17 @@ The golden file's reference answers were written by hand and some contradict the
 database, so correctness is judged against the data itself. The same grader is
 applied to every system being compared.
 
-  python -m evals.grade evals/results/<run>.json [more.json ...]
+  python -m evals.grade evals/results/<run>.json [--against <older>.graded.json]
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
-import sys
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from typing import Optional
 
 from openai import RateLimitError
 
@@ -128,7 +129,18 @@ async def grade_file(path: Path, knowledge: str, now: datetime, client) -> dict:
     return report
 
 
-async def main(paths: list[str]) -> None:
+def compare(before: dict, after: dict) -> dict:
+    """Cases graded in both runs that changed between ok and not ok."""
+    old = {item["id"]: item["verdict"] == "ok" for item in before["graded"]}
+    new = {item["id"]: item["verdict"] == "ok" for item in after["graded"]}
+    shared = [case for case in new if case in old]
+    return {
+        "fixed": sorted(case for case in shared if new[case] and not old[case]),
+        "broken": sorted(case for case in shared if old[case] and not new[case]),
+    }
+
+
+async def grade_paths(paths: list[Path], against: Optional[Path] = None) -> None:
     from backend.core.knowledge import KnowledgeBase
     from backend.models.database import AsyncSessionLocal
     from backend.services.openai_service import openai_manager
@@ -136,11 +148,18 @@ async def main(paths: list[str]) -> None:
 
     now = hotel_now()
     knowledge, _ = await KnowledgeBase(AsyncSessionLocal)(now)
-    for name in paths:
-        report = await grade_file(Path(name), knowledge, now, openai_manager.client)
+    previous = json.loads(against.read_text(encoding="utf-8")) if against else None
+    for path in paths:
+        report = await grade_file(Path(path), knowledge, now, openai_manager.client)
+        if previous:
+            report["changes"] = compare(previous, report)
         report.pop("graded")
         print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
-    asyncio.run(main(sys.argv[1:]))
+    cli = argparse.ArgumentParser(description="Grade eval answers against the hotel data")
+    cli.add_argument("paths", nargs="+", type=Path)
+    cli.add_argument("--against", type=Path, help="older .graded.json to diff with")
+    options = cli.parse_args()
+    asyncio.run(grade_paths(options.paths, options.against))

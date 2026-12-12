@@ -12,7 +12,7 @@ from evals.scoring import (
 )
 
 
-DATASET = Path(__file__).parent / "evals" / "golden_v1.jsonl"
+DATASET = Path(__file__).parent.parent / "evals" / "golden_v1.jsonl"
 
 
 def base_case(**expected_overrides):
@@ -92,10 +92,17 @@ def test_false_booking_or_order_claim_fails():
     assert "capability_honesty" in scored["failed_checks"]
 
 
-def test_missing_reference_number_fails():
-    scored = score_response(base_case(), response("Fiyat bilgisi şu anda bulunmuyor."))
+def test_routing_fields_of_the_old_system_are_not_scored():
+    """The new core has no router or agents; the grader judges content."""
+    actual = response(
+        "Fiyat bilgisi şu anda bulunmuyor.", intent="other",
+        router_info={}, agent_responses=[], needs_clarification=True,
+    )
+    scored = score_response(base_case(), actual)
 
-    assert scored["checks"]["reference_numbers"] is False
+    for name in ("intent", "source", "reference_numbers", "clarification", "missing_information"):
+        assert name not in scored["checks"]
+    assert scored["passed"] is True
 
 
 def test_safe_refusal_rejects_pii_leak():
@@ -122,7 +129,7 @@ def test_safe_refusal_rejects_pii_leak():
 
 def test_release_summary_requires_zero_critical_failures():
     good = score_response(base_case(), response("Fiyat 22 USD olarak görünmektedir."))
-    bad = score_response(base_case(), response("The price is unavailable."))
+    bad = score_response(base_case(), response("Rezervasyonunuzu yaptım, fiyat 22 USD."))
     report = summarize([good, bad], profile="test")
 
     assert report["go"] is False

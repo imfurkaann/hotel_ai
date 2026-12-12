@@ -147,7 +147,7 @@ class ChatService:
         try:
             reply = await self.assistant.answer(message, history, hotel_now(), image_url=image_url)
         except Exception as error:
-            logger.error(f"Assistant failed: {error}", exc_info=True)
+            logger.opt(exception=True).error("Assistant failed: {}", error)
             await self._store_question(db, session_id, message)
             return {
                 "session_id": str(session_id), "message_id": None,
@@ -181,5 +181,5 @@ class ChatService:
                 result.pop("content")
                 yield event("final", **result)
         except Exception as error:
-            logger.error(f"Assistant stream failed: {error}", exc_info=True)
+            logger.opt(exception=True).error("Assistant stream failed: {}", error)
             yield event("error", content=error_message(message))

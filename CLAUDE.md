@@ -27,4 +27,4 @@ Skill'ler çelişirse: kullanıcının isteği, sonra doğrulama ve test, sonra 
 
 - Asistanın çekirdeği `backend/core/`: otel bilgisi istemin içinde, tur başına tek model çağrısı.
 - Testler: `venv/Scripts/python.exe -m pytest tests/`
-- Değerlendirme: `python run_evals.py live` ve ardından `python -m evals.grade evals/results/<dosya>.json` (gerçek veriye göre puanlar, API ücreti oluşturur).
+- Değerlendirme (API ücreti oluşturur): `python run_evals.py live --grade`. Yalnız son başarısızlar: `--failed-from evals/results/<koşu>.graded.json` (önceki koşuyla farkı da yazar).
