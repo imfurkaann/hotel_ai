@@ -7,12 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 from backend.models.database import get_db
 from backend.models.schemas import ChatMessageRequest, ChatMessageResponse
-from backend.services.chat_orchestrator import ChatOrchestrator
+from backend.core.service import ChatService
 from backend.config import logger
 from datetime import datetime
 
 router = APIRouter()
-orchestrator = ChatOrchestrator()
+orchestrator = ChatService()
 
 
 @router.post("/", response_model=ChatMessageResponse)

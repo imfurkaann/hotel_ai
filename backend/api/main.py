@@ -19,11 +19,10 @@ async def lifespan(app: FastAPI):
         # Initialize database
         await init_db()
 
-        # Discover and cache the permitted live schema before the first guest
-        # request. Later turns route through the stable hotel data catalog.
+        # Load the hotel knowledge before the first guest request.
         from backend.api.routes.chat import orchestrator
-        await orchestrator.db_agent._get_schema_string()
-        logger.info("Guest-facing database schema catalog warmed")
+        await orchestrator.warm_up()
+        logger.info("Hotel knowledge loaded")
         
         # Connect to Redis (optional - skip if not available)
         try:

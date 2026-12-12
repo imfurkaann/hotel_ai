@@ -1,0 +1,144 @@
+"""The hotel knowledge text is complete, clean and honest about stale data."""
+
+from datetime import datetime
+
+from backend.core.knowledge import build_knowledge, merge_chunks, open_now
+
+
+def _data(**overrides):
+    data = {
+        "hotel_info": [{
+            "phone": "+90 1", "email": "a@hotel.test", "whatsapp": "+90 2",
+            "wifi_name": "Guest", "wifi_password": "secret1", "check_in_start": "12:00",
+            "check_in_end": "18:00", "check_out": "12:00",
+            "cancellation_policy": "Free up to 24h.", "about_text": "Nice.",
+        }],
+        "restaurants": [{
+            "id": "main-restaurant-lunch", "name": "Lunch Menu", "cuisine": "Buffet",
+            "open_time": "12:30:00", "close_time": "14:30:00", "description": "",
+            "reservation": False,
+        }],
+        "menu_items": [
+            {"restaurant_id": "main-restaurant-lunch", "category": "soups", "name": "Yayla Soup",
+             "description": "YAYLA SOUP - Hot buffet", "price": 0.0, "is_vegetarian": True,
+             "allergens": "[\"milk\"]"},
+            {"restaurant_id": "main-restaurant-lunch", "category": "soups", "name": "Yayla Soup",
+             "description": "", "price": 0.0, "is_vegetarian": True, "allergens": "[]"},
+            {"restaurant_id": "main-restaurant-lunch", "category": "soups", "name": "6.0",
+             "description": "", "price": 0.0, "is_vegetarian": False, "allergens": "[]"},
+        ],
+        "bars": [
+            {"id": "irish-pub", "name": "Irish Pub", "description": "Pub.",
+             "open_time": "21:00:00", "close_time": "05:00:00", "highlights": ""},
+            {"id": "d-bar", "name": "D Bar", "description": "Open air.",
+             "open_time": "10:00:00", "close_time": "23:30:00", "highlights": ""},
+        ],
+        "bar_menu_items": [
+            {"bar_id": "irish-pub", "category": "beer", "name": "Duvel", "price_text": "8€",
+             "description": "Beer"},
+            {"bar_id": "d-bar", "category": "beer", "name": "Duvel", "price_text": "8€",
+             "description": "Beer"},
+        ],
+        "events": [
+            {"title": "Water Polo", "location": "Pool", "date": "2026-07-16",
+             "start_time": "16:00", "end_time": "17:00", "category": "sports"},
+        ],
+        "documents": [
+            {"category": "policy", "content": "Deposit is 500 TL. Visitors 09:00-22:00."},
+            {"category": "policy",
+             "content": "Visitors 09:00-22:00.\nMail: info@hotelexample.com\nTowel loss 50 TL."},
+        ],
+    }
+    data.update(overrides)
+    return data
+
+
+def test_menu_is_grouped_cleaned_and_keeps_diet_flags():
+    text = build_knowledge(_data(), today="2026-07-10")
+
+    assert text.count("Yayla Soup") == 1
+    assert "(V; allergens: milk)" in text
+    assert "6.0" not in text
+
+
+def test_bar_item_is_listed_once_with_every_bar_and_price():
+    text = build_knowledge(_data(), today="2026-07-10")
+
+    assert text.count("Duvel") == 1
+    line = next(line for line in text.splitlines() if "Duvel" in line)
+    assert "8€" in line and "Irish Pub" in line and "D Bar" in line
+
+
+def test_upcoming_events_are_listed_with_dates():
+    text = build_knowledge(_data(), today="2026-07-10")
+
+    assert "2026-07-16 16:00" in text
+
+
+def test_past_events_are_never_presented_as_scheduled():
+    text = build_knowledge(_data(), today="2026-12-12")
+
+    assert "2026-07-16" not in text
+    assert "NO EVENTS ARE SCHEDULED" in text
+    assert "Water Polo" in text  # still known as a kind of activity
+
+
+def test_documents_are_merged_once_without_placeholder_contacts():
+    text = build_knowledge(_data(), today="2026-07-10")
+
+    assert text.count("Visitors 09:00-22:00.") == 1
+    assert "Towel loss 50 TL." in text
+    assert "hotelexample" not in text
+
+
+def test_overlapping_chunks_are_joined_without_repetition():
+    assert merge_chunks(["alpha beta gamma delta", "gamma delta epsilon"]) == (
+        "alpha beta gamma delta epsilon"
+    )
+
+
+def test_open_now_handles_hours_past_midnight():
+    status = open_now(_data(), datetime(2026, 7, 10, 1, 30))
+
+    assert "Irish Pub" in status
+    assert "D Bar" not in status
+
+
+def test_chunks_stored_out_of_order_are_put_back_in_order():
+    chunks = [
+        "epsilon zeta eta theta iota",
+        "alpha beta gamma delta",
+        "gamma delta epsilon zeta eta theta",
+        "gamma delta epsilon zeta eta theta",
+    ]
+
+    assert merge_chunks(chunks) == "alpha beta gamma delta epsilon zeta eta theta iota"
+
+
+def test_a_la_carte_sub_venues_share_the_reservation_rule():
+    venues = [
+        {"id": "a-la-carte", "name": "A-La-Carte Restaurant", "reservation": True},
+        {"id": "a-la-carte-fish", "name": "Fish A-La-Carte", "reservation": False},
+    ]
+    text = build_knowledge(_data(restaurants=venues), today="2026-07-10")
+
+    line = next(line for line in text.splitlines() if "Fish A-La-Carte" in line)
+    assert "reservation required" in line and "no reservation" not in line
+
+
+def test_meal_periods_belong_to_their_restaurant_and_are_not_venues():
+    venues = [
+        {"id": "main-restaurant", "name": "Main Restaurant",
+         "open_time": "07:00:00", "close_time": "21:00:00"},
+        {"id": "main-restaurant-lunch", "name": "Lunch Menu",
+         "open_time": "12:30:00", "close_time": "14:30:00"},
+    ]
+    data = _data(restaurants=venues)
+
+    text = build_knowledge(data, today="2026-07-10")
+    status = open_now(data, datetime(2026, 7, 10, 13, 0))
+
+    main = next(line for line in text.splitlines() if line.startswith("- Main Restaurant |"))
+    assert "meals: Lunch Menu 12:30-14:30" in main
+    assert "- Lunch Menu |" not in text
+    assert "Main Restaurant (until 21:00)" in status and "Lunch Menu" not in status

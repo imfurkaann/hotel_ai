@@ -7,12 +7,25 @@ from backend.config import logger
 
 # OpenAI pricing (per 1M tokens) - verified 2026-07-13
 PRICING = {
+    "gpt-6-sol": {
+        "input": 2.00,
+        "cached_input": 0.20,
+        "cache_write": 2.50,
+        "output": 10.00,
+    },
+    "gpt-6-luna": {
+        "input": 0.10,
+        "cached_input": 0.01,
+        "cache_write": 0.125,
+        "output": 0.50,
+    },
     "gpt-5-nano": {
         "input": 0.05,
         "output": 0.40,
     },
     "gpt-5.4-nano": {
         "input": 0.20,
+        "cached_input": 0.02,
         "output": 1.25,
     },
     "gpt-5.4-nano-2026-03-17": {
@@ -20,8 +33,10 @@ PRICING = {
         "output": 1.25,
     },
     "gpt-5.6-luna": {
-        "input": 1.00,
-        "output": 6.00,
+        "input": 0.20,
+        "cached_input": 0.02,
+        "cache_write": 0.25,
+        "output": 1.20,
     },
     "gpt-4o-mini": {
         "input": 0.15,
@@ -61,6 +76,8 @@ def calculate_cost(
     output_tokens: int = 0,
     audio_minutes: float = 0.0,
     characters: int = 0,
+    cached_tokens: int = 0,
+    cache_write_tokens: int = 0,
 ) -> float:
     """
     Calculate API cost based on usage.
@@ -71,6 +88,8 @@ def calculate_cost(
         output_tokens: Number of output tokens
         audio_minutes: Audio duration in minutes (for Whisper)
         characters: Number of characters (for TTS)
+        cached_tokens: Part of input_tokens served from the prompt cache
+        cache_write_tokens: Part of input_tokens written to the prompt cache
     
     Returns:
         Cost in USD
@@ -83,7 +102,12 @@ def calculate_cost(
     
     # Text models
     if "input" in pricing:
-        input_cost = (input_tokens / 1_000_000) * pricing["input"]
+        plain_tokens = input_tokens - cached_tokens - cache_write_tokens
+        input_cost = (
+            plain_tokens * pricing["input"]
+            + cached_tokens * pricing.get("cached_input", pricing["input"])
+            + cache_write_tokens * pricing.get("cache_write", pricing["input"])
+        ) / 1_000_000
         output_cost = (output_tokens / 1_000_000) * pricing["output"]
         return round(input_cost + output_cost, 6)
     

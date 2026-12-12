@@ -27,6 +27,11 @@ class OpenAIManager:
         params: Dict[str, Any] = {"model": model, "messages": messages, **(extra or {})}
         if model.startswith("gpt-5"):
             params["max_completion_tokens"] = max_tokens
+            effort = settings.OPENAI_REASONING_EFFORT
+            # "gpt-5", "gpt-5-nano"... predate "none"; "gpt-5.x" accept it.
+            if effort == "none" and (model == "gpt-5" or model.startswith("gpt-5-")):
+                effort = "minimal"
+            params.setdefault("reasoning_effort", effort)
         else:
             params.update(temperature=temperature, max_tokens=max_tokens)
         if stream:
