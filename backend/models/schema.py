@@ -7,7 +7,6 @@ from sqlalchemy import Column, String, Integer, Float, Boolean, DateTime, Text, 
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 # Force using TEXT to store JSON array (avoids pgvector extension issues in pooled Postgres)
-from sqlalchemy import Text
 def Vector(length):
     return Text()
 from backend.models.database import Base

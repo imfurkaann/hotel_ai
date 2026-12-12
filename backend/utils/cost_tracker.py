@@ -1,7 +1,6 @@
 """
 Cost tracking utilities for monitoring API usage.
 """
-from typing import Dict, Optional
 from backend.config import logger
 
 
@@ -128,50 +127,3 @@ def format_cost(cost: float) -> str:
         return f"${cost:.6f}"
     return f"${cost:.4f}"
 
-
-class CostTracker:
-    """Track cumulative costs during a session."""
-    
-    def __init__(self):
-        self.total_cost: float = 0.0
-        self.costs_by_model: Dict[str, float] = {}
-        self.token_usage: Dict[str, Dict[str, int]] = {}
-    
-    def add_cost(
-        self,
-        model: str,
-        cost: float,
-        input_tokens: int = 0,
-        output_tokens: int = 0,
-    ):
-        """Add cost to tracker."""
-        self.total_cost += cost
-        
-        if model not in self.costs_by_model:
-            self.costs_by_model[model] = 0.0
-            self.token_usage[model] = {"input": 0, "output": 0}
-        
-        self.costs_by_model[model] += cost
-        self.token_usage[model]["input"] += input_tokens
-        self.token_usage[model]["output"] += output_tokens
-    
-    def get_summary(self) -> Dict:
-        """Get cost summary."""
-        return {
-            "total_cost": self.total_cost,
-            "formatted_cost": format_cost(self.total_cost),
-            "by_model": {
-                model: {
-                    "cost": cost,
-                    "formatted": format_cost(cost),
-                    "tokens": self.token_usage.get(model, {}),
-                }
-                for model, cost in self.costs_by_model.items()
-            },
-        }
-    
-    def reset(self):
-        """Reset tracker."""
-        self.total_cost = 0.0
-        self.costs_by_model.clear()
-        self.token_usage.clear()

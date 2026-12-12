@@ -2,11 +2,11 @@
 Session management service for chat sessions and message history.
 """
 from typing import Optional, List, Dict, Any
-from datetime import datetime, timedelta
+from datetime import datetime
 from uuid import UUID
-from sqlalchemy import select, func, and_
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
-from backend.models.schema import ChatSession, Message, AgentLog
+from backend.models.schema import ChatSession, Message
 from backend.models.redis_client import redis_client
 from backend.config import settings, logger
 
@@ -225,52 +225,6 @@ class SessionService:
             for msg in messages
             if msg.role in ["user", "assistant"]  # Exclude system messages
         ]
-    
-    @staticmethod
-    async def log_agent_execution(
-        db: AsyncSession,
-        message_id: UUID,
-        agent_name: str,
-        tool_calls: List[Dict] = None,
-        execution_time_ms: Optional[int] = None,
-        tokens_used: int = 0,
-        success: bool = True,
-        error_message: Optional[str] = None,
-        commit: bool = True,
-    ) -> AgentLog:
-        """
-        Log agent execution details.
-        
-        Args:
-            db: Database session
-            message_id: Message UUID
-            agent_name: Agent name
-            tool_calls: List of tool calls made
-            execution_time_ms: Execution time
-            tokens_used: Tokens used
-            success: Success status
-            error_message: Error message if failed
-        
-        Returns:
-            Created log entry
-        """
-        log = AgentLog(
-            message_id=message_id,
-            agent_name=agent_name,
-            tool_calls=tool_calls or [],
-            execution_time_ms=execution_time_ms,
-            tokens_used=tokens_used,
-            success=success,
-            error_message=error_message
-        )
-        
-        db.add(log)
-        if commit:
-            await db.commit()
-        
-        logger.debug(f"Logged agent execution: {agent_name} - {success}")
-        
-        return log
     
     @staticmethod
     async def get_session_stats(

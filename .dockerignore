@@ -15,10 +15,7 @@ logs/
 hotel_ai.db
 frontend/
 docs/
-test_*.py
 tests/
-scratch_test_questions.json
-test_results_report.json
 *.code-workspace
 
 backups/

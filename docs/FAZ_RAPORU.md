@@ -122,6 +122,13 @@ python run_evals.py live --grade
 3. **Tek sorguda yükleme:** 15 tablo şimdi 15 ayrı gidiş-dönüşle okunuyor. Arka plan yenilemesi bunu misafirden gizliyor; açılış süresi için yine de kısaltılabilir.
 4. **Menü boyutu:** bilgi metninin yarısı (10.700 token) yemek menüleri. İstem sınırına yaklaşırsa kahvaltı menüsü özetlenebilir.
 
+## Sonraki oturum (kredi yüklendi: 5,47 $)
+
+- Yapıldı (kredisiz): sohbet yanıtına `error` bayrağı eklendi; 561 satır ölü kod silindi (kullanılmayan OpenAI metotları, CostTracker, eski saat bağlamı, ajan günlüğü, 4 ayar).
+- **Sıradaki:** tek tam ölçüm (~1,85 $), eskiyle karşılaştırmalı:
+  `python run_evals.py live --grade` sonra `python -m evals.grade <yeni>.json --against evals/results/baseline-20261212-193745.graded.json`
+- Kalan bütçe (~3,6 $) canlı kullanım ve en fazla birkaç `--failed-from` koşusu için.
+
 ## Otelden gerekenler (değişmedi)
 
 - güncel etkinlik programı

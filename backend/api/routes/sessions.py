@@ -7,7 +7,7 @@ from sqlalchemy import select, func
 from uuid import UUID
 from typing import List
 from backend.models.database import get_db
-from backend.models.schema import ChatSession, Message
+from backend.models.schema import ChatSession
 from backend.models.schemas import (
     SessionCreate,
     SessionResponse,

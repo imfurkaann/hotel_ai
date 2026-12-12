@@ -72,11 +72,7 @@ class Settings(BaseSettings):
     
     # OpenAI
     OPENAI_API_KEY: str
-    OPENAI_MODEL_PRIMARY: str = "gpt-5.4-nano"
-    OPENAI_MODEL_ADVANCED: str = "gpt-4o"
     OPENAI_MODEL_EMBEDDING: str = "text-embedding-3-small"
-    OPENAI_TEMPERATURE: float = 0.7
-    OPENAI_MAX_TOKENS: int = 1000
     # Sent to gpt-5* models: none | minimal | low | medium | high | xhigh
     OPENAI_REASONING_EFFORT: str = "none"
     

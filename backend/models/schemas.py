@@ -29,7 +29,8 @@ class ChatMessageResponse(BaseModel):
     latency_ms: int
     created_at: datetime
     router_info: Optional[Dict[str, Any]] = None
-    agent_responses: Optional[List[Dict[str, Any]]] = None
+    # True when the assistant failed and content is the fallback message.
+    error: bool = False
     needs_clarification: bool = False
     missing_information: List[str] = Field(default_factory=list)
     suggestions: List[str] = Field(default_factory=list)

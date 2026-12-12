@@ -3,7 +3,7 @@ Hotel database schema - comprehensive hotel information.
 """
 import uuid
 from datetime import datetime, time
-from sqlalchemy import Column, String, Integer, Float, Boolean, DateTime, Text, JSON, ForeignKey, Time, Date
+from sqlalchemy import Column, String, Integer, Float, Boolean, DateTime, Text, JSON, ForeignKey, Time
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, synonym
 from backend.models.database import Base
