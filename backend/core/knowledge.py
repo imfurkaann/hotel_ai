@@ -141,8 +141,19 @@ def _venue_section(data: Dict[str, List[dict]]) -> List[str]:
     return lines
 
 
+def _menu_title(row: dict, main_name: str) -> str:
+    name = _clean(row.get("name"))
+    if not _is_meal_row(row):
+        return name
+    hours = _hours(row)
+    return f"{main_name} — {name}" + (f" ({hours})" if hours else "")
+
+
 def _menu_section(data: Dict[str, List[dict]]) -> List[str]:
-    names = {row["id"]: _clean(row.get("name")) for row in data.get("restaurants", [])}
+    restaurants = data.get("restaurants", [])
+    main_name = next((_clean(row.get("name")) for row in restaurants
+                      if row.get("id") == "main-restaurant"), "Main Restaurant")
+    names = {row["id"]: _menu_title(row, main_name) for row in restaurants}
     menus: Dict[str, Dict[str, Dict[str, str]]] = {}
     for row in data.get("menu_items", []):
         name = _clean(row.get("name"))
@@ -290,7 +301,9 @@ def _document_section(data: Dict[str, List[dict]]) -> List[str]:
         document = merge_chunks(chunks)
         lines.append(f"### {category}")
         lines.append("\n".join(
-            line for line in document.splitlines()
+            # Demote the document's own headings below this section's level.
+            f"##{line}" if line.startswith("#") else line
+            for line in document.splitlines()
             if line.strip() and not _PLACEHOLDER.search(line) and not set(line) <= {"=", " "}
         ))
     return lines

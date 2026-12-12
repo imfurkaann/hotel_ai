@@ -142,3 +142,25 @@ def test_meal_periods_belong_to_their_restaurant_and_are_not_venues():
     assert "meals: Lunch Menu 12:30-14:30" in main
     assert "- Lunch Menu |" not in text
     assert "Main Restaurant (until 21:00)" in status and "Lunch Menu" not in status
+
+
+def test_meal_menus_are_titled_with_their_restaurant_and_hours():
+    venues = [
+        {"id": "main-restaurant", "name": "Main Restaurant"},
+        {"id": "main-restaurant-lunch", "name": "Lunch Menu",
+         "open_time": "12:30:00", "close_time": "14:30:00"},
+    ]
+    text = build_knowledge(_data(restaurants=venues), today="2026-07-10")
+
+    assert "### Main Restaurant — Lunch Menu (12:30-14:30)" in text
+
+
+def test_document_headings_sit_below_the_knowledge_sections():
+    docs = [{"category": "package_info",
+             "content": "## Bars\n### Hours\n- Lobby Bar: 10:00 - 02:00"}]
+    text = build_knowledge(_data(documents=docs), today="2026-07-10")
+    policy = text[text.index("## POLICY AND PACKAGE DETAILS"):]
+
+    assert "- Lobby Bar: 10:00 - 02:00" in policy
+    assert not [line for line in policy.splitlines()[1:] if line.startswith(("## ", "### "))
+                and line != "### package_info"]
