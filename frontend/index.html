@@ -756,6 +756,14 @@
             return html.join('').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
         }
 
+        // Shown until the first token replaces it.
+        function showStatus(messageId, text) {
+            const messageDiv = document.getElementById(messageId);
+            if (messageDiv && !messageDiv.dataset.raw) {
+                messageDiv.querySelector('.text-content').innerHTML = `<em>⏳ ${text}</em>`;
+            }
+        }
+
         function appendToMessage(messageId, text) {
             const messageDiv = document.getElementById(messageId);
             if (!messageDiv) return;
@@ -844,6 +852,7 @@
                 let buffer = '';
                 
                 const assistantMessageId = addMessagePlaceholder('assistant');
+                showStatus(assistantMessageId, 'Yanıt hazırlanıyor…');
 
                 while (true) {
                     const { value, done } = await reader.read();
@@ -862,6 +871,8 @@
                                     sessionId = data.session_id;
                                     updateStats();
                                 }
+                            } else if (data.type === 'status') {
+                                showStatus(assistantMessageId, data.content);
                             } else if (data.type === 'token') {
                                 appendToMessage(assistantMessageId, data.content);
                             } else if (data.type === 'final') {

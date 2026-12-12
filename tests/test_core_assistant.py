@@ -5,7 +5,7 @@ import json
 from datetime import datetime
 from types import SimpleNamespace
 
-from backend.core.assistant import AnswerStream, Assistant
+from backend.core.assistant import AnswerStream, Assistant, Status
 from backend.utils.cost_tracker import calculate_cost
 
 
@@ -121,3 +121,36 @@ def test_cached_and_cache_written_tokens_are_priced_separately():
 
     # 200k plain at 0.10 + 600k cached at 0.01 + 200k written at 0.125, per million
     assert round(cost, 6) == 0.051
+
+
+def _chunk(content=None, tool_calls=None, usage=None):
+    choices = [] if usage else [
+        SimpleNamespace(delta=SimpleNamespace(content=content, tool_calls=tool_calls))
+    ]
+    return SimpleNamespace(choices=choices, usage=usage)
+
+
+async def _chunks(*items):
+    for item in items:
+        yield item
+
+
+def test_stream_announces_the_lookup_before_the_answer():
+    part = SimpleNamespace(index=0, id="c1", function=SimpleNamespace(
+        name="get_reservation",
+        arguments=json.dumps({"reservation_code": "AB1", "surname": "Smith"}),
+    ))
+    client = _Client(
+        _chunks(_chunk(tool_calls=[part]), _chunk(usage=_usage())),
+        _chunks(_chunk(content=_reply("Room 101")), _chunk(usage=_usage())),
+    )
+
+    async def lookup(code, surname):
+        return {"room_number": "101"}
+
+    async def collect():
+        return [item async for item in _assistant(client, lookup).stream("AB1 Smith", now=NOW)]
+
+    items = asyncio.run(collect())
+
+    assert items[:2] == [Status("reservation"), "Room 101"]

@@ -1,6 +1,7 @@
 """One guest turn: knowledge + history + message -> one structured model answer."""
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from dataclasses import dataclass, field
@@ -103,6 +104,15 @@ class AssistantReply:
     output_tokens: int = 0
     cost_usd: float = 0.0
     used_reservation: bool = False
+
+
+@dataclass(frozen=True)
+class Status:
+    """What the guest is waiting for, shown while a tool runs."""
+    code: str
+
+
+_STATUS_OF_TOOL = {"get_reservation": "reservation", "search_web": "web"}
 
 
 class AnswerStream:
@@ -212,22 +222,23 @@ class Assistant:
                 for call in calls
             ],
         }]
-        for call in calls:
-            arguments = json.loads(call["arguments"] or "{}")
-            found = await self.find_reservation(
-                str(arguments.get("reservation_code", "")).strip(),
-                str(arguments.get("surname", "")).strip(),
-            )
-            reply.used_reservation = True
-            messages.append({
-                "role": "tool",
-                "tool_call_id": call["id"],
-                "content": json.dumps(
-                    found or {"result": "no reservation matches this code and surname"},
-                    ensure_ascii=False, default=str,
-                ),
-            })
+        # Several tools run side by side: the turn waits only for the slowest one.
+        results = await asyncio.gather(*(self._run_tool(call, reply) for call in calls))
+        messages += [
+            {"role": "tool", "tool_call_id": call["id"],
+             "content": json.dumps(result, ensure_ascii=False, default=str)}
+            for call, result in zip(calls, results)
+        ]
         return messages
+
+    async def _run_tool(self, call: Dict[str, str], reply: AssistantReply) -> Any:
+        arguments = json.loads(call["arguments"] or "{}")
+        found = await self.find_reservation(
+            str(arguments.get("reservation_code", "")).strip(),
+            str(arguments.get("surname", "")).strip(),
+        )
+        reply.used_reservation = True
+        return found or {"result": "no reservation matches this code and surname"}
 
     @staticmethod
     def _finish(reply: AssistantReply, raw: str) -> AssistantReply:
@@ -264,8 +275,8 @@ class Assistant:
     async def stream(
         self, message: str, history: Optional[List[Dict[str, str]]] = None,
         now: Optional[datetime] = None, image_url: Optional[str] = None,
-    ) -> AsyncIterator[Union[str, AssistantReply]]:
-        """Yield answer text as it arrives, then the finished AssistantReply."""
+    ) -> AsyncIterator[Union[str, Status, AssistantReply]]:
+        """Yield answer text and tool statuses as they happen, then the finished reply."""
         messages = await self._messages(message, history or [], now or datetime.now(), image_url)
         reply = AssistantReply()
         for _ in range(3):
@@ -290,5 +301,7 @@ class Assistant:
             if not calls:
                 yield self._finish(reply, answer.raw)
                 return
+            for call in calls.values():
+                yield Status(_STATUS_OF_TOOL.get(call["name"], "thinking"))
             messages += await self._tool_messages(list(calls.values()), reply)
         raise ValueError("Model kept calling tools without answering")

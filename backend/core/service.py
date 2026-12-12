@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.config import logger, settings
-from backend.core.assistant import Assistant, AssistantReply
+from backend.core.assistant import Assistant, AssistantReply, Status
 from backend.core.knowledge import KnowledgeBase
 from backend.models.database import AsyncSessionLocal
 from backend.services.openai_service import openai_manager
@@ -27,15 +27,30 @@ _ERRORS = {
 }
 
 
+_STATUSES = {
+    "reservation": {"tr": "Rezervasyonunuz kontrol ediliyor…", "en": "Checking your reservation…",
+                    "ru": "Проверяю вашу бронь…", "ar": "جارٍ التحقق من حجزك…"},
+    "web": {"tr": "İnternette aranıyor…", "en": "Searching the web…",
+            "ru": "Ищу в интернете…", "ar": "جارٍ البحث على الإنترنت…"},
+    "thinking": {"tr": "Daha ayrıntılı düşünülüyor…", "en": "Thinking it through…",
+                 "ru": "Обдумываю подробнее…", "ar": "أفكر بتفصيل أكثر…"},
+}
+
+
+def _language(message: str) -> str:
+    """Rough script check for the fixed texts, which must not cost a model call."""
+    if re.search(r"[Ѐ-ӿ]", message):
+        return "ru"
+    if re.search(r"[؀-ۿ]", message):
+        return "ar"
+    if re.search(r"[çğışİ]|\b(var|mı|mi|ne|saat|nerede)\b", message):
+        return "tr"
+    return "en"
+
+
 def error_message(message: str) -> str:
     """Fallback text chosen without a model call, for when the model is down."""
-    if re.search(r"[Ѐ-ӿ]", message):
-        return _ERRORS["ru"]
-    if re.search(r"[؀-ۿ]", message):
-        return _ERRORS["ar"]
-    if re.search(r"[çğışİ]", message):
-        return _ERRORS["tr"]
-    return _ERRORS["en"]
+    return _ERRORS[_language(message)]
 
 
 async def find_reservation(code: str, surname: str) -> Optional[Dict[str, Any]]:
@@ -181,6 +196,10 @@ class ChatService:
             ):
                 if isinstance(item, str):
                     yield event("token", content=item)
+                    continue
+                if isinstance(item, Status):
+                    yield event("status", code=item.code,
+                                content=_STATUSES[item.code][_language(message)])
                     continue
                 result = await self._store(db, session_id, message, item, started)
                 result.pop("content")

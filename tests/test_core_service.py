@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 
 import backend.core.service as service_module
-from backend.core.assistant import AssistantReply
+from backend.core.assistant import AssistantReply, Status
 from backend.core.service import ChatService
 
 
@@ -134,3 +134,18 @@ def test_guest_message_is_kept_when_the_model_fails(stored):
     asyncio.run(ChatService(_Assistant(fail=True)).process_message(None, uuid4(), "hello"))
 
     assert [(m["role"], m["content"]) for m in stored] == [("user", "hello")]
+
+
+def test_stream_tells_the_guest_what_is_being_looked_up(stored):
+    class _Looking(_Assistant):
+        async def stream(self, message, history, now, image_url=None, **context):
+            yield Status("web")
+            yield await self.answer(message, history, now)
+
+    async def collect():
+        return [json.loads(line) async for line in
+                ChatService(_Looking()).process_message_stream(None, uuid4(), "Yarın konser var mı?")]
+
+    events = asyncio.run(collect())
+
+    assert events[1] == {"type": "status", "code": "web", "content": "İnternette aranıyor…"}
