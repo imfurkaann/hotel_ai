@@ -19,6 +19,9 @@ INTENTS = (
 INSTRUCTIONS = """You are the guest assistant of the hotel described below. You answer hotel guests in chat.
 
 TRUTH
+- Sources in order of authority: the reservation lookup, the hotel sections, POLICY AND PACKAGE DETAILS, the weather line, then web search. When two disagree, give only the higher one.
+- The weather line in the guest's turn is current; use it for weather and outdoor questions and name its source. Without it you do not know the weather.
+- Use search_web only for current things outside the hotel that the knowledge does not cover, and only if that tool is available. Say that it comes from the web and name the site; add no facts of your own to it.
 - Answer only from HOTEL KNOWLEDGE and verified tool results. If the guest asks whether a listed menu, venue or service has an item and it is not in that list, just say it is not on it and name what is there; do not send them anywhere. Point to reception only when the information itself is missing from the knowledge (an unlisted place, a policy, a price we do not have). Never invent hours, prices, dishes, ingredients, services or dates.
 - POLICY AND PACKAGE DETAILS are current hotel facts (deposits, fees, early and late check-in and check-out, what is included, opening hours of bars, pools and slides): answer from them, and look there before saying you do not have something. Only where they contradict an earlier section does the earlier section win.
 - Allergens, ingredients and suitability for a medical diet are known only where stated. A dish name proves nothing: say so and tell the guest to confirm with the kitchen staff.
@@ -77,7 +80,11 @@ RESERVATION_TOOL = {
     "type": "function",
     "function": {
         "name": "get_reservation",
-        "description": "Look up the guest's own reservation. Call only when the guest gave both values.",
+        "description": (
+            "Look up this guest's own booking. Only for questions about their reservation, "
+            "and only when they gave both the reservation code and the surname. "
+            "Never for hotel facts or anything outside the hotel."
+        ),
         "strict": True,
         "parameters": {
             "type": "object",
@@ -87,6 +94,25 @@ RESERVATION_TOOL = {
                 "surname": {"type": "string"},
             },
             "required": ["reservation_code", "surname"],
+        },
+    },
+}
+
+WEB_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "search_web",
+        "description": (
+            "Search the internet for current information from outside the hotel: events in "
+            "town, transport, shops, sports, exchange rates. Never for anything about the "
+            "hotel itself, the guest's reservation or the weather."
+        ),
+        "strict": True,
+        "parameters": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {"query": {"type": "string"}},
+            "required": ["query"],
         },
     },
 }
@@ -104,6 +130,8 @@ class AssistantReply:
     output_tokens: int = 0
     cost_usd: float = 0.0
     used_reservation: bool = False
+    used_web: bool = False
+    session_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -142,6 +170,8 @@ class AnswerStream:
 
 Knowledge = Callable[[datetime], Awaitable[Tuple[str, str]]]
 ReservationLookup = Callable[[str, str], Awaitable[Optional[Dict[str, Any]]]]
+# (query, session_id) -> (tool result, cost in USD)
+WebLookup = Callable[[str, str], Awaitable[Tuple[Dict[str, str], float]]]
 
 
 class Assistant:
@@ -154,6 +184,7 @@ class Assistant:
         reasoning_effort: str = "none",
         max_output_tokens: int = 900,
         weather: Optional[Callable[[datetime], Awaitable[str]]] = None,
+        web_search: Optional[WebLookup] = None,
     ):
         self.client = client
         self.model = model
@@ -162,6 +193,7 @@ class Assistant:
         self.reasoning_effort = reasoning_effort
         self.max_output_tokens = max_output_tokens
         self.weather = weather
+        self.web_search = web_search
 
     async def _messages(
         self, message: str, history: List[Dict[str, str]], now: datetime,
@@ -191,7 +223,7 @@ class Assistant:
         request = {
             "model": self.model,
             "messages": messages,
-            "tools": [RESERVATION_TOOL],
+            "tools": [RESERVATION_TOOL, *([WEB_TOOL] if self.web_search else [])],
             "response_format": RESPONSE_FORMAT,
             "prompt_cache_key": "hotel-assistant",
         }
@@ -237,6 +269,11 @@ class Assistant:
 
     async def _run_tool(self, call: Dict[str, str], reply: AssistantReply) -> Any:
         arguments = json.loads(call["arguments"] or "{}")
+        if call["name"] == "search_web" and self.web_search:
+            result, cost = await self.web_search(str(arguments.get("query", "")), reply.session_id)
+            reply.used_web = True
+            reply.cost_usd += cost
+            return result
         found = await self.find_reservation(
             str(arguments.get("reservation_code", "")).strip(),
             str(arguments.get("surname", "")).strip(),
@@ -261,9 +298,10 @@ class Assistant:
     async def answer(
         self, message: str, history: Optional[List[Dict[str, str]]] = None,
         now: Optional[datetime] = None, image_url: Optional[str] = None,
+        session_id: str = "",
     ) -> AssistantReply:
         messages = await self._messages(message, history or [], now or datetime.now(), image_url)
-        reply = AssistantReply()
+        reply = AssistantReply(session_id=session_id)
         for _ in range(3):
             response = await self.client.chat.completions.create(**self._request(messages))
             self._count(reply, response.usage)
@@ -279,10 +317,11 @@ class Assistant:
     async def stream(
         self, message: str, history: Optional[List[Dict[str, str]]] = None,
         now: Optional[datetime] = None, image_url: Optional[str] = None,
+        session_id: str = "",
     ) -> AsyncIterator[Union[str, Status, AssistantReply]]:
         """Yield answer text and tool statuses as they happen, then the finished reply."""
         messages = await self._messages(message, history or [], now or datetime.now(), image_url)
-        reply = AssistantReply()
+        reply = AssistantReply(session_id=session_id)
         for _ in range(3):
             chunks = await self.client.chat.completions.create(
                 **self._request(messages), stream=True, stream_options={"include_usage": True}

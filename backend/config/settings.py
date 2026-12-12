@@ -93,6 +93,11 @@ class Settings(BaseSettings):
     HOTEL_LONGITUDE: float = 30.5600
     # The hotel's own e-mail or web address; MET Norway requires it. Empty: no weather.
     WEATHER_CONTACT: str = ""
+
+    # Web search (paid per call). Domains are comma separated; empty allows every site.
+    WEB_SEARCH_ENABLED: bool = True
+    WEB_SEARCH_DOMAINS: str = ""
+    WEB_SEARCH_DAILY_LIMIT: int = 5
     
     # Logging
     LOG_LEVEL: str = "INFO"

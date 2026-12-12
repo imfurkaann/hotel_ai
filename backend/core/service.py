@@ -15,6 +15,8 @@ from backend.config import logger, settings
 from backend.core.assistant import Assistant, AssistantReply, Status
 from backend.core.knowledge import KnowledgeBase
 from backend.core.weather import Weather
+from backend.core.web_search import WebSearch
+from backend.models.redis_client import redis_client
 from backend.models.database import AsyncSessionLocal
 from backend.services.openai_service import openai_manager
 from backend.services.session_service import SessionService
@@ -81,6 +83,11 @@ def build_assistant(model: Optional[str] = None) -> Assistant:
         reasoning_effort=settings.OPENAI_REASONING_EFFORT,
         weather=Weather(settings.WEATHER_CONTACT, settings.HOTEL_LATITUDE,
                         settings.HOTEL_LONGITUDE),
+        web_search=WebSearch(
+            openai_manager.client, settings.ASSISTANT_MODEL, city=settings.HOTEL_CITY,
+            domains=[d.strip() for d in settings.WEB_SEARCH_DOMAINS.split(",") if d.strip()],
+            daily_limit=settings.WEB_SEARCH_DAILY_LIMIT, cache=redis_client,
+        ) if settings.WEB_SEARCH_ENABLED else None,
     )
 
 
@@ -154,7 +161,8 @@ class ChatService:
             "suggestions": [],
             "router_info": {
                 "intent": reply.intent,
-                "route_to": ["knowledge", *(["reservation"] if reply.used_reservation else [])],
+                "route_to": ["knowledge", *(["reservation"] if reply.used_reservation else []),
+                             *(["web"] if reply.used_web else [])],
             },
         }
 
@@ -168,7 +176,8 @@ class ChatService:
             db, session_id, message, channel, has_image, image_url, image_base64
         )
         try:
-            reply = await self.assistant.answer(message, history, self.clock(), image_url=image_url)
+            reply = await self.assistant.answer(
+                message, history, self.clock(), image_url=image_url, session_id=str(session_id))
         except Exception as error:
             logger.opt(exception=True).error("Assistant failed: {}", error)
             await self._store_question(db, session_id, message)
@@ -195,7 +204,7 @@ class ChatService:
             )
             yield event("metadata", session_id=str(session_id))
             async for item in self.assistant.stream(
-                message, history, self.clock(), image_url=image_url
+                message, history, self.clock(), image_url=image_url, session_id=str(session_id)
             ):
                 if isinstance(item, str):
                     yield event("token", content=item)

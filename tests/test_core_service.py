@@ -39,7 +39,7 @@ class _Assistant:
         self.error = error
         self.calls = []
 
-    async def answer(self, message, history, now, image_url=None):
+    async def answer(self, message, history, now, image_url=None, **context):
         self.calls.append((message, history, image_url))
         if self.fail:
             raise RuntimeError(self.error)
@@ -49,7 +49,7 @@ class _Assistant:
             output_tokens=2, cost_usd=0.0001,
         )
 
-    async def stream(self, message, history, now, image_url=None):
+    async def stream(self, message, history, now, image_url=None, **context):
         reply = await self.answer(message, history, now, image_url)
         yield "H"
         yield "i"
@@ -121,7 +121,7 @@ def test_stream_emits_metadata_tokens_then_final(stored):
 
 def test_nothing_is_written_before_the_model_answers(stored):
     class _Checking(_Assistant):
-        async def answer(self, message, history, now, image_url=None):
+        async def answer(self, message, history, now, image_url=None, **context):
             assert stored == []
             return await super().answer(message, history, now, image_url)
 
